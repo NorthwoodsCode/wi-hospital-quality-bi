@@ -1,0 +1,216 @@
+"""Resolve CMS Provider Data Catalog datasets and download their CSVs (BUILD_SPEC §3.1).
+
+Resolution rule: fetch the dataset by id and assert its title passes the checks in
+config/datasets.yml (case-insensitive: contains every required token, none of the rejected ones).
+On a 404 or a title mismatch, search the whole catalog by title; exactly one match is required,
+otherwise fail loudly. Every resolution and download is recorded in data/manifest.json.
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import re
+import sys
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlparse
+
+import requests
+
+from hqbi.config import MANIFEST_PATH, RAW_DIR, REPO_ROOT, datasets_config, settings
+
+# data.cms.gov answers HTTP 403 to browser-style User-Agent strings and 200 to the library default,
+# so the session keeps python-requests' own User-Agent.
+SESSION = requests.Session()
+TIMEOUT = (15, 600)
+
+
+@dataclass
+class Resolution:
+    key: str
+    id: str
+    title: str
+    modified: str
+    released: str | None
+    download_url: str
+    resolved_by: str  # "id" | "title_search"
+
+
+def title_passes(title: str, must: list[str], must_not: list[str]) -> bool:
+    t = title.casefold()
+    return all(m.casefold() in t for m in must) and not any(n.casefold() in t for n in must_not)
+
+
+def header_diff(actual: list[str], expected: list[str]) -> list[str]:
+    """Human-readable differences between a live header and the configured one; empty when equal."""
+    if actual == expected:
+        return []
+    out = []
+    missing = [c for c in expected if c not in actual]
+    extra = [c for c in actual if c not in expected]
+    if missing:
+        out.append(f"missing: {missing}")
+    if extra:
+        out.append(f"unexpected: {extra}")
+    if not missing and not extra:
+        out.append("same columns, different order")
+    return out
+
+
+def program_fy_from_filename(filename: str, pattern: str) -> int:
+    m = re.search(pattern, filename)
+    if not m:
+        raise SystemExit(f"cannot parse the program fiscal year from {filename!r} with /{pattern}/")
+    return int(m.group(1))
+
+
+def fetch_item(api_base: str, dataset_id: str) -> dict | None:
+    r = SESSION.get(f"{api_base}/metastore/schemas/dataset/items/{dataset_id}", timeout=TIMEOUT)
+    if r.status_code == 404:
+        return None
+    r.raise_for_status()
+    return r.json()
+
+
+def fetch_catalog(api_base: str) -> list[dict]:
+    r = SESSION.get(f"{api_base}/metastore/schemas/dataset/items", timeout=TIMEOUT)
+    r.raise_for_status()
+    return r.json()
+
+
+def csv_distribution_url(item: dict) -> str:
+    for dist in item.get("distribution", []):
+        url = dist.get("downloadURL", "")
+        if url.lower().endswith(".csv") or dist.get("mediaType") == "text/csv":
+            return url
+    raise SystemExit(f"{item.get('identifier')}: metadata has no CSV distribution")
+
+
+def resolve(key: str, cfg: dict) -> Resolution:
+    ds = cfg["datasets"][key]
+    must = list(ds["title_must_contain"])
+    must_not = list(cfg.get("title_must_not_contain", [])) + list(ds.get("title_must_not_contain", []))
+    api = cfg["api_base"]
+
+    item = fetch_item(api, ds["id"])
+    if item is not None and title_passes(item["title"], must, must_not):
+        return Resolution(key, item["identifier"], item["title"], item["modified"], item.get("released"),
+                          csv_distribution_url(item), "id")
+
+    reason = "404" if item is None else f"title {item['title']!r} fails the title check"
+    print(f"WARNING {key}: id {ds['id']} -> {reason}; searching the catalog by title", file=sys.stderr)
+    candidates = [i for i in fetch_catalog(api) if title_passes(i.get("title", ""), must, must_not)]
+    if len(candidates) != 1:
+        listing = "\n".join(f"  {c['identifier']}  {c['title']}" for c in candidates) or "  (none)"
+        raise SystemExit(f"{key}: catalog search found {len(candidates)} candidates, need exactly 1:\n{listing}")
+    c = candidates[0]
+    print(f"WARNING {key}: resolved by title search to {c['identifier']} {c['title']!r}; record this in docs/DEVIATIONS.md",
+          file=sys.stderr)
+    return Resolution(key, c["identifier"], c["title"], c["modified"], c.get("released"),
+                      csv_distribution_url(c), "title_search")
+
+
+def sha256_of(path: Path) -> tuple[str, int]:
+    h = hashlib.sha256()
+    n = 0
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+            n += len(chunk)
+    return h.hexdigest(), n
+
+
+def csv_shape(path: Path) -> tuple[list[str], int, int]:
+    """Header, data-row count and count of rows whose width differs from the header."""
+    with path.open("r", encoding="utf-8-sig", newline="") as fh:
+        reader = csv.reader(fh)
+        header = next(reader)
+        rows = ragged = 0
+        for row in reader:
+            rows += 1
+            if len(row) != len(header):
+                ragged += 1
+    return header, rows, ragged
+
+
+def download(res: Resolution, force: bool = False) -> tuple[Path, bool]:
+    """Fetch the CSV to data/raw/<key>/<modified>/<file>; reuse an existing file unless force."""
+    filename = Path(urlparse(res.download_url).path).name
+    dest = RAW_DIR / res.key / res.modified / filename
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists() and not force:
+        return dest, False
+    tmp = dest.with_name(dest.name + ".part")
+    with SESSION.get(res.download_url, stream=True, timeout=TIMEOUT) as r:
+        r.raise_for_status()
+        with tmp.open("wb") as fh:
+            for chunk in r.iter_content(1 << 20):
+                fh.write(chunk)
+    tmp.replace(dest)
+    return dest, True
+
+
+def load_manifest() -> dict:
+    if MANIFEST_PATH.exists():
+        with MANIFEST_PATH.open("r", encoding="utf-8") as fh:
+            return json.load(fh)
+    return {"datasets": {}}
+
+
+def default_keys(cfg: dict, st: dict) -> list[str]:
+    phase = int(st.get("pipeline_phase", 1))
+    return [k for k, d in cfg["datasets"].items() if d.get("required") and int(d.get("phase", 99)) <= phase]
+
+
+def ingest(keys: list[str] | None = None, force: bool = False) -> dict:
+    cfg = datasets_config()
+    st = settings()
+    keys = keys or default_keys(cfg, st)
+    unknown = [k for k in keys if k not in cfg["datasets"]]
+    if unknown:
+        raise SystemExit(f"unknown dataset key(s): {unknown}; known: {sorted(cfg['datasets'])}")
+
+    manifest = load_manifest()
+    entries = manifest.get("datasets", {})
+    for key in keys:
+        ds = cfg["datasets"][key]
+        res = resolve(key, cfg)
+        path, fetched = download(res, force)
+        sha, nbytes = sha256_of(path)
+        header, rows, ragged = csv_shape(path)
+        entry = {
+            **asdict(res),
+            "file": path.relative_to(REPO_ROOT).as_posix(),
+            "bytes": nbytes,
+            "sha256": sha,
+            "rows": rows,
+            "columns": len(header),
+            "header": header,
+            "ragged_rows": ragged,
+        }
+        if ds.get("program_fy_regex"):
+            entry["program_fy"] = program_fy_from_filename(path.name, ds["program_fy_regex"])
+        old = entries.get(key)
+        entry["downloaded_at"] = (
+            old["downloaded_at"] if old and old.get("sha256") == sha and old.get("downloaded_at")
+            else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        )
+        diff = header_diff(header, ds["expected_headers"])
+        for line in diff:
+            print(f"WARNING {key}: header differs from config/datasets.yml: {line}", file=sys.stderr)
+        entries[key] = entry
+        status = "downloaded" if fetched else "reused"
+        fy = f" FY{entry['program_fy']}" if "program_fy" in entry else ""
+        print(f"{key:10s} {entry['id']}  {entry['title']!r} modified {entry['modified']}{fy}  "
+              f"{rows} rows x {len(header)} cols  {status}  [{res.resolved_by}]")
+
+    manifest = {"api_base": cfg["api_base"], "datasets": dict(sorted(entries.items()))}
+    MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with MANIFEST_PATH.open("w", encoding="utf-8") as fh:
+        json.dump(manifest, fh, indent=2, sort_keys=True)
+        fh.write("\n")
+    print(f"wrote {MANIFEST_PATH.relative_to(REPO_ROOT)}")
+    return manifest

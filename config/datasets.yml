@@ -3,11 +3,13 @@
 # `title_must_not_contain` (case-insensitive); otherwise search the catalog by title and record the deviation.
 # `expected_headers` is asserted against the live CSV at load time (test T1). Phase 1 updates it to reality.
 api_base: "https://data.cms.gov/provider-data/api/1"
+verified_on: "2026-12-28"   # date the ids and `verified_title`s below were read from the live catalog
 title_must_not_contain: ["State", "National"]
 
 datasets:
   hgi:
     id: "xubh-q36u"
+    verified_title: "Hospital General Information"
     natural_key: [Facility ID]
     title_must_contain: ["Hospital General Information"]
     phase: 1
@@ -54,11 +56,15 @@ datasets:
 
   hrrp:
     id: "9n3s-kdb3"
+    verified_title: "Hospital Readmissions Reduction Program"
     natural_key: [Facility ID, Measure Name]
     title_must_contain: ["Hospital Readmissions Reduction Program"]
     phase: 1
     required: true
     program_fy_regex: "FY_(\\d{4})"   # program fiscal year is in the file name, not a column
+    profile_pairs:                    # numeric-presence cross-tabs written by `make profile`
+      - [Excess Readmission Ratio, Number of Discharges]
+      - [Excess Readmission Ratio, Number of Readmissions]
     expected_headers:
       - Facility Name
       - Facility ID
@@ -75,8 +81,10 @@ datasets:
 
   unplanned:
     id: "632h-zaca"
+    verified_title: "Unplanned Hospital Visits - Hospital"
     natural_key: [Facility ID, Measure ID]
     title_must_contain: ["Unplanned Hospital Visits", "Hospital"]
+    title_must_not_contain: ["PPS-Exempt", "Rural Emergency"]   # look-alike hospital-level files in the catalog
     phase: 5
     required: true
     expected_headers:
@@ -103,6 +111,7 @@ datasets:
 
   footnotes:
     id: "y9us-9xdf"
+    verified_title: "Footnote Crosswalk"
     natural_key: [Footnote]
     title_must_contain: ["Footnote Crosswalk"]
     phase: 5
@@ -113,8 +122,10 @@ datasets:
 
   hcahps:
     id: "dgck-syfz"
+    verified_title: "Patient survey (HCAHPS) - Hospital"
     natural_key: [Facility ID, HCAHPS Measure ID]
     title_must_contain: ["HCAHPS", "Hospital"]
+    title_must_not_contain: ["PCH", "HHCAHPS", "HVBP"]         # cancer-hospital, home-health and value-based look-alikes
     phase: 7
     required: false
     expected_headers:
@@ -143,8 +154,10 @@ datasets:
 
   mspb:
     id: "rrqw-56er"
+    verified_title: "Medicare Spending Per Beneficiary - Hospital"
     natural_key: [Facility ID, Measure ID]
     title_must_contain: ["Spending Per", "Hospital"]
+    title_must_not_contain: ["Additional Decimal Places"]      # a second hospital-level MSPB file exists
     phase: 7
     required: false
     expected_headers:

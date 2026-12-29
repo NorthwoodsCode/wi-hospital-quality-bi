@@ -1,0 +1,376 @@
+"""Write docs/DATA_PROFILE.md from the raw files listed in data/manifest.json (BUILD_SPEC §12, Phase 1).
+
+Every number in the profile comes from one pass over each raw CSV, read as strings. The output is
+deterministic for a given set of files so the committed profile only changes when the data does.
+"""
+
+from __future__ import annotations
+
+import csv
+import re
+from collections import Counter
+from pathlib import Path
+
+from hqbi.catalog import header_diff, load_manifest
+from hqbi.config import DOCS_DIR, REPO_ROOT, datasets_config, settings
+
+NUM_RE = re.compile(r"^-?\d+(\.\d+)?$")
+DATE_PATTERNS = (
+    ("MM/DD/YYYY", re.compile(r"^\d{2}/\d{2}/\d{4}$")),
+    ("M/D/YYYY", re.compile(r"^\d{1,2}/\d{1,2}/\d{4}$")),
+    ("YYYY-MM-DD", re.compile(r"^\d{4}-\d{2}-\d{2}$")),
+)
+MAX_CATEGORICAL = 40   # columns with at most this many distinct values get a full value table
+MAX_DATE_LIST = 12
+FACILITY_ID = "Facility ID"
+STATE = "State"
+HOSPITAL_TYPE = "Hospital Type"
+# Identifiers and codes look numeric but are not measurements: never profiled as numeric.
+ID_COLUMNS = {FACILITY_ID, "ZIP Code", "Telephone Number"}
+CODE_TOKENS = ("footnote", "measure id")
+
+
+class ColumnProfile:
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.values: Counter[str] = Counter()
+        self.scope_values: Counter[str] = Counter()
+        self.max_len = 0
+
+    def add(self, value: str, in_scope: bool) -> None:
+        self.values[value] += 1
+        if in_scope:
+            self.scope_values[value] += 1
+        if len(value) > self.max_len:
+            self.max_len = len(value)
+
+    # derived -------------------------------------------------------------
+    @property
+    def nonempty(self) -> int:
+        return sum(c for v, c in self.values.items() if v != "")
+
+    @property
+    def distinct(self) -> int:
+        return len([v for v in self.values if v != ""])
+
+    def numeric_values(self) -> list[str]:
+        return [v for v in self.values if v != "" and NUM_RE.match(v)]
+
+    def numeric_rows(self) -> int:
+        return sum(self.values[v] for v in self.numeric_values())
+
+    def non_numeric(self) -> list[tuple[str, int]]:
+        return sorted(((v, c) for v, c in self.values.items() if v != "" and not NUM_RE.match(v)),
+                      key=lambda vc: (-vc[1], vc[0]))
+
+    def date_patterns(self) -> Counter[str]:
+        out: Counter[str] = Counter()
+        for v, c in self.values.items():
+            if v == "":
+                continue
+            for label, rx in DATE_PATTERNS:
+                if rx.match(v):
+                    out[label] += c
+                    break
+        return out
+
+    def classify(self) -> str:
+        """Class by the mix of *distinct* values, so a column where sentinels outnumber numbers
+        (e.g. 10,000 "N/A" against 1,000 distinct counts) is still numeric and its sentinels are listed."""
+        n = self.nonempty
+        if n == 0:
+            return "empty"
+        if self.name in ID_COLUMNS:
+            return "id"
+        if any(tok in self.name.casefold() for tok in CODE_TOKENS):
+            return "code"
+        d = self.distinct
+        if len(self.date_values()) / d >= 0.5:
+            return "date"
+        if len(self.numeric_values()) / d >= 0.5:
+            return "numeric"
+        if d <= MAX_CATEGORICAL:
+            return "categorical"
+        return "text"
+
+    def date_values(self) -> list[str]:
+        return [v for v in self.values if v != "" and any(rx.match(v) for _, rx in DATE_PATTERNS)]
+
+
+def _decimals(v: str) -> int:
+    return len(v.split(".")[1]) if "." in v else 0
+
+
+def _fmt_num(v: str) -> str:
+    return v
+
+
+def profile_file(path: Path, natural_key: list[str], states: list[str], pairs: list[list[str]] | None = None) -> dict:
+    cols: list[ColumnProfile] = []
+    key_counter: Counter[tuple] = Counter()
+    pair_counts: dict[tuple[str, str], Counter[tuple[str, str]]] = {}
+    rows = scope_rows = 0
+    cah_ccn_34: Counter[str] = Counter()
+    scope_cah_ccn_34: Counter[str] = Counter()
+    scope_facilities: set[str] = set()
+    with path.open("r", encoding="utf-8-sig", newline="") as fh:
+        reader = csv.reader(fh)
+        header = next(reader)
+        cols = [ColumnProfile(h) for h in header]
+        idx = {h: i for i, h in enumerate(header)}
+        key_idx = [idx[k] for k in natural_key if k in idx]
+        state_idx = idx.get(STATE)
+        fid_idx = idx.get(FACILITY_ID)
+        type_idx = idx.get(HOSPITAL_TYPE)
+        pair_idx = [(a, b, idx[a], idx[b]) for a, b in (pairs or []) if a in idx and b in idx]
+        for a, b, _, _ in pair_idx:
+            pair_counts[(a, b)] = Counter()
+        for row in reader:
+            rows += 1
+            for a, b, ia, ib in pair_idx:
+                pair_counts[(a, b)][(_num_state(row[ia]), _num_state(row[ib]))] += 1
+            in_scope = state_idx is not None and row[state_idx].strip() in states
+            if in_scope:
+                scope_rows += 1
+                if fid_idx is not None:
+                    scope_facilities.add(row[fid_idx])
+            for i, v in enumerate(row):
+                cols[i].add(v, in_scope)
+            if key_idx:
+                key_counter[tuple(row[i] for i in key_idx)] += 1
+            if fid_idx is not None and type_idx is not None and "critical access" in row[type_idx].casefold():
+                cah_ccn_34[row[fid_idx][2:4]] += 1
+                if in_scope:
+                    scope_cah_ccn_34[row[fid_idx][2:4]] += 1
+    dup_keys = {k: c for k, c in key_counter.items() if c > 1}
+    return {
+        "header": header,
+        "rows": rows,
+        "scope_rows": scope_rows,
+        "scope_facilities": len(scope_facilities),
+        "columns": cols,
+        "natural_key_present": bool(key_idx) and len(key_idx) == len(natural_key),
+        "duplicate_keys": len(dup_keys),
+        "duplicate_extra_rows": sum(c - 1 for c in dup_keys.values()),
+        "cah_ccn_34": cah_ccn_34,
+        "scope_cah_ccn_34": scope_cah_ccn_34,
+        "pair_counts": pair_counts,
+    }
+
+
+def _num_state(v: str) -> str:
+    if v == "":
+        return "empty"
+    return "numeric" if NUM_RE.match(v) else f"non-numeric ({v})"
+
+
+def _table(headers: list[str], rows: list[list[str]]) -> list[str]:
+    out = ["| " + " | ".join(headers) + " |", "|" + "|".join("---" for _ in headers) + "|"]
+    out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
+    return out
+
+
+def _code(v: str) -> str:
+    return "(empty)" if v == "" else "`" + v.replace("|", "\\|") + "`"
+
+
+def render_dataset(key: str, entry: dict, ds_cfg: dict, prof: dict, states: list[str]) -> list[str]:
+    scope = "/".join(states)
+    L: list[str] = []
+    L.append(f"## `{key}`: {entry['title']}")
+    L.append("")
+    meta = [
+        ["dataset id", entry["id"]],
+        ["resolved by", entry["resolved_by"]],
+        ["modified (catalog)", entry["modified"]],
+        ["released (catalog)", entry.get("released") or ""],
+        ["download URL", entry["download_url"]],
+        ["file", f"`{entry['file']}`"],
+        ["bytes", f"{entry['bytes']:,}"],
+        ["sha256", f"`{entry['sha256']}`"],
+        ["data rows", f"{prof['rows']:,}"],
+        ["rows with a different width than the header", str(entry.get("ragged_rows", 0))],
+        ["columns", str(len(prof["header"]))],
+    ]
+    if "program_fy" in entry:
+        meta.append(["program fiscal year (from file name)", str(entry["program_fy"])])
+    L += _table(["item", "value"], meta)
+    L.append("")
+
+    diff = header_diff(prof["header"], ds_cfg["expected_headers"])
+    L.append(f"### Header ({len(prof['header'])} columns)")
+    L.append("")
+    if diff:
+        L.append("Differs from `config/datasets.yml`:")
+        L += [f"- {d}" for d in diff]
+    else:
+        L.append("Identical to `expected_headers` in `config/datasets.yml` (names and order).")
+    L.append("")
+    L.append("`" + "`, `".join(prof["header"]) + "`")
+    L.append("")
+
+    nk = ds_cfg.get("natural_key", [])
+    L.append(f"### Natural key: {', '.join(f'`{k}`' for k in nk) or '(none configured)'}")
+    L.append("")
+    if prof["natural_key_present"]:
+        if prof["duplicate_keys"]:
+            L.append(f"**{prof['duplicate_keys']:,} duplicated key values** covering {prof['duplicate_extra_rows']:,} extra rows (R9: a test failure, not a DISTINCT).")
+        else:
+            L.append("Unique: 0 duplicated key values.")
+    else:
+        L.append("Natural key columns not all present in the file.")
+    L.append("")
+
+    cols = {c.name: c for c in prof["columns"]}
+    if FACILITY_ID in cols:
+        c = cols[FACILITY_ID]
+        lengths = Counter()
+        letters = leading_zero = 0
+        for v, n in c.values.items():
+            lengths[len(v)] += n
+            if re.search(r"[A-Za-z]", v):
+                letters += n
+            if v.startswith("0"):
+                leading_zero += n
+        L.append(f"### `{FACILITY_ID}` (CCN)")
+        L.append("")
+        L += _table(["length", "rows"], [[str(k), f"{v:,}"] for k, v in sorted(lengths.items())])
+        L.append("")
+        L.append(f"- rows whose CCN contains a letter: {letters:,}")
+        L.append(f"- rows whose CCN starts with `0` (leading zero present): {leading_zero:,}")
+        L.append(f"- distinct CCNs: {c.distinct:,}")
+        if prof["cah_ccn_34"]:
+            L.append(f"- critical access hospitals (`{HOSPITAL_TYPE}` contains 'Critical Access'): CCN characters 3-4 by value, national: "
+                     + ", ".join(f"`{k}` {v:,}" for k, v in sorted(prof["cah_ccn_34"].items())))
+            L.append(f"- same for {scope}: "
+                     + (", ".join(f"`{k}` {v:,}" for k, v in sorted(prof["scope_cah_ccn_34"].items())) or "none"))
+        L.append("")
+
+    if STATE in cols:
+        L.append(f"### Scope: `{STATE}` in {scope}")
+        L.append("")
+        L.append(f"- rows: {prof['scope_rows']:,} of {prof['rows']:,}")
+        if FACILITY_ID in cols:
+            L.append(f"- distinct `{FACILITY_ID}`: {prof['scope_facilities']:,}")
+        L.append(f"- distinct `{STATE}` values in the file: {cols[STATE].distinct}")
+        L.append("")
+
+    L.append("### Columns")
+    L.append("")
+    rows = []
+    sentinels: Counter[str] = Counter()
+    for i, c in enumerate(prof["columns"], 1):
+        cls = c.classify()
+        note = ""
+        if cls == "numeric":
+            nn = c.non_numeric()
+            note = "; ".join(f"{_code(v)} {n:,}" for v, n in nn) or "none"
+            for v, n in nn:
+                sentinels[v] += n
+        rows.append([str(i), f"`{c.name}`", cls, f"{c.nonempty:,}", f"{c.distinct:,}", str(c.max_len), note])
+    L += _table(["#", "column", "class", "non-empty", "distinct", "max len", "non-numeric values (numeric columns)"], rows)
+    L.append("")
+
+    cats = [c for c in prof["columns"] if c.classify() in ("categorical", "numeric", "code") and 0 < c.distinct <= MAX_CATEGORICAL]
+    if cats:
+        L.append(f"### Categorical values (columns with at most {MAX_CATEGORICAL} distinct values)")
+        L.append("")
+        for c in cats:
+            L.append(f"#### `{c.name}`")
+            L.append("")
+            ordered = sorted(c.values.items(), key=lambda vc: (-vc[1], vc[0]))
+            L += _table(["value", "rows (national)", f"rows ({scope})"],
+                        [[_code(v), f"{n:,}", f"{c.scope_values.get(v, 0):,}"] for v, n in ordered])
+            L.append("")
+
+    nums = [c for c in prof["columns"] if c.classify() == "numeric"]
+    if nums:
+        L.append("### Numeric columns")
+        L.append("")
+        rows = []
+        for c in nums:
+            vals = c.numeric_values()
+            floats = sorted(vals, key=float)
+            rows.append([f"`{c.name}`", f"{c.numeric_rows():,}", floats[0], floats[-1],
+                         str(max(_decimals(v) for v in vals)),
+                         "; ".join(f"{_code(v)} {n:,}" for v, n in c.non_numeric()) or "none"])
+        L += _table(["column", "numeric rows", "min", "max", "max decimals", "non-numeric values"], rows)
+        L.append("")
+
+    dates = [c for c in prof["columns"] if c.classify() == "date"]
+    if dates:
+        L.append("### Date columns")
+        L.append("")
+        rows = []
+        for c in dates:
+            pats = ", ".join(f"{k} ({v:,})" for k, v in sorted(c.date_patterns().items()))
+            vals = sorted(v for v in c.values if v != "")
+            shown = ", ".join(f"`{v}`" for v in vals) if len(vals) <= MAX_DATE_LIST else f"{len(vals)} distinct, `{vals[0]}` to `{vals[-1]}` (lexical)"
+            bad = [v for v in vals if not any(rx.match(v) for _, rx in DATE_PATTERNS)]
+            rows.append([f"`{c.name}`", pats, shown, "; ".join(_code(v) for v in bad) or "none"])
+        L += _table(["column", "patterns (rows)", "values", "unparsed values"], rows)
+        L.append("")
+
+    if prof["pair_counts"]:
+        L.append("### Numeric presence across column pairs")
+        L.append("")
+        L.append("How often a value is numeric, empty or a sentinel in one column given the other (feeds the staging rules).")
+        L.append("")
+        for (a, b), counter in prof["pair_counts"].items():
+            L.append(f"#### `{a}` vs `{b}`")
+            L.append("")
+            L += _table([f"`{a}`", f"`{b}`", "rows"],
+                        [[sa, sb, f"{n:,}"] for (sa, sb), n in sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))])
+            L.append("")
+
+    L.append("### Sentinel strings found in numeric columns")
+    L.append("")
+    if sentinels:
+        L += _table(["string", "occurrences"], [[_code(v), f"{n:,}"] for v, n in sorted(sentinels.items(), key=lambda vc: (-vc[1], vc[0]))])
+    else:
+        L.append("None.")
+    L.append("")
+    return L
+
+
+def write_profile() -> Path:
+    manifest = load_manifest()
+    cfg = datasets_config()
+    st = settings()
+    states = [s.strip() for s in st["states"]]
+    scope = "/".join(states)
+    entries = manifest.get("datasets", {})
+    if not entries:
+        raise SystemExit("data/manifest.json has no datasets; run `make ingest` first")
+
+    out: list[str] = []
+    out.append("# Data profile")
+    out.append("")
+    out.append("Generated by `make profile` from the raw files listed in `data/manifest.json`. Do not edit by hand: "
+               "every number below comes from one pass over the named file, read as strings "
+               "(`dtype=str`, `keep_default_na=False` semantics). Re-run after `make ingest`.")
+    out.append("")
+    summary_rows = []
+    sections: list[str] = []
+    for key, entry in entries.items():
+        ds_cfg = cfg["datasets"][key]
+        path = REPO_ROOT / entry["file"]
+        if not path.exists():
+            raise SystemExit(f"{key}: {entry['file']} is missing; run `make ingest`")
+        prof = profile_file(path, ds_cfg.get("natural_key", []), states, ds_cfg.get("profile_pairs"))
+        diff = header_diff(prof["header"], ds_cfg["expected_headers"])
+        summary_rows.append([f"`{key}`", entry["title"], entry["id"], entry["modified"],
+                             str(entry.get("program_fy", "")), f"{prof['rows']:,}", str(len(prof["header"])),
+                             "matches" if not diff else "DIFFERS", f"{prof['scope_rows']:,}", f"{prof['scope_facilities']:,}"])
+        sections += render_dataset(key, entry, ds_cfg, prof, states)
+    out.append("## Summary")
+    out.append("")
+    out += _table(["key", "dataset", "id", "modified", "program FY", "rows", "columns", "header vs config",
+                   f"{scope} rows", f"{scope} facilities"], summary_rows)
+    out.append("")
+    out += sections
+    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    dest = DOCS_DIR / "DATA_PROFILE.md"
+    dest.write_text("\n".join(out).rstrip() + "\n", encoding="utf-8")
+    print(f"wrote {dest.relative_to(REPO_ROOT)} ({len(entries)} datasets)")
+    return dest
