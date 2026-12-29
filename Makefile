@@ -9,11 +9,19 @@ PY      := $(VENV)/bin/python
 PIP     := $(VENV)/bin/pip
 HQBI    := PYTHONPATH=src $(PY) -m hqbi
 COMPOSE ?= docker compose
+# RELEASE given on the command line or in the environment wins over the value in .env: make lets a
+# makefile assignment override the environment, so `RELEASE=1 make test` would otherwise be undone by .env.
+ifneq ($(filter environment command line,$(origin RELEASE)),)
+ENV_RELEASE := $(RELEASE)
+endif
 RELEASE ?= 0
 export RELEASE
 
 # .env (gitignored) supplies ACCEPT_EULA, MSSQL_SA_PASSWORD and the HQBI_DB_* connection values.
 -include .env
+ifdef ENV_RELEASE
+RELEASE := $(ENV_RELEASE)
+endif
 export
 
 .PHONY: help venv up down ingest profile load transform test fixtures seedmap export findings all clean lint-ci
