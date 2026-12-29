@@ -121,7 +121,7 @@ make query Q=Q04         # run one catalog query standalone (any Qnn from sql/qu
 
 If `make up` reports the container healthy but then times out waiting for a connection, the host firewall is dropping traffic to Docker's bridge network. Copy `docker-compose.override.example.yml` to `docker-compose.override.yml` (gitignored) to run SQL Server on host networking instead, then run `make up` again.
 
-To open the dashboard: follow [`bi/DASHBOARD_BUILD_SHEET.md`](bi/DASHBOARD_BUILD_SHEET.md) in Power BI Desktop (the default BI tool; see BUILD_SPEC H1). The sheet reads the CSVs in `exports/`, so the dashboard needs no database. `make help` lists every target.
+To open the dashboard: follow [`bi/DASHBOARD_BUILD_SHEET.md`](bi/DASHBOARD_BUILD_SHEET.md) in Power BI Desktop (the owner's H1 choice). The sheet reads the CSVs in `exports/`, so the dashboard needs no database. `make help` lists every target.
 
 ## Model
 

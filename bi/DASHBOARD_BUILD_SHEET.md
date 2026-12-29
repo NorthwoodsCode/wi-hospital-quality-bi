@@ -1,7 +1,7 @@
 # Dashboard build sheet
 
-A person builds the dashboard by hand from this sheet in **Power BI Desktop** (the BUILD_SPEC §13 default; H1
-may change the tool, in which case the same steps apply to the tool's equivalents). Nothing here is generated
+A person builds the dashboard by hand from this sheet in **Power BI Desktop** (BUILD_SPEC H1, decided by the
+owner on 2026-12-29; it is also the §13 default). Nothing here is generated
 and no dashboard file is committed (BUILD_SPEC §1.2). Pages 1, 2 and 3 are specified, including the penalty card,
 the per-year payment table and the what-if parameter on page 2 (Phase 6, `vw_penalty` and `vw_penalty_measure`),
 the HCAHPS stars and MSPB score on page 2 and the year-over-year chart with the M5 break marker on page 3

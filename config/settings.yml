@@ -6,7 +6,7 @@ outlier_fence_multiplier: 1.5  # Tukey fences: Q1 - k*IQR, Q3 + k*IQR (M4)
 in_scope_hospital_band:        # T13 warns outside this band
   min: 100
   max: 200
-bi_tool: "Power BI Desktop"    # H1 pending; §13 default
+bi_tool: "Power BI Desktop"    # H1 decided 2026-12-29 by the owner (the §13 default)
 pipeline_phase: 7              # highest BUILD_SPEC phase that is built; ingest/load/fixtures cover datasets with phase <= this
 method_break_after_fy: 2026    # M5: from program FY 2027 CMS computes the ratios from MA plus FFS stays over a shorter period; a comparison across this year is flagged (mart.method_breaks, vw_hrrp_trend)
 ahrq_linkage_dir: data/raw/ahrq/2023   # owner-downloaded AHRQ Compendium 2023 Hospital Linkage File (BUILD_SPEC §3.3, DEVIATIONS D11)
