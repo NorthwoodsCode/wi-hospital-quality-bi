@@ -101,3 +101,17 @@ def render_error(markup: str) -> str | None:
     """The page's own error box, when its script threw; None when it rendered."""
     m = re.search(r'<pre class="err">(.*?)</pre>', markup, flags=re.S)
     return html.unescape(m.group(1)) if m else None
+
+
+def with_actions(page: Path, script: str, tmp_path: Path) -> Path:
+    """A copy of the page with one script appended after its own: it runs the actions (clicks, a hash change) before
+    Chrome dumps the DOM and records location.hash in body.dataset.hash. The committed page is never touched."""
+    src = page.read_text(encoding="utf-8")
+    assert src.count("</body>") == 1
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    out = tmp_path / f"{page.stem}-actions.html"
+    tail = ("<script>try { " + script + " ; document.body.dataset.hash = location.hash; } "
+            "catch (e) { document.body.dataset.actionError = String(e && e.stack || e); }</script>\n</body>")
+    out.write_text(src.replace("</body>", tail), encoding="utf-8", newline="\n")
+    return out
+

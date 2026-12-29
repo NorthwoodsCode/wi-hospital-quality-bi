@@ -102,7 +102,7 @@ def test_preview_says_what_it_is_and_embeds_data_safely():
     html = PREVIEW_PATH.read_text(encoding="utf-8")
     assert DATA_TOKEN not in html
     lower = html.lower()
-    for phrase in ("rendered preview", "not the dashboard file", "make preview", "not affiliated with or endorsed by cms"):
+    for phrase in ("rendered preview", "not the dashboard file", "a rendered preview of the build sheet, not the dashboard file", "make preview", "not affiliated with or endorsed by cms"):
         assert phrase in lower, phrase
     start = html.index('<script id="hqbi-data" type="application/json">') + len('<script id="hqbi-data" type="application/json">')
     end = html.index("</script>", start)

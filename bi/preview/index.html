@@ -143,7 +143,7 @@ table.t .nw{white-space:nowrap}
   <summary>About this report</summary>
   <p><b>What this is.</b> A browser-rendered snapshot of exported data: one static HTML page written by <code>make preview</code> from the CSV exports committed in <code>exports/</code>, laid out from the build sheet (<code>bi/DASHBOARD_BUILD_SHEET.md</code>) that the owner follows by hand in Power BI Desktop (BUILD_SPEC H3, not done yet). This is a rendered preview, not the dashboard file, and it has no live connection: every number, colour and sentence is computed here from those files when the page loads; nothing is typed in.</p>
   <p><b>How to read the measures.</b> An excess readmission ratio compares a hospital's readmissions with the number expected for its own patients: 1.0 means as many as expected, above 1.0 more, below 1.0 fewer. A blank is a withheld value and carries its reason; it is never a zero. Medicare payment adjustments are CMS's published factors; the reduction is recomputed beside them as a check, never in their place. Patient-experience stars and the spending score sit on their own periods and are read beside the ratios, never combined with them.</p>
-  <p><b>Where it comes from.</b> CMS Provider Data Catalog (readmissions for two program years, unplanned visits, the HCAHPS survey, Medicare spending per beneficiary, hospital information), CMS IPPS final-rule supplemental files (payment adjustment factors) and the AHRQ Compendium linkage file (health systems; a hospital nobody has reviewed is labelled Unreviewed, never guessed). Public aggregate data only; not affiliated with or endorsed by CMS, AHRQ or any health system. Hospitals and systems appear only as data values.</p>
+  <p><b>Where it comes from.</b> CMS Provider Data Catalog (readmissions for two program years, unplanned visits, the HCAHPS survey, Medicare spending per beneficiary, hospital information), CMS IPPS final-rule supplemental files (payment adjustment factors) and the AHRQ Compendium linkage file (health systems; a hospital nobody has reviewed is labelled Unreviewed; a guess from the name is marked for review). Public aggregate data only; not affiliated with or endorsed by CMS, AHRQ or any health system. Hospitals and systems appear only as data values.</p>
   <p><b>Two views, one report.</b> Business (the default) uses plain labels and keeps identifiers and method references out of the way. Technical shows CMS measure ids, source files, method references (M, D), calculation details and layer counts inline. Same data, same filters, same numbers.</p>
 </details>
 <main id="page" aria-live="polite"></main>
@@ -189,14 +189,14 @@ const STATES = SETTINGS.states || '';
 const TECH = () => S.view === 'technical';
 const COND_NAMES = { AMI: 'Heart attack', CABG: 'Coronary artery bypass graft surgery', COPD: 'Chronic obstructive pulmonary disease (COPD)', HF: 'Heart failure', HIPKNEE: 'Hip or knee replacement', PN: 'Pneumonia' };
 const COND_SHORT = { AMI: 'Heart attack', CABG: 'Bypass surgery', COPD: 'COPD', HF: 'Heart failure', HIPKNEE: 'Hip or knee', PN: 'Pneumonia' };
-const condName = code => (TECH() ? `${code}: ${CODE_NAME[code] || ''}` : COND_NAMES[code] || CODE_NAME[code] || code);
+const condName = code => (TECH() ? (CODE_NAME[code] ? `${code}: ${CODE_NAME[code]}` : code) : COND_NAMES[code] || CODE_NAME[code] || code);
 const condShort = code => (TECH() ? code : COND_SHORT[code] || code);
 const WORDS = {   // tokens that arrive as data values; the technical reading is the token itself, raw CMS wording is never translated
   critical_access_exempt: 'Outside this program (critical access hospital)', present_all_suppressed: 'All results withheld', not_in_file: 'Absent from this dataset',
   not_in_hospital_file: 'Unmatched hospital ID', reported: 'Reported', not_available: 'not available',
   ahrq_2023: 'AHRQ 2023 affiliation', none: 'Affiliation unreviewed', owner_review: 'Confirmed by review', name_heuristic: 'Guessed from the name, for review',
   raw: 'Source rows', stg: 'Staged rows', stg_reject: 'Rejected during validation', dw: 'Warehouse rows', dw_reject: 'Rejected during warehouse loading',
-  rate_pct: 'rate (%)', days_per_100: 'days per 100', per_1000: 'per 1,000', linear_mean: 'linear mean', stars: 'stars', index: 'index', ratio: 'ratio',
+  rate_pct: '%', days_per_100: 'days per 100', per_1000: 'per 1,000', linear_mean: 'linear mean', stars: 'stars', index: 'index', ratio: 'ratio',
   no_eligible_discharges: 'no eligible discharges', too_few_to_report: 'too few to report', no_cases: 'no cases', blank: 'blank in the file',
   first_year_held: 'first year held', neither_year_reported: 'neither year reported', prior_year_not_reported: 'prior year not reported', current_year_not_reported: 'current year not reported', rose: 'rose', fell: 'fell',
   footnotes: 'Footnote codes', hcahps: 'Patient survey (HCAHPS)', hgi: 'Hospital general information', hrrp: 'Readmissions (HRRP)', mspb: 'Medicare spending per beneficiary', unplanned: 'Unplanned hospital visits', penalty: 'Payment adjustment factors',
@@ -214,6 +214,8 @@ const L = {   // [business, technical]
   colMeasure: ['Condition', 'Measure'], colCcn: ['Hospital ID', 'CCN'], colRank: ['State rank', 'State rank'], colPeers: ['Hospitals compared', 'State peers'],
   colZ: ['Standard deviations from state mean', 'State z'], colPct: ['National percentile', 'National pct'], colLow: ['Low volume', 'Low volume'], colWhy: ['Why no ratio', 'Not reported'],
   colBasis: ['Comparison basis', 'Rank basis'],
+  colErr: ['Readmission ratio (payment file)', 'ERR (payment file)'], colPeerErr: ['Peer-group median ratio', 'Peer median ERR'], colErrDiff: ['Ratio minus peer median', 'ERR − median'],
+  colPdc: ['Published ratio, same program year', 'PDC ratio, same FY'], colRatioFile: ['Ratio file loaded', 'Ratio file'],
   summary: ['Hospital summary', 'Hospital summary (visual 18: fixed sentence templates, counts and values only, C3)'],
   payment: ['Medicare payment adjustment', 'Payment adjustment (M6, M7)'],
   layers: ['Are all source records accounted for?', 'Rows by layer: raw = stg + stg rejects, stg = dw + dw rejects (Q12)'], result: ['Result', 'Q12 identities'],
@@ -515,7 +517,7 @@ function readHash() {
   if (S.type && !TYPES.includes(S.type)) S.type = '';
   if (!S.theme) S.theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   if (S.theme !== 'dark') S.theme = 'light';
-  if (S.view !== 'technical') S.view = '';   // missing or invalid means Business
+  S.view = q.get('view') === 'technical' ? 'technical' : '';   // the hash decides the view: missing or invalid means Business, so a pasted Business link reads as Business
 }
 function writeHash() {
   const q = new URLSearchParams();
@@ -542,7 +544,7 @@ const select = (label, key, options, { all, labelOf, id } = {}) => h('label', nu
 const SINGLE_SYSTEM_CAPTION = SYSTEMS.length > 1 ? '' : (SYSTEMS[0] === 'Unreviewed' ? 'Health-system review pending (H2): no hospital is assigned to a system yet.' : 'One system in the data.');
 const systemSelect = label => (SYSTEMS.length > 1
   ? select(label, 'system', SYSTEMS, { all: 'All systems', id: 'f-system' })
-  : h('label', null, label, h('select', { id: 'f-system', disabled: true, title: SINGLE_SYSTEM_CAPTION }, h('option', { text: SYSTEMS[0] || 'no system in the data' })), h('span', { class: 'hint', text: SINGLE_SYSTEM_CAPTION })));
+  : h('label', null, label, h('select', { id: 'f-system', disabled: true, title: refs(SINGLE_SYSTEM_CAPTION) }, h('option', { text: SYSTEMS[0] || 'no system in the data' })), h('span', { class: 'hint', text: refs(SINGLE_SYSTEM_CAPTION) })));
 
 /* ---------- shared pieces ---------- */
 const ratioTip = r => [[fmt(r.excess_readmission_ratio, 4), `excess readmission ratio, ${condShort(r.condition_code)}`], [nameOf(r.hospital_id, r.hospital_name), TECH() ? r.hospital_id : ''], null,
@@ -592,7 +594,7 @@ function page1() {
       systemSelect(lab('system')),
       select(lab('type'), 'type', TYPES, { all: 'All hospital types' }),
       resetButton(['measure', 'system', 'type']),
-      h('span', { class: 'hint', text: refs(`The ${MEASURES.length}-row table ignores the condition filter on purpose, as the sheet says (visual 7).`) })),
+      h('span', { class: 'hint', text: TECH() ? `The ${MEASURES.length}-row table ignores the condition filter on purpose, as the sheet says (visual 7).` : `The ${MEASURES.length}-row table ignores the condition filter on purpose.` })),
     h('div', { class: 'grid' },
       card(12, h('span', null, `Findings for this selection, ${condShort(S.measure)}`, h('small', { text: `program FY ${CUR_FY}; computed from the embedded exports` })), h('div', { class: 'findings' }, ...findings)),
       tile(3, lab('inScope'), fInt(inScope.length), S.system || S.type ? (TECH() ? 'distinct hospital ids after the system and type filters' : 'after the system and type filters') : 'every hospital in the hospital file for the state'),
@@ -646,7 +648,7 @@ function page2() {
   const shown = sysHosp.filter(x => !hospitalSearch || x.hospital_name.toLowerCase().includes(hospitalSearch) || x.hospital_id.includes(hospitalSearch) || (x.city || '').toLowerCase().includes(hospitalSearch));
   const hosp = HOSP.get(S.hospital);
   if (hosp && !shown.includes(hosp)) shown.unshift(hosp);
-  const search = h('input', { type: 'search', placeholder: 'type part of a name, city or CCN', value: hospitalSearch, oninput: e => { hospitalSearch = e.target.value.trim().toLowerCase(); render(true); } });
+  const search = h('input', { type: 'search', placeholder: TECH() ? 'type part of a name, city or CCN' : 'type part of a name, city or hospital id', value: hospitalSearch, oninput: e => { hospitalSearch = e.target.value.trim().toLowerCase(); render(true); } });
   const filters = h('div', { class: 'filters' },
     systemSelect('Health system (narrows the list)'),
     h('label', null, 'Find', search),
@@ -655,7 +657,7 @@ function page2() {
       h('option', { value: '', selected: !hosp || null, text: 'choose a hospital' }),
       shown.map(x => h('option', { value: x.hospital_id, selected: x.hospital_id === S.hospital || null, text: `${x.hospital_name} (${x.city || ''}, ${x.hospital_id})` })))));
   const head = h('div', { class: 'pagehead' }, h('h2', { text: 'How does this hospital compare with its peers?' }), h('span', { class: 'ask', text: TECH() ? 'Page 2 of the build sheet: hospital and system drill-down' : `Program FY ${CUR_FY}; one hospital at a time, never summed across hospitals` }));
-  if (!hosp) return [head, filters, h('div', { class: 'grid' }, card(12, null, pick('Choose a hospital above. The page stays empty until one is picked, as the sheet says: hospital-level values are never summed across hospitals.')), footer(refs(FOOT)))];
+  if (!hosp) return [head, filters, h('div', { class: 'grid' }, card(12, null, pick(`Choose a hospital above. The page stays empty until one is picked${TECH() ? ', as the sheet says' : ''}: hospital-level values are never summed across hospitals.`)), footer(refs(FOOT)))];
   const id = hosp.hospital_id;
   /* HRRP matrix and dot plot, current FY */
   const mine = MEASURES.map(code => CUR.find(r => r.hospital_id === id && r.condition_code === code) || { hospital_id: id, condition_code: code, not_reported_reason: 'no row in the file' });
@@ -701,9 +703,9 @@ function page2() {
   const pm = T.penalty_measure.filter(r => r.hospital_id === id && r.program_fy === fy).sort(by('condition_code'));
   const pmCols = [
     { key: 'condition_code', label: lab('colMeasure'), fmt: condShort }, { key: 'eligible_discharges', label: 'Eligible discharges', num: true, fmt: (v, r) => v == null ? (word(r.eligible_discharges_reason) || '') : fInt(v) },
-    { key: 'supplemental_err', label: 'ERR (payment file)', num: true, fmt: v => fmt(v, 4) }, { key: 'cms_peer_group_median_err', label: 'Peer median ERR', num: true, fmt: v => fmt(v, 4) },
-    { key: 'excess_vs_peer_median', label: 'ERR − median', num: true, fmt: v => fmt(v, 4) }, { key: 'penalty_indicator', label: 'Indicator (CMS)', fmt: v => v == null ? '' : v === 1 ? 'Y' : 'N' },
-    { key: 'pdc_excess_readmission_ratio', label: 'PDC ratio, same FY', num: true, fmt: v => fmt(v, 4), blank: '—' }, { key: 'pdc_ratio_file_loaded', label: 'Ratio file', fmt: yesno },
+    { key: 'supplemental_err', label: lab('colErr'), num: true, fmt: v => fmt(v, 4) }, { key: 'cms_peer_group_median_err', label: lab('colPeerErr'), num: true, fmt: v => fmt(v, 4) },
+    { key: 'excess_vs_peer_median', label: lab('colErrDiff'), num: true, fmt: v => fmt(v, 4) }, { key: 'penalty_indicator', label: 'Indicator (CMS)', fmt: v => v == null ? '' : v === 1 ? 'Y' : 'N' },
+    { key: 'pdc_excess_readmission_ratio', label: lab('colPdc'), num: true, fmt: v => fmt(v, 4), blank: '—' }, { key: 'pdc_ratio_file_loaded', label: lab('colRatioFile'), fmt: yesno },
     { key: 'drg_payment_ratio', label: 'DRG payment ratio', num: true, fmt: (v, r) => v == null ? (word(r.drg_payment_ratio_reason) || '') : fmt(v, 4) },
     { key: 'penalty_contribution_pct', label: 'Contribution (pts)', num: true, fmt: v => fmt(v, 4), blank: 'withheld input', title: (v, r) => v == null ? refs('an input is withheld on an indicator row, so nothing is recomputed for this hospital-year (D69)') : (r.penalty_indicator === 1 ? null : 'indicator N: contributes 0') },
     { key: 'contribution_share_pct', label: 'Share', num: true, fmt: v => (v == null ? '' : fmt(v, 1) + '%'), title: v => (v == null ? 'no share: the uncapped sum is 0 or unknown' : refs('share of the hospital-year\'s uncapped sum (M12)')) },
@@ -712,7 +714,7 @@ function page2() {
   const contribRows = pm.slice().sort((a, b) => ((b.penalty_contribution_pct ?? -1) - (a.penalty_contribution_pct ?? -1)) || a.condition_code.localeCompare(b.condition_code));
   const bars = contribRows.map(r => ({ label: condShort(r.condition_code) + (r.penalty_contribution_pct == null ? ' (withheld)' : r.penalty_indicator === 1 ? '' : TECH() ? ' (N)' : ' (no penalty)'), value: r.penalty_contribution_pct ?? 0, colour: r.penalty_contribution_pct == null ? P.mid : P.blue,
     tip: [[r.penalty_contribution_pct == null ? 'not recomputable' : fmt(r.penalty_contribution_pct, 4) + ' points', `contribution, ${condName(r.condition_code)}`], [r.contribution_share_pct == null ? '' : fmt(r.contribution_share_pct, 1) + '%', 'share of the uncapped sum'], null,
-      [r.penalty_indicator == null ? '' : r.penalty_indicator === 1 ? 'Y' : 'N', 'penalty indicator (CMS)'], [fmt(r.excess_vs_peer_median, 4), 'ERR minus peer-group median'], [r.drg_payment_ratio == null ? (r.drg_payment_ratio_reason || '') : fmt(r.drg_payment_ratio, 4), 'DRG payment ratio'], [fmt(r.neutrality_modifier, 4), 'neutrality modifier'], null,
+      [r.penalty_indicator == null ? '' : r.penalty_indicator === 1 ? 'Y' : 'N', 'penalty indicator (CMS)'], [fmt(r.excess_vs_peer_median, 4), TECH() ? 'ERR minus peer-group median' : 'ratio minus peer-group median'], [r.drg_payment_ratio == null ? (r.drg_payment_ratio_reason || '') : fmt(r.drg_payment_ratio, 4), 'DRG payment ratio'], [fmt(r.neutrality_modifier, 4), 'neutrality modifier'], null,
       [refs('modifier × DRG payment ratio × max(ERR − median, 0) × 100 where the indicator is Y (M12); this hospital\'s own payment base, never added across hospitals'), '']] }));
   const recomputed = penRow ? penRow.penalty_recomputed_pct : null;
   const residual = penRow ? penRow.recompute_residual_pct : null;
@@ -751,13 +753,13 @@ function page2() {
     card(8, h('span', null, TECH() ? `HRRP measures (${MEASURES.length}), program FY ${CUR_FY}` : `Readmission ratios by condition, program FY ${CUR_FY}`, h('small', { text: refs('a blank ratio shows its reason on hover; low-volume rows are greyed (M2)') })),
       table(matrixCols, mine, { rowClass: r => (r.low_volume_flag === 1 ? 'lowvol' : null) }), TECH() ? h('p', { class: 'note', text: `Rank basis: ${rankBasis.join('; ') || 'no ranked row'}.` }) : null),
     card(12, lab('summary'),
-      h('div', { class: 'summary' }, ...summaryLines(T.hospital_summary.find(r => r.hospital_id === id), pen).map(line => h('p', { text: line }))),
+      h('div', { class: 'summary' }, ...summaryLines(T.hospital_summary.find(r => r.hospital_id === id), pen).map(line => h('p', { text: refs(line) }))),
       TECH() ? h('p', { class: 'note', text: 'Filled from vw_hospital_summary.csv (the current program FY) and vw_penalty.csv (one line per program FY, newest first; M7). The templates are in the build sheet, the measure Hospital Summary and this page; T20 greps them for judgement words.' }) : null),
     card(4, 'This hospital against the state median', legend([[P.blue, 'hospital'], [P.dim, 'state median (reporting, not low-volume)', 'ring']]),
       dotplot(dots, { ref: 1, refLabel: 'expected = 1.0' }), h('p', { class: 'note', text: 'The sheet draws this as a clustered bar; dots let the axis start near the ratios instead of at zero.' })),
     card(8, 'Unplanned visits, as published by CMS', legend([[P.blue, 'better than national'], [P.mid, 'no different'], [P.orange, 'worse than national'], ['transparent', 'too few / not available: no colour']]),
       un.length ? table(unCols, un, { scroll: true }) : pick('No unplanned-visit rows for this hospital.'),
-      h('p', { class: 'note', text: refs('The dot colour follows the published category column; the label text is CMS\'s own and is never parsed. Intervals are blank on every inpatient row (D39).') })),
+      h('p', { class: 'note', text: refs('The dot colour follows the category CMS publishes (comparison_category); the label text is CMS\'s own and is never parsed. Intervals are blank on every inpatient row (D39).') })),
     card(6, 'Footnotes on this hospital\'s rows (CMS wording)', foot.length ? table([{ key: 'measure_id', label: 'Measure' }, { key: 'footnote_texts', label: 'Footnote', wrap: true }], foot, { scroll: true }) : pick('No footnoted rows.')),
     note(6, refs('Comparison note (M10, D39)'), refs("CMS publishes the 'Compared to National' category and the interval for the four outpatient measures only in this release; readmission rows show the rate and the counts, with no interval and 'Not Available' as the category. The comparison to expected for readmissions is the HRRP ratio above (M10, D39).")),
     footer(refs(FOOT_UNPLANNED)),
@@ -776,8 +778,8 @@ function page2() {
     tile(4, refs('Payment reduction recomputed from the per-condition inputs (M12)'), !penRow ? 'not in the file' : recomputed == null ? 'Cannot recompute' : fmt(recomputed, 3) + '%', refs(recomputeNote + (penRow && penRow.top_contributing_condition ? `. Top condition: ${condShort(penRow.top_contributing_condition)} (${plain(penRow.conditions_contributing)} contributing)` : '')), !(penRow && recomputed != null)),
     card(12, refs('Payment adjustment by program FY (M6)'), pen.length ? table(penCols, pen) : pick(refs('No payment rows for this hospital (critical access and other hospitals outside IPPS have none, M8).')),
       h('p', { class: 'note', text: refs('Both years side by side, newest first. The year note says which year matches the ratio file (M7). State rank 1 = largest reduction among the state\'s hospitals in the file.') })),
-    card(12, refs(`Conditions behind the factor, program FY ${fy} (payment-file values; PDC ratio for the same program FY only, M7)`), pm.length ? table(pmCols, pm, { scroll: true }) : pick('No condition rows for this hospital and year.'),
-      h('p', { class: 'note', text: refs('A blank PDC ratio with "Ratio file loaded = no" is expected for the newer year; the indicator is CMS\'s own Y/N (D52). The last three columns are the inputs and outputs of the recomputation (M12) shown in the bars above.') })),
+    card(12, TECH() ? `Conditions behind the factor, program FY ${fy} (payment-file values; PDC ratio for the same program FY only, M7)` : `Conditions behind the factor, program FY ${fy} (payment-file values; the published ratio for the same program year only)`, pm.length ? table(pmCols, pm, { scroll: true }) : pick('No condition rows for this hospital and year.'),
+      h('p', { class: 'note', text: refs(`${TECH() ? 'A blank PDC ratio' : 'A blank published ratio'} with "Ratio file loaded = no" is expected for the newer year; the indicator is CMS\'s own Y/N (D52). The last three columns of the table are the inputs and outputs of the recomputation (M12), shown in the bars above.`) })),
     note(12, 'Penalty note', refs('The payment adjustment factor is CMS\'s; the penalty is (1 − factor) × 100 of base operating DRG payments, capped at 3%. CMS\'s peer groups (dual proportion, 1 to 5) appear here as published; the state ranks above use state peers (M3). The newer year\'s factors stand apart from the ratio file\'s year in the HRRP table above and are never joined to them (M7). From FY 2027 CMS uses Medicare Advantage plus fee-for-service stays over a shorter data period, so the two years above are listed, not trended (M5).')),
     footer(refs(FOOT_PENALTY)),
     tile(3, 'Summary star rating (CMS)', summary && summary.value != null ? fmt(summary.value, 0) + ' of 5' : 'not published', summary && summary.value == null ? `withheld: ${word(summary.not_reported_reason) || ''}` : (summary ? `state rank ${fInt(summary.state_rank)} of ${fInt(summary.state_peer_n)}` : 'no survey rows'), !(summary && summary.value != null)),
@@ -883,7 +885,7 @@ function page3() {
     [ck('Each hospital has at most one payment adjustment row per program year, and the reduction equals (1 − factor) × 100 on every row', 'Every hospital in vw_penalty.csv has at most one row per program FY, and penalty % = (1 − factor) × 100 on every row'), penRowsOk && penPctOk, `${fInt(Object.keys(penByHosp).length)} hospitals, ${fInt(penYears)} program years`],
     [ck('A published ratio appears only for the program year of the ratio file and equals that hospital\'s ratio', 'A PDC ratio appears only for the ratio file\'s program FY and equals that hospital\'s ratio (M7)'), pdcOk, `ratio file year${ratioYear.length === 1 ? '' : 's'}: ${ratioYear.join(', ') || 'none'}`],
     [ck('The reduction recomputed from the per-condition inputs matches the published factor on every hospital-year that can be recomputed', 'The reduction recomputed from the per-condition inputs (M12) matches the published factor on every recomputable hospital-year in vw_penalty.csv'), recomputeMatched === recomputable.length, `${fInt(recomputeMatched)} of ${fInt(T.penalty.length)} hospital-years matched; ${fInt(T.penalty.length - recomputable.length)} not recomputable (withheld input, D69)`],
-    [ck('The exported match status agrees with the recomputed-minus-published difference at or below the configured tolerance on every recomputable hospital-year (the export rounds the difference to four decimals, so half a unit is allowed)', 'recompute_matches agrees with |recomputed − published| at or below the tolerance in vw_scope_settings.csv on every recomputable hospital-year (the export rounds the residual to four decimals, so half a unit is allowed)'), TOLERANCE != null && recomputable.length > 0 && recomputable.every(r => (Math.abs(r.recompute_residual_pct) <= TOLERANCE + 0.00005) === (r.recompute_matches === 1)), TOLERANCE == null ? 'tolerance not exported' : `tolerance ${fmt(TOLERANCE, 4)} percentage points, ${fInt(recomputable.length)} recomputable rows`],
+    [ck('The exported match status agrees with the recomputed-minus-published difference at or below the configured tolerance on every recomputable hospital-year (the file rounds the difference to four decimals, so half a unit is allowed)', 'recompute_matches agrees with |recomputed − published| at or below the tolerance in vw_scope_settings.csv on every recomputable hospital-year (the export rounds the residual to four decimals, so half a unit is allowed)'), TOLERANCE != null && recomputable.length > 0 && recomputable.every(r => (Math.abs(r.recompute_residual_pct) <= TOLERANCE + 0.00005) === (r.recompute_matches === 1)), TOLERANCE == null ? 'tolerance not exported' : `tolerance ${fmt(TOLERANCE, 4)} percentage points, ${fInt(recomputable.length)} recomputable rows`],
     [ck('The above-expected flag equals ratio > 1.0 on every row with a ratio, and is blank on every row without one', 'excess_flag equals ratio > 1.0 on every scorecard row that carries a ratio, and is blank on every row without one'), T.hrrp_scorecard.length > 0 && T.hrrp_scorecard.every(r => (r.excess_readmission_ratio == null ? r.excess_flag == null : r.excess_flag === (r.excess_readmission_ratio > 1 ? 1 : 0))), `${fInt(T.hrrp_scorecard.length)} rows`],
     [ck('The hospital summary for every hospital agrees field by field with its current-year ratio rows: counts, extremes, status, period', 'Visual 18\'s row for every hospital (one per row of vw_hospital.csv) agrees field by field with the current-FY rows of vw_hrrp_scorecard.csv: counts, extremes, status, period'), summaryOk, `${fInt(T.hospital_summary.length)} hospitals`],
     [ck('Ratio visuals read one program year, the latest in the ratio file, whose period is the later one', 'Ratio visuals read one program FY, the maximum in vw_hrrp_scorecard.csv, whose period is the later one'), periodOk, `FY ${CUR_FY}, ${PERIOD}`],
@@ -909,7 +911,7 @@ function page3() {
       card(5, refs('Volumes behind the ratios (M2)'), table(volCols, volRows), h('p', { class: 'note', text: refs('Share low volume = low-volume results over the rows with a published discharge count; an unknown volume is a withheld count, not a small one (D15).') })),
       h('div', { class: 'card span4', style: { display: 'grid', gap: '10px', alignContent: 'start' } },
         h('h3', null, lab('mapping'), h('small', { text: refs('mapping source of the health-system label (H2)') })),
-        h('div', { class: 'tile' }, h('div', { class: 'label', text: 'Systems in scope' }), h('div', { class: 'value', text: fInt(SYSTEMS.length) }), h('div', { class: 'sub', text: SINGLE_SYSTEM_CAPTION || 'distinct health-system labels among the hospitals in scope' })),
+        h('div', { class: 'tile' }, h('div', { class: 'label', text: 'Systems in scope' }), h('div', { class: 'value', text: fInt(SYSTEMS.length) }), h('div', { class: 'sub', text: refs(SINGLE_SYSTEM_CAPTION) || 'distinct health-system labels among the hospitals in scope' })),
         table([{ key: 'source', label: TECH() ? 'Mapping source' : 'Label source' }, { key: 'hospitals', label: 'Hospitals', num: true, fmt: fInt }, { key: 'systems', label: 'Systems', num: true, fmt: fInt }], bySource),
         h('p', { class: 'note', text: TECH() ? 'none = nobody has reviewed the hospital yet, so it sits under Unreviewed; ahrq_2023 = matched in the AHRQ Compendium linkage file; owner_review = a person confirmed it (the only source that may say Independent); name_heuristic = guessed from the name, marked for review.' : 'Affiliation unreviewed = nobody has reviewed the hospital yet, so it sits under Unreviewed; AHRQ 2023 affiliation = matched in the AHRQ Compendium linkage file, a historical map that may differ from current ownership; Confirmed by review = a person confirmed it (the only source that may say Independent).' })),
       note(4, refs('Method change (M5)'), refs('From program FY 2027 CMS computes these ratios from Medicare Advantage plus fee-for-service data; earlier years are fee-for-service only. Do not trend across FY 2026 → FY 2027 without this break (M5).')),
@@ -926,7 +928,7 @@ function page3() {
       card(12, refs('Year over year, current program FY rows (Q15)'), table(trendCols, trendRows, { scroll: true }), h('p', { class: 'note', text: 'Sorted by change, largest rise first; a blank change keeps the change status visible so a change in reporting is never read as a change in readmissions. Colour is centred on 0.' })),
       card(TECH() ? 7 : 12, lab('checks'),
         h('table', { class: 't check' }, h('tbody', null, checks.map(([what, ok, detail]) => h('tr', null, h('td', { text: ok ? 'holds' : 'does not hold', class: ok ? 'ok' : 'bad' }), h('td', { class: 'wrap', text: refs(what) }), h('td', { class: 'n', text: refs(detail) })))))),
-      !TECH() ? null : card(5, 'About this preview', h('dl', { class: 'kv' },
+      !TECH() ? null : card(5, 'Build details', h('dl', { class: 'kv' },
         h('dt', { text: 'Built by' }), h('dd', { text: RAW.generator }), h('dt', { text: 'From' }), h('dd', { text: RAW.built_from }), h('dt', { text: 'Laid out from' }), h('dd', { text: RAW.sheet }), h('dt', { text: 'Exports loaded (UTC)' }), h('dd', { text: plain(RAW.loaded_at) })),
         table([{ key: 'file', label: 'Export' }, { key: 'rows', label: 'Rows', num: true, fmt: fInt }, { key: 'columns', label: 'Columns', num: true, fmt: fInt }, { key: 'kept', label: 'Columns used here', num: true, fmt: fInt }],
           Object.entries(RAW.sources).sort().map(([file, v]) => ({ file: file + '.csv', rows: v.rows, columns: v.columns, kept: v.columns_kept.length }))),

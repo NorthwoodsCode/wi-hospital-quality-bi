@@ -55,7 +55,9 @@ hairline, and hover and keyboard focus show the same tooltip.
 
 The page is what people open, so it now reads as a report rather than as a developer's rendering of a sheet:
 
-- **Two views, one page.** It opens in a Business view (plain labels; identifiers, source files and method
+- **Two views, one page.** The sheet's names and wording are now the Technical view, and the decision above
+  ("tooltips with the sheet's wording") describes that view; Business is a plain-language reading of the same
+  visuals. It opens in a Business view (plain labels; identifiers, source files and method
   references out of the way) with a Technical view beside it (CMS measure ids, source files, method references,
   calculation details and layer names inline), switched at the top or by `view=technical` in the URL hash. One
   display dictionary in the template maps each label, condition code, coverage reason, mapping source and layer
@@ -67,7 +69,7 @@ The page is what people open, so it now reads as a report rather than as a devel
   footer keeps the sources and the non-affiliation line. `tests/test_preview.py` still requires the phrases.
 - **Beyond the sheet.** The page adds what the sheet has no visual for (findings sentences, the meaning of 1.0,
   Reset filters, four reconciliation states, the thresholds line); the sheet's §6a lists them so the hand-built
-  dashboard is not held to them. H3 and H4 stay the owner's steps, now optional and deferred.
+  dashboard is not held to them. H3 and H4 stay the owner's steps, deferred.
 
 Still true: nothing is typed, the same data, filters and numbers appear in both views, the exports test and the
 Pages diff hold. Recorded as D74 (the extras and the exported settings row) and D75 (the views, title and

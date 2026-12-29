@@ -10,6 +10,7 @@ chosen system is not kept selected. Skipped where no Chrome is on PATH.
 
 from __future__ import annotations
 
+import html
 import re
 
 import pytest
@@ -17,7 +18,7 @@ import pytest
 from hqbi.config import settings
 from hqbi.preview import build_payload, demo_hospital
 
-from preview_dom import chrome_or_skip, committed_page, dom, exports_copy, patch_csv, read_csv, render_error, render_page, text_of
+from preview_dom import chrome_or_skip, committed_page, dom, exports_copy, patch_csv, read_csv, render_error, render_page, text_of, with_actions
 
 
 @pytest.fixture(scope="module")
@@ -284,8 +285,8 @@ def test_business_view_is_the_default_and_technical_is_a_switch(chrome):
         assert label in technical, label
     assert "Readmissions overview" in invalid and "Hospitals in scope" not in invalid, "an invalid view reads as Business"
     # the numbers are the same in both views
-    for sentence in (re.search(r"\d+ of \d+ reporting hospitals are above expected \(ratio above 1\.0\): [\d.]+%", business).group(0),):
-        assert sentence in technical
+    sentence = re.search(r"\d+ of \d+ reporting hospitals are above expected \(ratio above 1\.0\): [\d.]+%", business).group(0)
+    assert sentence in technical, "the findings sentence reads the same in both views"
 
 
 def test_business_words_replace_tokens_on_the_profile_and_quality_pages(chrome, demo):
@@ -304,7 +305,70 @@ def test_business_words_replace_tokens_on_the_profile_and_quality_pages(chrome, 
     for label in ("Are all source records accounted for?", "Source rows", "Staged rows", "Rejected during validation", "Warehouse rows",
                   "Outside this program (critical access hospital)", "Absent from this dataset", "Where the health-system labels come from", "Affiliation unreviewed"):
         assert label in quality_b, label
-    for absent in ("critical_access_exempt", "stg_reject", "Q12 identities", "About this preview", "ahrq_2023"):
+    for absent in ("critical_access_exempt", "stg_reject", "Q12 identities", "Build details", "ahrq_2023"):
         assert absent not in quality_b, absent
-    for label in ("Rows by layer: raw = stg + stg rejects, stg = dw + dw rejects (Q12)", "stg_reject", "critical_access_exempt", "About this preview", "ahrq_2023"):
+    for label in ("Rows by layer: raw = stg + stg rejects, stg = dw + dw rejects (Q12)", "stg_reject", "critical_access_exempt", "Build details", "ahrq_2023"):
         assert label in quality_t, label
+
+
+TECHNICAL_TOKEN = re.compile(r"\((?:[MDQ]\d{1,2}|visual \d+|§\d+|C\d)\b|\b[a-z]+_[a-z0-9_]+\b|\bCCN\b|\b(?:raw|stg|dw)\b")
+
+
+def test_business_view_carries_no_technical_token_on_any_page(chrome, demo):
+    """The scan the Phase B review asked for: method references, column and file names, layer names and CCN stay in the
+    Technical view on every page, including a critical access hospital's profile and a hospital outside the ratio file."""
+    coverage = read_csv("vw_coverage")
+    exempt = sorted(r["hospital_id"] for r in coverage if r["dataset"] == "hrrp" and r["reason"] == "critical_access_exempt")[0]
+    absent = sorted(r["hospital_id"] for r in coverage if r["dataset"] == "hrrp" and r["reason"] == "not_in_file")
+    fragments = ["#page=1&measure=HF", "#page=1&measure=AMI", f"#page=2&hospital={demo}", f"#page=2&hospital={exempt}", "#page=3", "#page=3&dataset=mspb&trend=PN"]
+    if absent:
+        fragments.append(f"#page=2&hospital={absent[0]}")
+    for fragment in fragments:
+        text = text_of(dom(committed_page(), fragment, chrome=chrome))
+        hits = sorted({m.group(0) for m in TECHNICAL_TOKEN.finditer(text)})
+        assert not hits, f"{fragment}: {hits}"
+
+
+def _hash_of(markup: str) -> dict:
+    """The hash the page wrote after the actions ran (recorded by with_actions)."""
+    from urllib.parse import parse_qs
+    assert "data-action-error" not in markup, re.search(r'data-action-error="([^"]*)"', markup).group(1)
+    m = re.search(r'data-hash="([^"]*)"', markup)
+    assert m, "no hash recorded"
+    return parse_qs(html.unescape(m.group(1)).lstrip("#"))
+
+
+def test_view_buttons_and_reset_keep_the_hash_and_the_pressed_state_honest(chrome, tmp_path):
+    """Clicks in a headless Chrome: Business drops the view key; Reset keeps the view and the page; a pasted hash without
+    the key reads as Business even after Technical was chosen (Phase B review)."""
+    page = with_actions(committed_page(), "document.getElementById('view-business').click()", tmp_path / "a")
+    markup = dom(page, "#page=1&measure=AMI&view=technical", chrome=chrome)
+    q = _hash_of(markup)
+    assert "view" not in q and q.get("measure") == ["AMI"], q
+    assert re.search(r'<button[^>]*id="view-business"[^>]*aria-pressed="true"', markup) and re.search(r'<button[^>]*id="view-technical"[^>]*aria-pressed="false"', markup)
+    assert "Readmissions overview" in text_of(markup)
+    page = with_actions(committed_page(), "document.getElementById('view-technical').click(); document.querySelector('.filters button.reset').click()", tmp_path / "b")
+    markup = dom(page, "#page=1&measure=AMI", chrome=chrome)
+    q = _hash_of(markup)
+    assert q.get("view") == ["technical"] and "measure" not in q and "page" not in q, q
+    assert re.search(r'<button[^>]*id="view-technical"[^>]*aria-pressed="true"', markup)
+    assert "1 · State overview" in text_of(markup)
+    page = with_actions(committed_page(), "document.getElementById('view-technical').click(); location.hash = '#page=1&measure=COPD'; window.dispatchEvent(new HashChangeEvent('hashchange'))", tmp_path / "c")
+    markup = dom(page, "#page=1&measure=AMI", chrome=chrome)
+    assert "view" not in _hash_of(markup) and "Readmissions overview" in text_of(markup) and "Chronic obstructive pulmonary disease (COPD)" in text_of(markup)
+
+
+def test_single_system_caption_strips_its_reference_in_business(chrome, tmp_path):
+    exports = exports_copy(tmp_path)
+    def unreviewed(rows):
+        for r in rows:
+            r["health_system"] = "Unreviewed"
+            r["system_mapping_source"] = "none"
+        return rows
+    patch_csv(exports, "vw_hospital", unreviewed)
+    page = render_page(exports, tmp_path)
+    business = text_of(dom(page, "#page=1&measure=HF", chrome=chrome))
+    assert "Health-system review pending: no hospital is assigned to a system yet." in business and "(H2)" not in business
+    technical = text_of(dom(page, "#page=1&measure=HF&view=technical", chrome=chrome))
+    assert "Health-system review pending (H2): no hospital is assigned to a system yet." in technical
+
