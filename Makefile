@@ -24,7 +24,7 @@ RELEASE := $(ENV_RELEASE)
 endif
 export
 
-.PHONY: help venv up down ingest profile load transform test fixtures seedmap export findings query preview screenshots all clean lint-ci
+.PHONY: help venv up down ingest profile load transform test fixtures seedmap worksheet seedmap-apply export findings query preview screenshots all clean lint-ci
 
 help: ## list targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -64,6 +64,12 @@ fixtures: venv ## write small real slices of the raw files to data/fixtures/
 
 seedmap: venv ## rebuild data/seed/health_system_map.csv (stg.hgi + AHRQ linkage + overrides); rerun load+transform after
 	$(HQBI) seedmap
+
+worksheet: venv ## write private/H2_REVIEW.csv, the health-system review worksheet (WS=path overrides); needs a full load
+	$(HQBI) seedmap --worksheet $(WS)
+
+seedmap-apply: venv ## merge the worksheet's decisions into the overrides and rebuild the map; then load+transform
+	$(HQBI) seedmap --apply-worksheet $(WS)
 
 export: venv ## export the mart views to exports/*.csv
 	$(HQBI) export

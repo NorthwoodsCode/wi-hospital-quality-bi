@@ -6,6 +6,10 @@
 
 Hospitals In Scope = COUNTROWS ( vw_hospital )
 
+// Phase 9: the count of distinct health-system labels among the hospitals in scope. 1 while the review (H2) is pending
+// (every hospital under 'Unreviewed'): page 1 and page 2 then disable the system slicer and page 3 visual 11 says why.
+Systems In Scope = DISTINCTCOUNT ( vw_hospital[health_system] )
+
 Hospitals With HRRP Rows = CALCULATE ( COUNTROWS ( vw_hospital ), vw_hospital[has_hrrp_rows] = 1 )
 
 Hospitals Reporting =

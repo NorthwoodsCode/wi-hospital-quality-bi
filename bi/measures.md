@@ -6,6 +6,7 @@ Definitions for the dashboard, in the order the build sheet uses them. Power BI 
 | Measure | Definition | Source columns | Notes |
 |---|---|---|---|
 | Hospitals In Scope | Count of rows in `vw_hospital` | `vw_hospital.hospital_id` | Scope is `settings.states` |
+| Systems In Scope | Distinct count of health-system labels among hospitals in scope | `vw_hospital.health_system` | 1 while every hospital is `Unreviewed` (H2 pending): the system slicer is then disabled with a caption, and page 3 visual 11 shows the mapping sources |
 | Hospitals With HRRP Rows | Hospitals in scope with at least one row in the HRRP file | `vw_hospital.has_hrrp_rows` | Critical access hospitals are expected to have none (M8) |
 | Hospitals Reporting | Hospitals with at least one reported ratio in the current filter | `vw_hrrp_scorecard.reported_flag`, `hospital_id` | Distinct count |
 | Results Reported | Hospital × measure rows with a reported ratio | `vw_hrrp_scorecard.reported_flag` | Denominator for Share Above 1.0 |

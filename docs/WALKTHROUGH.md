@@ -383,6 +383,18 @@ The protections around the map are deliberate, because it is a reviewed artefact
 Cost: the review is manual work, and until it is done every in-scope hospital sits in one row of the system
 queries (Q05 says so in its header).
 
+**The review worksheet (H2 tooling).** `make worksheet` writes `private/H2_REVIEW.csv` (gitignored): one row per
+in-scope hospital with the map's current system and source, the AHRQ system when the linkage file is present, a
+`name_group_hint` (the longest leading run of words that two or more in-scope hospital names share, ignoring a run
+of generic words such as HOSPITAL or MEMORIAL; computed from the names in the file, never stored elsewhere) and
+the decision columns the owner fills: `decision_system`, `decision_source`, `source_url`, `verified_date`, `note`.
+Running it again merges, keeping every filled decision. `make seedmap-apply` turns the filled rows into override
+rows (the same validation as the overrides file plus one rule: an `owner_review` decision needs a `source_url` as
+well as a date), keeps override rows that are not in the worksheet, rebuilds the map and prints the diff; a second
+run changes nothing. The hint is for the reviewer and never reaches the map (T17). While the data holds one system,
+the dashboard's system slicer is disabled with a caption saying the review is pending, and page 3 shows how each
+hospital got its system (visual 11, `[Systems In Scope]`).
+
 ### Several raw tables feed one staging table; `_source_file` carries the year
 
 **Decided.** The payment files are one raw table per program FY (`raw.penalty_fy2026`, `raw.penalty_fy2027`), and

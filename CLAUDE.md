@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Working notes for AI pair-programming in this repo. The contract is `BUILD_SPEC.md`; read it first and build phase by phase (§12). Data profiles win over the spec; every difference goes in `docs/DEVIATIONS.md`.
+Working notes for AI pair-programming in this repo. The contract is `BUILD_SPEC.md`; read it first and build phase by phase (§12). `BUILD_SPEC_ADDENDUM.md` extends it with phases 9 to 14 (worksheet for the health-system review, penalty contribution by condition, request log, hospital summary, optional R cross-check); its A2 table lists the only amendments. Data profiles win over the spec; every difference goes in `docs/DEVIATIONS.md`.
 
 ## Commands
 
@@ -17,6 +17,7 @@ Working notes for AI pair-programming in this repo. The contract is `BUILD_SPEC.
 | `make preview` | write `bi/preview/index.html`, the rendered dashboard preview, from `exports/` (D67); no database; `make all` runs it after `export` |
 | `make screenshots` | render the preview's three pages to `bi/screenshots/page<n>.png` with a headless Chrome (`CHROME=/path` overrides) |
 | `make query Q=Q08` | run one catalog query standalone and print its result sets (`LIMIT=20` caps the rows); `hqbi query` behind it |
+| `make worksheet` / `make seedmap-apply` | write `private/H2_REVIEW.csv`, the health-system review worksheet (one row per in-scope hospital: current map, AHRQ system, name-group hint, decision columns; merges into an existing file), and merge its filled decisions into `data/seed/health_system_overrides.csv` and rebuild the map (`WS=path` overrides; both need a full load; `hqbi seedmap --worksheet` / `--apply-worksheet` behind them) |
 | `make seedmap` | rebuild `data/seed/health_system_map.csv` from `stg.hgi`, the AHRQ linkage file (if saved under `data/raw/ahrq/2023/`) and the overrides; then `make load` and `make transform` again. Needs a full (non-fixtures) load; `hqbi seedmap --check` only reports, `--force` allows dropping AHRQ matches when the file is gone |
 | `make all` | up → ingest → load → transform → test → export → preview → findings; idempotent |
 

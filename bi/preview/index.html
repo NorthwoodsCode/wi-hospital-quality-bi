@@ -436,7 +436,7 @@ function readHash() {
   if (!DATASETS.includes(S.dataset)) S.dataset = DEFAULTS.dataset;
   if (S.fy && !PENALTY_FYS.includes(Number(S.fy))) S.fy = DEFAULTS.fy;
   if (S.hospital && !HOSP.has(S.hospital)) S.hospital = '';
-  if (S.system && !SYSTEMS.includes(S.system)) S.system = '';
+  if (S.system && (SYSTEMS.length <= 1 || !SYSTEMS.includes(S.system))) S.system = '';
   if (S.type && !TYPES.includes(S.type)) S.type = '';
   if (!S.theme) S.theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   if (S.theme !== 'dark') S.theme = 'light';
@@ -450,9 +450,14 @@ function writeHash() {
 function set(k, v) { S[k] = v; render(); }
 
 /* filter controls: one row above the content */
-const select = (label, key, options, { all, labelOf } = {}) => h('label', null, label, h('select', { onchange: e => set(key, e.target.value) },
+const select = (label, key, options, { all, labelOf, id } = {}) => h('label', null, label, h('select', { id, onchange: e => set(key, e.target.value) },
   all ? h('option', { value: '', selected: S[key] === '' || null, text: all }) : null,
   options.map(o => h('option', { value: String(o), selected: String(S[key]) === String(o) || null, text: labelOf ? labelOf(o) : String(o) }))));
+/* the health-system filter: a real select only when the data holds more than one system; otherwise disabled, and the caption says why (H2) */
+const SINGLE_SYSTEM_CAPTION = SYSTEMS.length > 1 ? '' : (SYSTEMS[0] === 'Unreviewed' ? 'Health-system review pending (H2): no hospital is assigned to a system yet.' : 'One system in the data.');
+const systemSelect = label => (SYSTEMS.length > 1
+  ? select(label, 'system', SYSTEMS, { all: 'All systems', id: 'f-system' })
+  : h('label', null, label, h('select', { id: 'f-system', disabled: true, title: SINGLE_SYSTEM_CAPTION }, h('option', { text: SYSTEMS[0] || 'no system in the data' })), h('span', { class: 'hint', text: SINGLE_SYSTEM_CAPTION })));
 
 /* ---------- shared pieces ---------- */
 const ratioTip = r => [[fmt(r.excess_readmission_ratio, 4), `excess readmission ratio, ${r.condition_code}`], [nameOf(r.hospital_id, r.hospital_name), r.hospital_id], null,
@@ -485,7 +490,7 @@ function page1() {
     h('div', { class: 'pagehead' }, h('h2', { text: 'Which hospitals have more readmissions than expected?' }), h('span', { class: 'ask', text: `Page 1 of the build sheet: state overview, program FY ${CUR_FY}` })),
     h('div', { class: 'filters' },
       select('Measure (condition)', 'measure', MEASURES, { labelOf: c => `${c}: ${CODE_NAME[c] || ''}` }),
-      select('Health system', 'system', SYSTEMS, { all: 'All systems' }),
+      systemSelect('Health system'),
       select('Hospital type', 'type', TYPES, { all: 'All hospital types' }),
       h('span', { class: 'hint', text: 'The six-row table ignores the measure filter on purpose, as the sheet says (visual 7).' })),
     h('div', { class: 'grid' },
@@ -518,7 +523,7 @@ function page2() {
   if (hosp && !shown.includes(hosp)) shown.unshift(hosp);
   const search = h('input', { type: 'search', placeholder: 'type part of a name, city or CCN', value: hospitalSearch, oninput: e => { hospitalSearch = e.target.value.trim().toLowerCase(); render(true); } });
   const filters = h('div', { class: 'filters' },
-    select('Health system (narrows the list)', 'system', SYSTEMS, { all: 'All systems' }),
+    systemSelect('Health system (narrows the list)'),
     h('label', null, 'Find', search),
     h('label', null, `Hospital (${shown.length} listed)`, h('select', { onchange: e => set('hospital', e.target.value) },
       h('option', { value: '', selected: !hosp || null, text: 'choose a hospital' }),
@@ -676,6 +681,8 @@ function page3() {
     { key: 'change_status', label: 'Change status' }, { key: 'prior_state_median', label: 'Prior state median', num: true, fmt: v => fmt(v, 4) }, { key: 'state_median', label: 'State median', num: true, fmt: v => fmt(v, 4) },
   ];
   const trendRows = T.hrrp_trend.filter(r => r.program_fy === CUR_FY).sort(by('ratio_change', true));
+  /* visual 11: how each hospital got its system (mapping source), and the count of distinct systems */
+  const bySource = uniq(T.hospital.map(x => x.system_mapping_source || '')).sort().map(src => { const hs = T.hospital.filter(x => (x.system_mapping_source || '') === src); return { source: src || '(blank)', hospitals: hs.length, systems: uniq(hs.map(x => x.health_system)).length }; });
   /* the build sheet's checks (§7) that the exports alone can settle, computed live */
   const penByHosp = {}; T.penalty.forEach(r => { (penByHosp[r.hospital_id] = penByHosp[r.hospital_id] || []).push(r); });
   const penYears = uniq(T.penalty.map(r => r.program_fy)).length;
@@ -711,8 +718,13 @@ function page3() {
         h('p', { class: 'note', text: 'critical_access_exempt is the M8 story: critical access hospitals are outside HRRP, so their absence is expected. For mspb the critical access hospitals sit under present_all_suppressed (D61).' })),
       card(7, `Results by reporting status, program FY ${CUR_FY}`, legend(statuses.map(st => [statusColours[st], st])), stacked(stackRows, statuses, statusColours)),
       card(5, 'Volumes behind the ratios (M2)', table(volCols, volRows), h('p', { class: 'note', text: 'Share low volume = low-volume results over the rows with a published discharge count; an unknown volume is a withheld count, not a small one (D15).' })),
-      note(6, 'Method change (M5)', 'From program FY 2027 CMS computes these ratios from Medicare Advantage plus fee-for-service data; earlier years are fee-for-service only. Do not trend across FY 2026 → FY 2027 without this break (M5).'),
-      note(6, 'Peer groups and critical access hospitals (M3, M8)', 'State rank and z-score compare same-state hospitals reporting the measure. These are not CMS peer groups (M3).', 'Critical access hospitals are paid outside the inpatient prospective payment system and are not in HRRP; their absence is expected (M8). The survey and spending files do carry them, the spending file with every score withheld (D61).'),
+      h('div', { class: 'card span4', style: { display: 'grid', gap: '10px', alignContent: 'start' } },
+        h('h3', null, 'How each hospital got its system', h('small', { text: 'mapping source of the health-system label (H2)' })),
+        h('div', { class: 'tile' }, h('div', { class: 'label', text: 'Systems in scope' }), h('div', { class: 'value', text: fInt(SYSTEMS.length) }), h('div', { class: 'sub', text: SINGLE_SYSTEM_CAPTION || 'distinct health-system labels among the hospitals in scope' })),
+        table([{ key: 'source', label: 'Mapping source' }, { key: 'hospitals', label: 'Hospitals', num: true, fmt: fInt }, { key: 'systems', label: 'Systems', num: true, fmt: fInt }], bySource),
+        h('p', { class: 'note', text: 'none = nobody has reviewed the hospital yet, so it sits under Unreviewed; ahrq_2023 = matched in the AHRQ Compendium linkage file; owner_review = a person confirmed it (the only source that may say Independent); name_heuristic = guessed from the name, marked for review.' })),
+      note(4, 'Method change (M5)', 'From program FY 2027 CMS computes these ratios from Medicare Advantage plus fee-for-service data; earlier years are fee-for-service only. Do not trend across FY 2026 → FY 2027 without this break (M5).'),
+      note(4, 'Peer groups and critical access hospitals (M3, M8)', 'State rank and z-score compare same-state hospitals reporting the measure. These are not CMS peer groups (M3).', 'Critical access hospitals are paid outside the inpatient prospective payment system and are not in HRRP; their absence is expected (M8). The survey and spending files do carry them, the spending file with every score withheld (D61).'),
       card(8, `Excess readmission ratio by program FY, ${priorFy} to ${CUR_FY}: each hospital's own two years (D58)${straddle ? `; the years straddle the method change (M5)` : ''}`,
         legend([[P.dim, `one hospital, ${S.trend}: hover or focus a line for its two years`, 'line'], [P.blue, 'highlighted hospital', 'line']]),
         pairs.length ? slopes(pairs, { yearA: priorFy, yearB: CUR_FY, ref: 1, refLabel: 'expected = 1.0', marker: straddle }) : pick('No reported pair for this measure.'),

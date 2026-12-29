@@ -270,3 +270,160 @@ def build_seed_map(write: bool = True, force: bool = False) -> tuple[list[dict[s
         with overrides_path.open("w", encoding="utf-8", newline="") as fh:
             csv.DictWriter(fh, fieldnames=MAP_HEADERS, lineterminator="\n").writeheader()
     return rows, changed
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# H2 review worksheet (BUILD_SPEC_ADDENDUM Phase 9). The worksheet is the owner's working file for the health-system
+# review: one row per in-scope hospital with what the map says today, what the AHRQ file says (when present), a
+# name-group hint computed from the hospital names, and the decision columns the owner fills. It lives under
+# private/ (gitignored, C8). --apply-worksheet turns filled decisions into override rows and rebuilds the map; the
+# hint is for the reviewer and is never written anywhere but the worksheet (C2).
+# ---------------------------------------------------------------------------------------------------------------
+
+WORKSHEET_HEADERS = ["facility_id", "facility_name", "city", "current_system", "current_source", "ahrq_system", "name_group_hint",
+                     "decision_system", "decision_source", "source_url", "verified_date", "note"]
+DECISION_COLUMNS = ("decision_system", "decision_source", "source_url", "verified_date", "note")
+GENERIC_WORDS = frozenset({"ST", "SAINT", "THE", "HOSPITAL", "MEMORIAL", "COMMUNITY", "MEDICAL", "CENTER"})
+DEFAULT_WORKSHEET = REPO_ROOT / "private" / "H2_REVIEW.csv"
+
+
+def name_words(name: str) -> list[str]:
+    return [w for w in re.split(r"[^A-Z0-9]+", str(name or "").upper()) if w]
+
+
+def name_group_hints(names: list[str]) -> dict[str, str]:
+    """Name -> the longest leading run of words that two or more of the names share, or '' when there is none.
+    A run made only of generic words (ST, SAINT, THE, HOSPITAL, MEMORIAL, COMMUNITY, MEDICAL, CENTER) is not a
+    hint. Computed from the names given, nothing else: no list of organizations is stored (C2)."""
+    words = {n: name_words(n) for n in names}
+    counts: dict[tuple[str, ...], int] = {}
+    for ws in words.values():
+        for k in range(1, len(ws) + 1):
+            counts[tuple(ws[:k])] = counts.get(tuple(ws[:k]), 0) + 1
+    out: dict[str, str] = {}
+    for n, ws in words.items():
+        hint = ""
+        for k in range(len(ws), 0, -1):
+            run = tuple(ws[:k])
+            if counts.get(run, 0) >= 2 and not all(w in GENERIC_WORDS for w in run):
+                hint = " ".join(run)
+                break
+        out[n] = hint
+    return out
+
+
+def read_worksheet(path: Path) -> list[dict[str, str]]:
+    return read_csv_rows(path, WORKSHEET_HEADERS)
+
+
+def worksheet_rows(hospitals: list[tuple[str, str, str]], current: dict[str, dict[str, str]], linkage: dict[str, tuple[str, str]],
+                   existing: list[dict[str, str]] | None = None) -> tuple[list[dict[str, str]], list[str]]:
+    """One row per in-scope hospital, sorted by facility_id. Decision columns are carried over from an existing
+    worksheet wherever they are filled. Returns (rows, ids of existing rows that are no longer in scope)."""
+    hints = name_group_hints([name for _fid, name, _city in hospitals])
+    kept = {normalise_ccn(r["facility_id"]): r for r in (existing or [])}
+    rows = []
+    for fid, name, city in sorted(hospitals, key=lambda h: h[0]):
+        cur = current.get(fid, {})
+        hit = linkage.get(fid)
+        row = {
+            "facility_id": fid, "facility_name": name, "city": city,
+            "current_system": cur.get("health_system_name", UNREVIEWED), "current_source": cur.get("mapping_source", SOURCE_NONE),
+            "ahrq_system": hit[1] if hit else "", "name_group_hint": hints.get(name, ""),
+        }
+        old = kept.get(fid, {})
+        for c in DECISION_COLUMNS:
+            row[c] = old.get(c, "")
+        rows.append(row)
+    orphans = sorted(set(kept) - {fid for fid, _n, _c in hospitals})
+    return rows, orphans
+
+
+def write_worksheet(path: Path, rows: list[dict[str, str]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=WORKSHEET_HEADERS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+
+
+def build_worksheet(path: Path = DEFAULT_WORKSHEET) -> list[dict[str, str]]:
+    """`hqbi seedmap --worksheet`: write (or merge into) the owner's H2 review worksheet. Needs a full load."""
+    from hqbi.land import source_name
+
+    if source_name() != "raw":
+        raise SystemExit(f"HQBI_SOURCE={source_name()}: the worksheet lists every in-scope hospital of the full general-information file; "
+                         "load with HQBI_SOURCE unset (or =raw), run `make transform`, then `make worksheet`")
+    st = settings()
+    cfg = datasets_config()
+    states = [s.strip() for s in st["states"]]
+    map_path = REPO_ROOT / cfg["seeds"]["health_system_map"]["file"]
+    linkage_dir = REPO_ROOT / st.get("ahrq_linkage_dir", "data/raw/ahrq/2023")
+    current = {r["facility_id"]: r for r in read_csv_rows(map_path, MAP_HEADERS)}
+    hospitals = in_scope_hospitals(states)
+    linkage_file = _find_linkage_file(linkage_dir)
+    linkage = read_ahrq_linkage(linkage_file) if linkage_file else {}
+    existing = read_worksheet(path) if path.exists() else []
+    rows, orphans = worksheet_rows(hospitals, current, linkage, existing)
+    write_worksheet(path, rows)
+    decided = sum(1 for r in rows if r["decision_system"])
+    hinted = sum(1 for r in rows if r["name_group_hint"])
+    print(f"wrote {_rel(path)}: {len(rows)} in-scope hospitals, {decided} with a decision, {hinted} with a name-group hint, "
+          f"AHRQ systems {'filled' if linkage else 'blank (no linkage file under ' + str(_rel(linkage_dir)) + ', D11)'}")
+    if orphans:
+        print(f"WARNING: {len(orphans)} worksheet row(s) are not in scope any more and were dropped: {', '.join(orphans)}", file=sys.stderr)
+    if existing:
+        print("existing decisions kept; fill decision_system, decision_source, source_url and verified_date, then `make seedmap-apply`")
+    else:
+        print("fill decision_system, decision_source, source_url and verified_date for every row, then `make seedmap-apply` (H2)")
+    return rows
+
+
+def worksheet_to_overrides(rows: list[dict[str, str]], path: Path) -> dict[str, dict[str, str]]:
+    """Filled worksheet rows -> validated override rows. The hint column is dropped here and never travels on.
+    Worksheet rows are held to one rule more than the overrides file: an owner_review decision needs a source_url
+    as well as a verified_date (H2 asks for both)."""
+    decided = []
+    for i, r in enumerate(rows, start=2):
+        if not r["decision_system"]:
+            continue
+        decided.append({"facility_id": r["facility_id"], "facility_name": r["facility_name"], "health_system_name": r["decision_system"],
+                        "mapping_source": r["decision_source"], "source_url": r["source_url"], "verified_date": r["verified_date"],
+                        "note": r["note"]})
+    out = validate_overrides(decided, path)
+    for fid, r in out.items():
+        if r["mapping_source"] == SOURCE_OWNER and not r["source_url"]:
+            raise SystemExit(f"{_rel(path)}: {fid} {SOURCE_OWNER} decisions need a source_url (H2 asks where the decision was checked)")
+    return out
+
+
+def merge_overrides(existing: list[dict[str, str]], decided: dict[str, dict[str, str]]) -> list[dict[str, str]]:
+    """Override rows not in the worksheet are kept; a worksheet decision replaces the row for its hospital."""
+    by_id = {normalise_ccn(r["facility_id"]): dict(r, facility_id=normalise_ccn(r["facility_id"])) for r in existing}
+    by_id.update({fid: {h: r.get(h, "") for h in MAP_HEADERS} for fid, r in decided.items()})
+    return [by_id[k] for k in sorted(by_id)]
+
+
+def apply_worksheet(path: Path = DEFAULT_WORKSHEET) -> bool:
+    """`hqbi seedmap --apply-worksheet`: merge the worksheet's decisions into the overrides file, then rebuild
+    the map as `make seedmap` does. Returns whether anything changed. Running it twice changes nothing."""
+    if not path.exists():
+        raise SystemExit(f"{_rel(path)} does not exist; run `make worksheet` first")
+    cfg = datasets_config()
+    overrides_path = REPO_ROOT / cfg["seeds"]["health_system_overrides"]["file"]
+    decided = worksheet_to_overrides(read_worksheet(path), path)
+    existing = read_csv_rows(overrides_path, MAP_HEADERS)
+    validate_overrides(existing, overrides_path)
+    merged = merge_overrides(existing, decided)
+    validate_overrides(merged, overrides_path)
+    changed = merged != [dict(r, facility_id=normalise_ccn(r["facility_id"])) for r in existing]
+    if changed:
+        with overrides_path.open("w", encoding="utf-8", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=MAP_HEADERS, lineterminator="\n")
+            w.writeheader()
+            w.writerows(merged)
+        print(f"wrote {_rel(overrides_path)}: {len(decided)} decision(s) from {_rel(path)}, {len(merged)} override rows in all")
+    else:
+        print(f"{_rel(overrides_path)} already holds every decision in {_rel(path)} ({len(merged)} rows)")
+    _rows, map_changed = build_seed_map(write=True)
+    return changed or map_changed

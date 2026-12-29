@@ -102,7 +102,11 @@ page-level filter from §1 step 5 keep its rows to the current year wherever it 
 **Title (text box):** *Which hospitals have more readmissions than expected?*
 
 Slicers (top strip, horizontal): `Measure List[condition_code]` (single select, default HF),
-`vw_hospital[health_system]`, `vw_hospital[hospital_type]`.
+`vw_hospital[health_system]`, `vw_hospital[hospital_type]`. **Single-system state:** while `vw_hospital[health_system]`
+has one distinct value (`[Systems In Scope]` = 1), the system slicer filters nothing; disable it (Format > General >
+Effects, or Edit interactions: none) and place a caption text box beside it: if the one value is `Unreviewed`,
+"Health-system review pending (H2): no hospital is assigned to a system yet."; otherwise "One system in the data."
+Remove the caption once the review (H2) assigns systems.
 
 | # | Visual | Fields | Settings |
 |---|---|---|---|
@@ -122,7 +126,8 @@ Footer as in §3.
 **Title (text box):** *How does this hospital compare with its peers?*
 
 Slicers (top strip): `vw_hospital[hospital_name]` (single select, search box on, no default: the page says
-"choose a hospital" until one is picked), `vw_hospital[health_system]` (narrows the hospital list).
+"choose a hospital" until one is picked), `vw_hospital[health_system]` (narrows the hospital list; in the
+single-system state it is disabled with the same caption as on page 1).
 
 | # | Visual | Fields | Settings |
 |---|---|---|---|
@@ -171,6 +176,7 @@ while visuals 9 and 10 read `vw_hrrp_trend` and keep both years.
 | 8 | Text box | Peer-group note | Same text as page 1 visual 8 (M3), plus: "Critical access hospitals are paid outside the inpatient prospective payment system and are not in HRRP; their absence is expected (M8). The survey and spending files do carry them, the spending file with every score withheld (D61)." |
 | 9 | Line chart (two points per hospital) or dumbbell | X `vw_hrrp_trend[program_fy]` (categorical, ascending); Y `MAX(excess_readmission_ratio)`; legend or small multiples `vw_hospital[hospital_name]`; slicer `Measure List[condition_code]` (single select) | Title bound to `[Trend Title]` ("Excess readmission ratio by program FY, {prior} to {current}: each hospital's own two years (D58)"); constant Y line at 1.0; **the M5 break marker**: a constant X line (Analytics pane, "X-axis constant line") placed between `[Last FY Before Break]` and `[First FY After Break]` with the label "M5 method change", drawn only when `[Years Straddle Break]` is 1 (bind the line's colour or transparency to that measure; if the tool cannot bind it, add the marker whenever both years of the chart are not on the same side of `[Last FY Before Break]`); no loaded pair straddles it today, so the chart shows two pre-break years and the marker is absent; tooltip adds `ratio_change`, `change_status`, `prior_period_label`, `period_label`, `break_note`; add a card `[Results Rose]` / `[Results Fell]` beside it, titled "ratios that rose / fell from the prior year (both years reported)" |
 | 10 | Table | `vw_hrrp_trend[condition_code]`, `hospital_name`, `prior_fy`, `prior_ratio`, `program_fy`, `excess_readmission_ratio`, `ratio_change`, `change_status`, `prior_state_median`, `state_median` | Title "Year over year, current program FY rows (Q15)"; filter `program_fy` = `[Program FY]` (so each hospital × measure appears once, with its prior year beside it); sort by `ratio_change` descending; diverging colour on `ratio_change` centred on 0; a blank change keeps `change_status` visible so a change in reporting is never read as a change in readmissions |
+| 11 | Table + card | Table: `vw_hospital[system_mapping_source]`, count of `hospital_id`, distinct count of `health_system`; card `[Systems In Scope]` | Title "How each hospital got its system"; card title "Systems in scope"; `none` means nobody has reviewed the hospital yet (it sits under `Unreviewed`, H2), `ahrq_2023` a match in the AHRQ linkage file, `owner_review` a person's confirmed decision (the only source that may say `Independent`), `name_heuristic` a guess from the name marked for review (§6.4) |
 
 Footer as in §3.
 
