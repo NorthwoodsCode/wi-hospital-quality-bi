@@ -914,6 +914,18 @@ METHODOLOGY, the README prose) carry **no** statistics at all and point at a fin
 Where a hand-written sentence states a fact about the data (for example, "CMS publishes the comparison category for
 the four outpatient measures only"), a test asserts it (section 6), so the sentence cannot silently go stale.
 
+### The request log (Phase 11)
+
+[REQUESTS.md](REQUESTS.md) is the step before a query: five illustrative requests, each from a role (never a named
+person or organization, C2), turned into a definition the requester could agree to. Every entry has the same six
+parts: the request as asked, two to four questions back (which hospitals, compared with whom, which period, rate
+or ratio), the agreed definition, what answers it (a query of section 4, a mart view, a build-sheet visual), the
+caveats by rule code, and what this data cannot answer. The fifth entry declines part of its request: a patient
+experience score and a readmission ratio come from different periods and populations, so they are shown side by
+side and no association is computed (M11). The file holds no number from the data (C4): it names the query that
+holds the number, and T19 checks that every query, view, column, value, rule code and visual it names exists and
+that no digit appears outside those reference tokens, so a count or a year cannot slip in.
+
 ### The three README sentences
 
 The README has three marked blocks (`status`, `findings` and `sources`, each between `<!-- hqbi:<name>:start -->`
@@ -966,10 +978,11 @@ so they pass and print a Python warning with the detail (D29); they are marked `
 | **T16** | Repository hygiene for the release gate: nothing under `private/` or `data/raw/` and no `.env` is tracked, and no term from the owner's own list (`private/H6_TERMS.txt`, H6) appears in a tracked text file; without the list the term check is skipped, with a warning under `RELEASE=1` |
 | **T17** | The H2 review worksheet: the name-group hint rule, one row per in-scope hospital sorted by CCN, decisions kept on a re-run, orphan rows reported, the apply step's rejections (missing date or source, `Unreviewed`, `Independent` without `owner_review`), other overrides kept, the hint never written to the map, and (with Chrome) the preview's system select disabled iff one system is exported (Phase 9) |
 | **T18** | The M12 recomputation: the cap constant agrees between the warehouse (0.97) and the mart (3) and is written once; every in-scope hospital-year recomputes within `settings.penalty_recompute_tolerance_pct` with no withheld input (fail); nationally every recomputable hospital-year matches (fail) and the withheld-input class is listed (warn, D69); the two exported views agree with the helpers and each other (sums, shares, ranks, top condition); Q16 runs; five labelled synthetic hospital-years in a rolled-back transaction pin a tie (with its ratio withheld), a binding cap, no indicator, a withheld input and an out-of-tolerance residual (Phase 10) |
+| **T19** | [`REQUESTS.md`](REQUESTS.md) carries its label line verbatim; every query, view, column, data value, rule code, build-sheet visual, setting and path it names exists; it holds no percentage, no decimal and no digit outside the reference tokens (C4); five entries, each with the six parts and two to four questions back; RQ5 declines part of its request (addendum Phase 11) |
 
 T1 to T14 are the BUILD_SPEC section 11 tests. T15 was added with the year-over-year view, T16 with the release
-gate, T17 with the review worksheet and T18 with the M12 recomputation (addendum Phases 9 and 10); all four are in
-the suite and in this table.
+gate, T17 with the review worksheet, T18 with the M12 recomputation and T19 with the request log (addendum Phases 9
+to 11); all five are in the suite and in this table.
 
 ### The edge-case tests and what a synthetic row may be
 
@@ -1153,3 +1166,4 @@ quoted in it true.
 - Check a method rule: [METHODOLOGY.md](METHODOLOGY.md). Check a table or a column: [DATA_MODEL.md](DATA_MODEL.md).
 - Check why something is the way it is: its D-number in [DEVIATIONS.md](DEVIATIONS.md).
 - Check what the files look like: [DATA_PROFILE.md](DATA_PROFILE.md), written by `make profile`.
+- See a request turned into a definition before any query is written: [REQUESTS.md](REQUESTS.md).

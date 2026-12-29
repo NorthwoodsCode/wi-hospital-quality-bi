@@ -78,6 +78,7 @@ The preview is a rendering of [`bi/DASHBOARD_BUILD_SHEET.md`](bi/DASHBOARD_BUILD
 | Statistics applied to finance and anomaly detection | z-scores with a peer-count guard, national percentiles and quartiles, Tukey fences ([`sql/40_mart/20_vw_hrrp_scorecard.sql`](sql/40_mart/20_vw_hrrp_scorecard.sql)); penalty percentage from the payment adjustment factor, cap check and a same-year join guard ([`sql/40_mart/70_vw_penalty.sql`](sql/40_mart/70_vw_penalty.sql), M6, M7) |
 | Report and dashboard design | Semantic views in [`sql/40_mart/`](sql/40_mart/), exported to [`exports/`](exports/); build sheet in [`bi/DASHBOARD_BUILD_SHEET.md`](bi/DASHBOARD_BUILD_SHEET.md) with measures in [`bi/measures.md`](bi/measures.md) |
 | Data quality discipline | Suppression as `NULL` plus a reason, reject tables, reconciliation ([Q12](sql/queries/Q12_reconciliation.sql)), tests T1 to T18 in [`tests/`](tests/), deviations log [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md) |
+| Requirements gathering | Five illustrative requests, each turned into an agreed definition with questions back, the query and visual that answer it, caveats and what the data cannot answer, in [`docs/REQUESTS.md`](docs/REQUESTS.md) (no number in the file: it points at the queries, T19) |
 | Healthcare domain literacy | HRRP mechanics, the payment adjustment factor and its 3% cap, critical access exemption, method-change caveat, HCAHPS star ratings and the MSPB spending index in [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) |
 
 ## Three findings
