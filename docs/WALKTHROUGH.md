@@ -937,7 +937,26 @@ against the manifest, the YAML files, the `GO` splitter, and the config.
 The dashboard is built **by hand** from [`bi/DASHBOARD_BUILD_SHEET.md`](../bi/DASHBOARD_BUILD_SHEET.md), in the
 BI tool named by `bi_tool` in `config/settings.yml`. No dashboard file is committed; the sheet, plus the measures in
 [`bi/measures.dax`](../bi/measures.dax) (with tool-neutral definitions in [`bi/measures.md`](../bi/measures.md)), is
-the specification. Screenshots are saved to [`bi/screenshots/`](../bi/screenshots/) as step H4.
+the specification. Screenshots are saved to [`bi/screenshots/`](../bi/screenshots/) as step H4; until then that
+folder holds renders of the preview described next.
+
+### The rendered preview
+
+Because the BI tool cannot run on the build host, and because the design should be readable without it, the
+repository carries a **rendered preview** of the three pages: one static HTML page, [`bi/preview/index.html`](../bi/preview/index.html),
+written by `make preview` ([`src/hqbi/preview.py`](../src/hqbi/preview.py)) from the committed exports and published
+to GitHub Pages by [`.github/workflows/pages.yml`](../.github/workflows/pages.yml). The page embeds the rows the
+sheet's visuals need, typed the way the sheet's Power Query step types them (identifiers stay text, a blank is
+null), and computes every card, colour, reference line and footer in the browser, the same arithmetic as the DAX
+measures. It has the sheet's slicers as filters, its tooltip wording, a table view under every chart, a light and
+a dark palette, the sheet's own checks (§7) computed live on page 3, and deep links in the URL hash
+(`#page=2&hospital=<CCN>`).
+
+It is labelled, on the page and in the README, as a preview of the sheet and not as the dashboard file; the
+hand-built dashboard stays the owner's step. Nothing on it is typed: a test fails when the committed page differs
+from a fresh render of the exports, and the Pages workflow refuses to publish a page that differs from the
+committed one. The decision record is [ADR 0005](adr/0005-rendered-preview-beside-the-hand-built-dashboard.md)
+and the deviation is D67.
 
 ### Why the exports need no database
 

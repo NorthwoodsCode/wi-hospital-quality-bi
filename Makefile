@@ -24,7 +24,7 @@ RELEASE := $(ENV_RELEASE)
 endif
 export
 
-.PHONY: help venv up down ingest profile load transform test fixtures seedmap export findings query all clean lint-ci
+.PHONY: help venv up down ingest profile load transform test fixtures seedmap export findings query preview screenshots all clean lint-ci
 
 help: ## list targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -71,11 +71,17 @@ export: venv ## export the mart views to exports/*.csv
 findings: venv ## regenerate docs/FINDINGS.md from query output
 	$(HQBI) findings
 
+preview: venv ## write bi/preview/index.html, the rendered dashboard preview, from exports/ (no database needed)
+	$(HQBI) preview
+
+screenshots: venv ## render the preview's three pages to bi/screenshots/*.png with a headless Chrome (CHROME=/path overrides)
+	$(HQBI) screenshots $(if $(CHROME),--chrome $(CHROME),)
+
 query: venv ## run one catalog query standalone: make query Q=Q08 [LIMIT=20]
 	$(if $(Q),,$(error usage: make query Q=Q08 [LIMIT=20]; the catalog is sql/queries/))
 	$(HQBI) query $(Q) $(if $(LIMIT),--limit $(LIMIT),)
 
-all: up ingest load transform test export findings ## full rebuild, end to end
+all: up ingest load transform test export preview findings ## full rebuild, end to end
 
 clean: ## remove caches (keeps data/raw/ and the venv)
 	rm -rf .pytest_cache

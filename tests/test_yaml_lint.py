@@ -10,6 +10,7 @@ FILES = [
     "docker-compose.yml",
     "docker-compose.override.example.yml",
     ".github/workflows/ci.yml",
+    ".github/workflows/pages.yml",
     "config/settings.yml",
     "config/datasets.yml",
 ]

@@ -1,0 +1,48 @@
+# Publishes bi/preview/ (the rendered dashboard preview, DEVIATIONS D67) to GitHub Pages. The page is rebuilt
+# from the committed exports first and must equal the committed file, so the live page never drifts from the
+# repository. No database and no network call to CMS.
+name: pages
+
+on:
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install pinned dependencies
+        run: make venv
+      - name: Rebuild the preview from the committed exports and check it matches the committed page
+        run: |
+          make preview
+          git diff --exit-code -- bi/preview/index.html
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: bi/preview
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

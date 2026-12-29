@@ -24,7 +24,7 @@ container and loads small fixture files only, with no calls to CMS ([ci.yml](../
 under `sql/20_stg`, `sql/30_dw` and `sql/40_mart`. Python does four things for the data: download the source files
 (`ingest`), land them untouched as text (`load`, [land.py](../../src/hqbi/land.py)), run the SQL files in
 lexical order ([run_sql.py](../../src/hqbi/run_sql.py), [transform.py](../../src/hqbi/transform.py)), and export
-the mart views to CSV. Its other commands write documents or committed files (`profile`, `fixtures`, `seedmap`, `findings`, `query`), and none of them cleans or transforms data. There is no cleaning logic in pandas. File names carry a numeric prefix so lexical order
+the mart views to CSV. Its other commands write documents or committed files (`profile`, `fixtures`, `seedmap`, `findings`, `query`, `preview`, `screenshots`), and none of them cleans or transforms data. There is no cleaning logic in pandas. File names carry a numeric prefix so lexical order
 is dependency order: the sentinel map before the staging files, each dimension before the facts that read it, tables before views.
 
 **Rerunnable files.** Each file can be run again against a database that already holds its output:

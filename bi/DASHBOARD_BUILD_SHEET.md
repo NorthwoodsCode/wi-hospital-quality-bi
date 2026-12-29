@@ -1,8 +1,10 @@
 # Dashboard build sheet
 
 A person builds the dashboard by hand from this sheet in **Power BI Desktop** (BUILD_SPEC H1, decided by the
-owner on 2026-12-29; it is also the §13 default). Nothing here is generated
-and no dashboard file is committed (BUILD_SPEC §1.2). Pages 1, 2 and 3 are specified, including the penalty card,
+owner on 2026-12-29; it is also the §13 default). No BI-tool file is generated
+or committed (BUILD_SPEC §1.2); a rendered preview of these three pages, `bi/preview/index.html`, is written by
+`make preview` from the exports so the sheet can be read without the tool (D67, ADR 0005). It is a preview of this
+sheet, not the dashboard. Pages 1, 2 and 3 are specified, including the penalty card,
 the per-year payment table and the what-if parameter on page 2 (Phase 6, `vw_penalty` and `vw_penalty_measure`),
 the HCAHPS stars and MSPB score on page 2 and the year-over-year chart with the M5 break marker on page 3
 (Phase 7, `vw_hcahps`, `vw_mspb`, `vw_hrrp_trend`).
@@ -194,3 +196,4 @@ Footer as in §3.
   the score.
 - Every page shows the footer and the 1.0 reference lines; the colour scale is centred on 1.0.
 - Export to PDF and save one PNG per page to `bi/screenshots/` (H4); the README then links the page 1 image.
+  Until then `bi/screenshots/page<n>.png` are renders of the preview page (`make screenshots`) and the README says so.
