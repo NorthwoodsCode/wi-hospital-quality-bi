@@ -241,6 +241,19 @@ def test_resolve_archive_dates_from_the_listing(monkeypatch):
         catalog.resolve_archive("hrrp_fy2024", dict(ds, url=url.replace("08-14", "01-01")))
     with pytest.raises(SystemExit, match="title_must_contain"):
         catalog.resolve_archive("hrrp_fy2025", dict(ds, title_must_contain=["hospitals", "2024-01-01"]))
+    with pytest.raises(SystemExit, match="title_must_not_contain"):
+        catalog.resolve_archive("hrrp_fy2025", dict(ds, title_must_not_contain=["Snapshot"]))
+    twice = {"data": payload["data"] + [dict(payload["data"][1])]}
+    monkeypatch.setattr(catalog, "SESSION", FakeSession({listing: FakeResponse(payload=twice)}))
+    with pytest.raises(SystemExit, match="appears 2 times"):
+        catalog.resolve_archive("hrrp_fy2025", ds)
+    monkeypatch.setattr(catalog, "SESSION", FakeSession({listing: FakeResponse(payload=["not", "an", "object"])}))
+    with pytest.raises(SystemExit, match="'data' list"):
+        catalog.resolve_archive("hrrp_fy2025", ds)
+    monkeypatch.setattr(catalog, "SESSION", FakeSession({listing: FakeResponse(payload={"data": "not a list"})}))
+    with pytest.raises(SystemExit, match="'data' list"):
+        catalog.resolve_archive("hrrp_fy2025", ds)
+    monkeypatch.setattr(catalog, "SESSION", FakeSession({listing: FakeResponse(payload=payload)}))
     payload["data"][1]["date"] = ""
     with pytest.raises(SystemExit, match="snapshot date"):
         catalog.resolve_archive("hrrp_fy2025", ds)

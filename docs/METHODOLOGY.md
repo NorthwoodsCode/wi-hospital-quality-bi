@@ -149,8 +149,10 @@ patient-reported experience, not clinical outcomes, and a hospital without a rat
 withheld, not a low one.
 
 The MSPB score is CMS's risk-adjusted, price-standardised Medicare spending for an episode around an inpatient
-stay divided by the national median, so 1.0 is the median and lower is less spending (D61); it is spending,
-not quality. `vw_mspb` ranks state peers (1 = lowest score) and gives the national percentile and quartile.
+stay divided by the national median, so 1.0 is that median by construction and lower is less spending (D61); it
+is spending, not quality. `vw_mspb` ranks state peers (1 = lowest score) and gives the national percentile and
+quartile; its `state_median` and `national_median` are medians of the published scores over reporting hospitals,
+a different statistic from CMS's 1.0, which they need not equal, and `score_above_one_flag` reads the 1.0 line.
 
 The same peer rules as M3 and M4 apply: state peers are same-state hospitals reporting the measure, national
 peers are all reporting hospitals, medians are over reporting hospitals, and `rank_basis` says so on every

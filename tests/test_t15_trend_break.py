@@ -34,6 +34,9 @@ def test_t15_prior_year_is_the_same_hospital_and_measure(db):
     # the earliest year a hospital-measure holds has no prior; every later one has exactly the previous held year
     assert db.scalar("SELECT COUNT(*) FROM mart.vw_hrrp_trend t WHERE t.prior_fy IS NULL AND EXISTS ("
                      "SELECT 1 FROM mart.vw_hrrp_trend e WHERE e.hospital_id = t.hospital_id AND e.measure_id = t.measure_id AND e.program_fy < t.program_fy)") == 0
+    assert db.scalar("SELECT COUNT(*) FROM mart.vw_hrrp_trend t WHERE t.prior_fy IS NOT NULL AND t.prior_fy <> ("
+                     "SELECT MAX(e.program_fy) FROM mart.vw_hrrp_trend e WHERE e.hospital_id = t.hospital_id AND e.measure_id = t.measure_id "
+                     "AND e.program_fy < t.program_fy)") == 0, "a prior year that is not the latest earlier year held"
 
 
 def test_t15_change_only_when_both_years_report(db):

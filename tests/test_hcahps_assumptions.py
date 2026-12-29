@@ -39,10 +39,21 @@ def test_value_sits_in_exactly_the_column_its_type_names(db):
 
 
 def test_every_hospital_carries_the_full_set_of_measures(db):
-    """D60: 'every hospital in the file carries all 107 measures, so absence from the file is the only coverage case'."""
-    per_hospital = db.rows("SELECT COUNT(*) AS n, COUNT(DISTINCT facility_id) FROM stg.hcahps GROUP BY facility_id HAVING COUNT(*) <> 107")
+    """D60: 'the survey file carries 107 measure ids for every hospital', so a hospital is in the file with every
+    measure or not in it at all, and coverage has no exemption rule for this file: a hospital in the file with
+    every value withheld is present_all_suppressed, one outside it not_in_file, never critical_access_exempt."""
+    per_hospital = db.rows("SELECT facility_id, COUNT(*) FROM stg.hcahps GROUP BY facility_id HAVING COUNT(*) <> 107")
     assert not per_hospital, f"{len(per_hospital)} hospitals have other than 107 HCAHPS rows"
-    assert db.scalar("SELECT COUNT(*) FROM mart.vw_coverage WHERE dataset = 'hcahps' AND reason = 'present_all_suppressed'") >= 0
+    reasons = dict(db.rows("SELECT reason, COUNT(*) FROM mart.vw_coverage WHERE dataset = 'hcahps' GROUP BY reason"))
+    assert set(reasons) <= {"reported", "present_all_suppressed", "not_in_file", "not_in_hospital_file"}, reasons
+    # the reason follows the hospital's own staged rows: in the file with a value, in the file with none, or absent
+    staged = dict(db.rows("SELECT s.facility_id, CASE WHEN COUNT(s.value) > 0 THEN 'reported' ELSE 'present_all_suppressed' END "
+                          "FROM stg.hcahps s JOIN dw.dim_hospital h ON h.facility_id = s.facility_id "
+                          "JOIN mart.scope_states sc ON sc.state = h.state GROUP BY s.facility_id"))
+    coverage = dict(db.rows("SELECT hospital_id, reason FROM mart.vw_coverage WHERE dataset = 'hcahps' AND reason <> 'not_in_hospital_file'"))
+    assert {k: v for k, v in coverage.items() if v != "not_in_file"} == staged
+    assert all(k not in staged for k, v in coverage.items() if v == "not_in_file")
+    assert len(coverage) == db.scalar("SELECT COUNT(*) FROM dw.dim_hospital h JOIN mart.scope_states sc ON sc.state = h.state")
 
 
 def test_answer_percentages_of_a_question_sum_to_one_hundred(db):

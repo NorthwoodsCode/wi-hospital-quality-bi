@@ -14,7 +14,7 @@ from the Provider Data Catalog archive, D58); a single-year reading filters `pro
 is what the build sheet's `Is Current FY` column does. `vw_hrrp_trend.csv` has the same rows with each
 hospital's prior year beside them, `ratio_change` where both years report, and `method_break_flag` on a pair of
 years that straddles the M5 method break (none today, D59). `vw_hcahps.csv` has one row per in-scope hospital
-and HCAHPS measure (107 per hospital: stars, linear scores and answer percentages, told apart by
+and HCAHPS measure (every measure in the file for every hospital in it: stars, linear scores and answer percentages, told apart by
 `measure_type`, with `better_direction` per measure, D60); `vw_mspb.csv` one row per in-scope hospital in the
 Medicare Spending Per Beneficiary file (D61).
 

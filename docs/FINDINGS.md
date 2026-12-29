@@ -334,13 +334,13 @@ Query: `sql/findings/F19_hcahps_star_measures.sql`
 
 *One row per star measure over the in-scope hospitals in the survey file; stars are CMS's 1-5 summary of each domain's linear score (D60). State and national medians are over rated hospitals. See Q13 for the per-hospital pivot.*
 
-## Medicare spending per beneficiary: where the state's hospitals sit against the national median
+## Medicare spending per beneficiary: where the state's hospitals sit against the national median of 1.0
 
 Query: `sql/findings/F20_mspb.sql`
 
-- 59 of the 124 WI hospitals in the Medicare Spending Per Beneficiary file have a score for 2024-01-01 to 2024-12-31; the state median is 0.920 against a national median of 0.990 over 2,856 hospitals. 54 WI hospitals spend less per episode than the national median (score below 1.0), 5 more, and 0 sit at 1.0; the scores run from 0.710 to 1.080.
+- 59 of the 124 WI hospitals in the Medicare Spending Per Beneficiary file have a score for 2024-01-01 to 2024-12-31. CMS divides each hospital's episode spending by the national median, so 1.0 is that median by construction: 54 WI hospitals score below 1.0, 5 above it and 0 at it, and the scores run from 0.710 to 1.080. The median of the published scores is 0.920 in WI and 0.990 over the 2,856 hospitals nationally with a score.
 
-*Source: CMS Medicare Spending Per Beneficiary - Hospital file (see Data sources). The score is risk-adjusted, price-standardised Medicare spending for an episode around an inpatient stay divided by the national median, so 1.0 is the median (D61). Spending is not quality. The file lists critical access hospitals with the score withheld and a footnote, so they count among the hospitals in the file but not among those with a score. See Q14 for the hospital rows.*
+*Source: CMS Medicare Spending Per Beneficiary - Hospital file (see Data sources). The score is risk-adjusted, price-standardised Medicare spending for an episode around an inpatient stay divided by the national median CMS computes, so 1.0 is that median (D61); the median of the published scores is a different statistic, taken over the hospitals whose score the file reports, and need not equal 1.0. Spending is not quality. The file lists critical access hospitals with the score withheld and a footnote, so they count among the hospitals in the file but not among those with a score. See Q14 for the hospital rows.*
 
 ## Excess readmission ratios against the prior program year
 

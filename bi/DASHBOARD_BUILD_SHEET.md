@@ -23,7 +23,7 @@ views. The dashboard needs no database.
    - `*_flag`, `is_critical_access`, `has_emergency_services`, `has_hrrp_rows`, `has_unplanned_rows`, `has_penalty_rows`,
      `has_hcahps_rows`, `has_mspb_rows`, `excess_flag`, `low_volume_flag`, `reported_flag`, `state_tukey_outlier`,
      `ratio_file_fy_matches`, `penalty_indicator`, `pdc_ratio_file_loaded`, `pdc_ratio_matches`, `prior_excess_flag`,
-     `method_break_flag`, `above_national_median_flag` → **Whole number** (0/1; blank stays blank);
+     `method_break_flag`, `score_above_one_flag` → **Whole number** (0/1; blank stays blank);
    - `excess_readmission_ratio`, `predicted_rate`, `expected_rate`, `state_z`, `state_peer_mean`,
      `state_peer_median`, `state_lower_fence`, `state_upper_fence`, `national_percentile`, `national_median`,
      `weighted_ratio`, `simple_mean_ratio`, `score`, `lower_estimate`, `higher_estimate`, `payment_adjustment_factor`,
@@ -44,9 +44,11 @@ views. The dashboard needs no database.
    `Reporting Status = IF ( ISBLANK ( vw_hrrp_scorecard[not_reported_reason] ), "reported", vw_hrrp_scorecard[not_reported_reason] )`
    (page 3 visual 5 uses it as its legend), and
    `Is Current FY = IF ( vw_hrrp_scorecard[program_fy] = MAXX ( ALL ( vw_hrrp_scorecard ), vw_hrrp_scorecard[program_fy] ), 1, 0 )`.
-   Put a **page-level filter** `Is Current FY = 1` on pages 1 and 2, so every ratio visual reads the current
-   program FY only (two years are in the file, D58); page 3 visual 9 is the one place the two years meet, and it
-   reads `vw_hrrp_trend`, not the scorecard. Nothing types the year.
+   Add the same `Is Current FY` column to `vw_system_scorecard` (the formula with that table's name). Put a
+   **page-level filter** `Is Current FY = 1` from each of the two tables on pages 1, 2 and 3, so every ratio
+   visual reads the current program FY only (two years are in the file, D58). The filter touches only those two
+   tables: page 3 visuals 9 and 10 read `vw_hrrp_trend`, the one place the two years meet, and keep both years.
+   Nothing types the year.
 6. Add the what-if parameter (Modeling > New parameter > Numeric range): name **Assumed Base Operating DRG Payments**,
    data type Whole number, minimum 0, maximum 500000000, increment 1000000, default 0, "Add slicer to this page"
    ticked while on page 2. Power BI creates a table of that name, the measure `[Assumed Base Operating DRG Payments Value]`
@@ -66,7 +68,7 @@ views. The dashboard needs no database.
 | `vw_hrrp_scorecard[measure_id]` | `Measure List[measure_id]` | many-to-one | single |
 | `vw_system_scorecard[measure_id]` | `Measure List[measure_id]` | many-to-one | single |
 | `vw_system_scorecard[health_system]` | `vw_hospital[health_system]` | many-to-many | single (hospital → system scorecard) |
-| `vw_hcahps[hospital_id]` | `vw_hospital[hospital_id]` | many-to-one | single (hospital → survey; 107 rows per hospital) |
+| `vw_hcahps[hospital_id]` | `vw_hospital[hospital_id]` | many-to-one | single (hospital → survey; one row per measure in the file) |
 | `vw_mspb[hospital_id]` | `vw_hospital[hospital_id]` | many-to-one | single (hospital → spending; one row per hospital) |
 | `vw_hrrp_trend[hospital_id]` | `vw_hospital[hospital_id]` | many-to-one | single |
 | `vw_hrrp_trend[measure_id]` | `Measure List[measure_id]` | many-to-one | single |
@@ -78,8 +80,8 @@ to `vw_hrrp_scorecard`: the only legitimate join between a factor and a ratio is
 `vw_penalty_measure`, on the same program FY (`pdc_excess_readmission_ratio`, M7); a model relationship would
 let FY 2027 factors sit next to FY 2026 ratios. Do not relate `vw_hcahps` or `vw_mspb` to `vw_hrrp_scorecard`
 or to each other: they meet through `vw_hospital` only, and no visual combines a star, a spending score and a
-ratio by value (M11). `vw_system_scorecard` holds both program years; its visuals filter `program_fy` to the
-value of `[Program FY]` (page 2 visual 13 note).
+ratio by value (M11). `vw_system_scorecard` holds both program years; its `Is Current FY` column and the
+page-level filter from §1 step 5 keep its rows to the current year wherever it is used.
 
 ## 3. Design rules (every page)
 
@@ -151,6 +153,10 @@ visuals 2 and 3 on the current program FY; the prior year is on page 3 visual 9.
 
 **Title (text box):** *What is in this data, and what is not?*
 
+The page-level filter `Is Current FY = 1` from §1 step 5 is on this page too: visuals 3, 5 and 6 read the
+current program FY, so `[Period Label]` returns that year's performance period and the counts are one year's,
+while visuals 9 and 10 read `vw_hrrp_trend` and keep both years.
+
 | # | Visual | Fields | Settings |
 |---|---|---|---|
 | 1 | Matrix | Rows `vw_data_quality[source]`; columns `vw_data_quality[layer]` (sort by `layer_order`); values `SUM(rows)` | Title "Rows by layer: raw = stg + stg rejects, stg = dw + dw rejects (Q12)" |
@@ -178,7 +184,8 @@ Footer as in §3.
 - Page 2 visual 11 shows a blank PDC ratio on every row of the newer program FY and a filled one, equal to the
   same hospital's ratio in visual 2, for the ratio file's year (M7).
 - Page 3 matrix visual 1 equals `exports/vw_data_quality.csv`.
-- Page 1 and page 2 ratio visuals show one program FY (the maximum in `exports/vw_hrrp_scorecard.csv`); page 3
+- Page 1, page 2 and page 3 ratio visuals show one program FY (the maximum in `exports/vw_hrrp_scorecard.csv`),
+  and the page 3 "Performance period" card shows that year's period, the later of the two in the file; page 3
   visual 9 shows two, and its table (visual 10) has as many rows as the current-FY rows of
   `exports/vw_hrrp_trend.csv`; the M5 marker is absent while both years are on the same side of the break and
   the F21 sentence in `docs/FINDINGS.md` says the same.

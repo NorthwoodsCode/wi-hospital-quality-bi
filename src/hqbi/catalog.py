@@ -190,7 +190,10 @@ def resolve_archive(key: str, ds: dict) -> Resolution:
     url = ds["url"]
     r = SESSION.get(ds["archive_listing"], timeout=TIMEOUT)
     r.raise_for_status()
-    entries = r.json().get("data", [])
+    body = r.json()
+    entries = body.get("data") if isinstance(body, dict) else None
+    if not isinstance(entries, list):
+        raise SystemExit(f"{key}: archive listing {ds['archive_listing']} is not an object with a 'data' list")
     path = urlparse(url).path
     hits = [e for e in entries if urlparse(urljoin(url, str(e.get("url", "")))).path == path]
     if len(hits) != 1:
@@ -200,7 +203,8 @@ def resolve_archive(key: str, ds: dict) -> Resolution:
     entry = hits[0]
     name = str(entry.get("name", ""))
     if not title_passes(name, ds.get("title_must_contain", []), ds.get("title_must_not_contain", [])):
-        raise SystemExit(f"{key}: archive entry {name!r} does not pass title_must_contain {ds.get('title_must_contain')}")
+        raise SystemExit(f"{key}: archive entry {name!r} does not pass title_must_contain {ds.get('title_must_contain')} "
+                         f"and title_must_not_contain {ds.get('title_must_not_contain', [])}")
     snapshot = str(entry.get("date", ""))[:10]
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", snapshot):
         raise SystemExit(f"{key}: archive entry {name!r} carries no usable snapshot date ({entry.get('date')!r})")

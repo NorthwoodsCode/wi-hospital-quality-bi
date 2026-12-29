@@ -1,9 +1,11 @@
 -- mart.vw_mspb: one row per in-scope hospital x MSPB measure x period (Phase 7, D61). score is the hospital's
--- risk-adjusted Medicare spending per episode around an inpatient stay divided by the national median, so 1.0 is
--- the median and a lower score is less spending. State and national comparison values are precomputed here:
--- medians over reporting hospitals, state_rank 1 = lowest score among state peers, national_percentile = share of
--- national reporting hospitals with a lower score, national_quartile 1 = lowest quarter. State peers are same-state
--- hospitals in the file, not CMS peer groups (M3). Footnote texts are joined as in vw_unplanned_visits (R7).
+-- risk-adjusted Medicare spending per episode around an inpatient stay divided by the national median CMS computes,
+-- so 1.0 is that median by construction and a lower score is less spending; score_above_one_flag reads the 1.0 line.
+-- State and national comparison values are precomputed here: state_median and national_median are medians of the
+-- PUBLISHED scores over reporting hospitals (a different statistic from CMS's 1.0, which they need not equal),
+-- state_rank 1 = lowest score among state peers, national_percentile = share of national reporting hospitals with a
+-- lower score, national_quartile 1 = lowest quarter. State peers are same-state hospitals in the file, not CMS peer
+-- groups (M3). Footnote texts are joined as in vw_unplanned_visits (R7).
 CREATE OR ALTER VIEW mart.vw_mspb AS
 WITH base AS (
     SELECT
@@ -45,7 +47,7 @@ SELECT
     st.score,
     CAST(st.reported AS BIT)                         AS reported_flag,
     st.not_reported_reason,
-    CAST(CASE WHEN st.score IS NULL THEN NULL WHEN st.score > 1.0 THEN 1 ELSE 0 END AS BIT) AS above_national_median_flag,
+    CAST(CASE WHEN st.score IS NULL THEN NULL WHEN st.score > 1.0 THEN 1 ELSE 0 END AS BIT) AS score_above_one_flag,   -- 1.0 = the national median by CMS's construction
     st.footnote_codes,
     ft.footnote_texts,
     st.state_rank,                                   -- 1 = lowest score among state peers
