@@ -132,11 +132,16 @@ payment file as a group number only, without the other members. Anything for a h
 4. Is it a critical access hospital?
 
 **Agreed definition.** For the hospital, per dataset: whether it is present in the file at all and, where it is
-not reported, the reason (`critical_access_exempt`, `not_in_file`, `present_all_suppressed`), with the footnote
-CMS attached to each withheld value in its own words.
+not reported, the reason (`critical_access_exempt`, `not_in_file`, `present_all_suppressed`) read from the
+hospital's own coverage rows, with the footnote CMS attached to each withheld value in its own words; and, for
+the state, how many hospitals of each type are absent for each reason, so the administrator can see whether the
+hospital's case is the usual one.
 
-**Answered by.** Q07, Q10; `mart.vw_coverage`; page 3 visual 4 (coverage by hospital type and reason), and page
-2 visual 5 for the footnotes on the hospital's own rows.
+**Answered by.** `mart.vw_coverage` (one row per hospital and dataset, with the reason: the hospital's own
+answer); Q07 (the count by hospital type and reason for the HRRP file) and Q10 (what is withheld, under which
+footnote); page 2 visual 18 (the hospital's sentence names the reason when nothing is reported) and page 2
+visual 5 (the footnotes on its rows); page 3 visual 4 (the counts by hospital type and reason, one dataset at a
+time).
 
 **Caveats.** M8: critical access hospitals are paid outside the inpatient prospective payment system and are
 outside HRRP, so their absence is expected and is not a data gap. ADR 0003: a withheld value is `NULL` plus a
@@ -164,8 +169,10 @@ periods, beside the count of HRRP measures reported and the count above one for 
 columns sit side by side; no coefficient is computed from them and no column is sorted by another and presented
 as a relation. The association part of the request is declined, as the last part says.
 
-**Answered by.** Q13, Q14; `mart.vw_hcahps`, `mart.vw_mspb`; page 2 visuals 13 to 15 (the star card and
-matrix, the spending card and table, and the note that keeps them apart).
+**Answered by.** Q14 (the joined row, one per hospital) and Q13 (the star pivot); `mart.vw_hcahps`,
+`mart.vw_mspb`, `mart.vw_hrrp_scorecard`; on the dashboard the pieces sit on one page and are not joined: page
+2 visuals 13 to 15 (the star card and matrix, the spending card and table, and the note that keeps them apart)
+beside page 2 visuals 2 and 18 (the ratios and their counts).
 
 **Caveats.** M11: experience and spending are read beside the ratios and never combined with them. Different
 periods, populations and denominators: survey respondents against Medicare fee-for-service stays. Stars are

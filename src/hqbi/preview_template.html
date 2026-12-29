@@ -521,18 +521,18 @@ let hospitalSearch = '';
 /* Fixed sentence templates (ADDENDUM 12.2): counts and values only, no adjective (C3). The same wording is in the
    build sheet (page 2 visual 18) and in the DAX measure Hospital Summary; T20 greps all three. Values reach the
    DOM through textContent. */
-const SUMMARY_REASONS = {
-  critical_access_exempt: 'critical access hospitals are outside HRRP (M8)',
-  not_in_file: 'it is not in the HRRP file',
-  present_all_suppressed: 'every result is withheld',
-};
 const SUMMARY = {
   reported: s => `Program FY ${s.program_fy} (${s.period_label}): ${fInt(s.measures_reported)} of ${fInt(s.measures_with_rows)} HRRP measures reported; ${fInt(s.measures_above_one)} above 1.0, ${fInt(s.measures_at_or_below_one)} at or below. Lowest ratio: ${s.lowest_ratio_condition} ${fmt(s.lowest_ratio, 4)}. Highest: ${s.highest_ratio_condition} ${fmt(s.highest_ratio, 4)}.`,
   lowVolume: s => `${fInt(s.measures_low_volume)} rest on fewer than ${fInt(s.low_volume_threshold)} discharges (M2).`,
   notReported: s => `No HRRP measure is reported for this hospital for program FY ${s.program_fy}: ${SUMMARY_REASONS[s.hrrp_status] || s.hrrp_status}.`,
   penalty: r => `Program FY ${r.program_fy}: ` + (r.penalty_pct > 0
-    ? `payment reduction ${fmt(r.penalty_pct, 3)}% of base operating DRG payments${r.at_cap_flag === 1 ? ', at the 3% maximum' : ''}; largest contribution: ${r.top_contributing_condition ? `${r.top_contributing_condition} (${fmt(r.top_contribution_share_pct, 1)}%)` : 'not recomputable, a per-condition input is withheld (D69)'}.`
+    ? `payment reduction ${fmt(r.penalty_pct, 3)}% of base operating DRG payments; largest contribution: ${r.top_contributing_condition ? `${r.top_contributing_condition} (${fmt(r.top_contribution_share_pct, 1)}%)` : 'not recomputable, a per-condition input is withheld (D69)'}${r.at_cap_flag === 1 ? '; at the 3% maximum.' : '.'}`
     : 'no payment reduction.'),
+};
+const SUMMARY_REASONS = {   // read when a sentence is rendered, so it may follow the templates (the copies keep one clause order, D72)
+  critical_access_exempt: 'critical access hospitals are outside HRRP (M8)',
+  not_in_file: 'it is not in the HRRP file',
+  present_all_suppressed: 'every result is withheld',
 };
 function summaryLines(s, penaltyRows) {
   if (!s) return ['No summary row for this hospital in vw_hospital_summary.csv.'];
@@ -741,17 +741,23 @@ function page3() {
   const periods = uniq(T.hrrp_scorecard.map(r => JSON.stringify([r.program_fy, r.period_label]))).map(JSON.parse).sort((a, b) => a[0] - b[0]);
   const periodOk = periods.length > 1 ? periods[periods.length - 1][1] > periods[0][1] : true;
   const trendKeys = uniq(trendRows.map(r => r.hospital_id + '|' + r.condition_code)).length;
-  const summaryOk = T.hospital_summary.every(s => {
+  /* every field of every summary row against the embedded scorecard rows of the current FY; vacuous passes are excluded
+     (one summary row per hospital in vw_hospital.csv) */
+  const summaryOk = T.hospital_summary.length > 0 && T.hospital_summary.length === T.hospital.length && T.hospital_summary.every(s => {
     const rows = CUR.filter(r => r.hospital_id === s.hospital_id);
     const rep = rows.filter(r => r.excess_readmission_ratio != null);
     const ratios = rep.map(r => r.excess_readmission_ratio);
     const lo = rep.filter(r => r.excess_readmission_ratio === Math.min(...ratios)).map(r => r.condition_code).sort()[0];
     const hi = rep.filter(r => r.excess_readmission_ratio === Math.max(...ratios)).map(r => r.condition_code).sort()[0];
-    return s.measures_with_rows === rows.length && s.measures_reported === rep.length
+    return s.program_fy === CUR_FY && s.period_label === PERIOD && (s.hrrp_status === 'reported') === (rep.length > 0)
+      && Number.isInteger(s.low_volume_threshold) && s.low_volume_threshold > 0
+      && s.measures_with_rows === rows.length && s.measures_reported === rep.length
       && s.measures_above_one === rep.filter(r => r.excess_readmission_ratio > 1).length
       && s.measures_at_or_below_one === rep.filter(r => r.excess_readmission_ratio <= 1).length
       && s.measures_low_volume === rows.filter(r => r.low_volume_flag === 1).length
-      && (rep.length === 0 ? s.lowest_ratio == null && s.highest_ratio == null
+      && s.measures_unknown_volume === rep.filter(r => r.discharges == null).length
+      && s.measures_state_tukey_outlier === rows.filter(r => r.state_tukey_outlier === 1).length
+      && (rep.length === 0 ? s.lowest_ratio == null && s.highest_ratio == null && s.lowest_ratio_condition == null && s.highest_ratio_condition == null
           : s.lowest_ratio === Math.min(...ratios) && s.highest_ratio === Math.max(...ratios) && s.lowest_ratio_condition === lo && s.highest_ratio_condition === hi);
   });
   const checks = [
@@ -760,7 +766,7 @@ function page3() {
     ['Every hospital in vw_penalty.csv has at most one row per program FY, and penalty % = (1 − factor) × 100 on every row', penRowsOk && penPctOk, `${fInt(Object.keys(penByHosp).length)} hospitals, ${fInt(penYears)} program years`],
     ['A PDC ratio appears only for the ratio file\'s program FY and equals that hospital\'s ratio (M7)', pdcOk, `ratio file year${ratioYear.length === 1 ? '' : 's'}: ${ratioYear.join(', ') || 'none'}`],
     ['The reduction recomputed from the per-condition inputs (M12) matches the published factor on every recomputable hospital-year in vw_penalty.csv', recomputeMatched === recomputable.length, `${fInt(recomputeMatched)} of ${fInt(T.penalty.length)} hospital-years matched; ${fInt(T.penalty.length - recomputable.length)} not recomputable (withheld input, D69)`],
-    ['Visual 18\'s counts and extremes equal the current-FY rows of vw_hrrp_scorecard.csv for every hospital in vw_hospital_summary.csv', summaryOk, `${fInt(T.hospital_summary.length)} hospitals`],
+    ['Visual 18\'s row for every hospital (one per row of vw_hospital.csv) agrees field by field with the current-FY rows of vw_hrrp_scorecard.csv: counts, extremes, status, period', summaryOk, `${fInt(T.hospital_summary.length)} hospitals`],
     ['Ratio visuals read one program FY, the maximum in vw_hrrp_scorecard.csv, whose period is the later one', periodOk, `FY ${CUR_FY}, ${PERIOD}`],
     ['The year-over-year table has one row per hospital and measure for the current FY', trendKeys === trendRows.length, `${fInt(trendRows.length)} rows`],
     ['method_break_flag and break_note agree on every year-over-year row, and the M5 marker is drawn from the flag', T.hrrp_trend.every(r => (r.method_break_flag === 1) === (r.break_note != null)) && straddle === tr.some(r => r.method_break_flag === 1), `${fInt(T.hrrp_trend.filter(r => r.method_break_flag === 1).length)} flagged rows in the file; marker ${straddle ? 'drawn' : 'absent'} for ${S.trend}`],

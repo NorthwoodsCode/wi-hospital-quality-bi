@@ -215,13 +215,13 @@ VAR _penalty =
             & IF (
                 vw_penalty[penalty_pct] > 0,
                 "payment reduction " & FORMAT ( vw_penalty[penalty_pct], "0.000" ) & "% of base operating DRG payments"
-                    & IF ( vw_penalty[at_cap_flag] = 1, ", at the 3% maximum", "" )
                     & "; largest contribution: "
                     & IF (
                         ISBLANK ( vw_penalty[top_contributing_condition] ),
                         "not recomputable, a per-condition input is withheld (D69)",
                         vw_penalty[top_contributing_condition] & " (" & FORMAT ( vw_penalty[top_contribution_share_pct], "0.0" ) & "%)"
-                    ) & ".",
+                    )
+                    & IF ( vw_penalty[at_cap_flag] = 1, "; at the 3% maximum.", "." ),
                 "no payment reduction."
             ),
         UNICHAR ( 10 ), vw_penalty[program_fy], DESC

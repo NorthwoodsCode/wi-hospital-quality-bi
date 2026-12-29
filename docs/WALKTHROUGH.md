@@ -17,7 +17,7 @@ same thing:
 | R1 to R12 | Cleaning rules for the staging layer (trim, sentinels, keys, rejects) | [BUILD_SPEC.md](../BUILD_SPEC.md) section 6, applied in [`sql/20_stg/`](../sql/20_stg/) |
 | M1 to M11 | Method rules (what a ratio is, peers, the method change, the penalty) | [METHODOLOGY.md](METHODOLOGY.md) |
 | D01 to D66 | Deviations: places where the data or the environment overrode the spec | [DEVIATIONS.md](DEVIATIONS.md) |
-| T1 to T18 | The numbered tests | [`tests/`](../tests/), summarised in section 6 below |
+| T1 to T20 | The numbered tests | [`tests/`](../tests/), summarised in section 6 below |
 | C1 to C8, H0 to H6 | Hard constraints and the steps only the owner can do | [BUILD_SPEC.md](../BUILD_SPEC.md) sections 2 and 14 |
 
 The repository is not affiliated with or endorsed by CMS, AHRQ or any health system (C5). It uses public aggregate
@@ -561,7 +561,7 @@ from the `vw_penalty` rows: "Program FY {fy} ({period}): {reported} of {with_row
 above 1.0, {at_or_below} at or below. Lowest ratio: … Highest: …", the M2 line when low-volume rows exist, the
 not-reported reason otherwise (critical access hospitals are outside HRRP, M8; not in the file; every result
 withheld), then "Program FY {fy}: payment reduction {pct}% of base operating DRG payments; largest contribution:
-{condition} ({share}%)." or "no payment reduction.", with ", at the 3% maximum" when the cap binds. Counts and
+{condition} ({share}%)." or "no payment reduction.", ending with "; at the 3% maximum." when the cap binds (D72). Counts and
 values only: no adjective can appear, because the templates are the only words and T20 greps them (in the build
 sheet, the DAX and the preview) for worst, bad, failing, best, strong, weak, poor and good. The threshold the M2
 line names is a column of the view, read from settings, so no number is typed (D70); the share is a column of

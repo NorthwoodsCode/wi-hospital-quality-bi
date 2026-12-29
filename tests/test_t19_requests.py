@@ -103,7 +103,7 @@ def test_t19_every_query_view_rule_visual_and_name_exists():
             missing.append(f"ADR {adr}")
     sheet = (REPO_ROOT / "bi" / "DASHBOARD_BUILD_SHEET.md").read_text(encoding="utf-8")
     pages = {int(m.group(1)): m.start() for m in re.finditer(r"^## \d\. Page (\d) ", sheet, flags=re.M)}
-    for page, spec in re.findall(r"\bpage\s+(\d)\s+visuals?\s+([\d, andto\s]+?)(?=[^\d, andto\s]|$)", text):
+    for page, spec in re.findall(r"\bpage\s+(\d)\s+visuals?\s+(\d+(?:(?:,\s*|\s+and\s+|\s+to\s+)\d+)*)", text):
         page = int(page)
         wanted = set()
         for a, b in re.findall(r"(\d+)\s+to\s+(\d+)", spec):
@@ -122,7 +122,7 @@ def test_t19_every_query_view_rule_visual_and_name_exists():
             ok = re.search(rf"^{re.escape(target)}:", (REPO_ROOT / "Makefile").read_text(encoding="utf-8"), flags=re.M)
         elif token.startswith("mart."):
             name, *col = token.split(".")[1:]
-            ok = name in objects and (not col or col[0] in (SQL_DIR / "40_mart" / objects[name]).read_text(encoding="utf-8"))
+            ok = name in objects and (not col or re.search(rf"\b{re.escape(col[0])}\b", (SQL_DIR / "40_mart" / objects[name]).read_text(encoding="utf-8")) is not None)
         elif "/" in token or token.endswith(".md") or token.endswith(".yml"):
             ok = (DOCS / token).exists() or (REPO_ROOT / token).exists()
         else:

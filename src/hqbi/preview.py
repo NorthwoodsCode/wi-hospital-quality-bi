@@ -74,7 +74,7 @@ TABLES: dict[str, tuple[str, tuple[str, ...], dict[str, str] | None]] = {
             "hospital_id hospital_name measure_id condition_code measure_name program_fy period_label "
             "excess_readmission_ratio discharges readmissions reported_flag not_reported_reason discharges_reason "
             "footnote_codes excess_flag low_volume_flag state_rank state_peer_n state_z state_peer_median "
-            "national_percentile national_quartile national_median rank_basis"
+            "state_tukey_outlier national_percentile national_quartile national_median rank_basis"
         ).split(),
         None,
     ),
@@ -169,7 +169,7 @@ TABLES: dict[str, tuple[str, tuple[str, ...], dict[str, str] | None]] = {
 
 # The screenshot targets: page, URL hash and viewport. Page 2 needs a hospital; the rule picks one without
 # ranking anything: the first by name (then CCN) among the hospitals with rows in every source.
-VIEWPORTS = {1: (1440, 2010), 2: (1440, 4370), 3: (1440, 3870)}
+VIEWPORTS = {1: (1440, 2010), 2: (1440, 4370), 3: (1440, 3890)}
 CHROME_CANDIDATES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome")
 ALL_SOURCE_FLAGS = ("has_hrrp_rows", "has_unplanned_rows", "has_penalty_rows", "has_hcahps_rows", "has_mspb_rows")
 
