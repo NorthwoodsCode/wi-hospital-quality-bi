@@ -1004,6 +1004,10 @@ T1 to T14 are the BUILD_SPEC section 11 tests. T15 was added with the year-over-
 gate, T17 with the review worksheet, T18 with the M12 recomputation, T19 with the request log and T20 with the
 hospital summary (addendum Phases 9 to 12); all six are in the suite and in this table.
 
+The addendum's T21, a rerun of the peer statistics and the recomputation in R, has no file: Phase 13 was skipped
+because R is not on the build host and T18 already checks the recomputation against the factor CMS published, an
+external value (D73). Nothing reads R's output, so the script can be added later without touching the suite.
+
 ### The edge-case tests and what a synthetic row may be
 
 Staging rules cannot be proved on real data alone, because the real files do not contain every malformed case.
@@ -1171,7 +1175,9 @@ found and what was done, with a number (D01, D02, and so on). The entries are of
 - **Method decisions that the spec left open,** such as using one peer set for every statistic (D36).
 - **Amendments from the addendum.** M6's "never recomputed" became "recomputed beside, never replaced" once the
   profile showed the rule reproduces the published reduction (D68), and the profile's one surprise, indicator rows
-  with a withheld DRG payment ratio, became a listed class with honest `NULL`s (D69).
+  with a withheld DRG payment ratio, became a listed class with honest `NULL`s (D69); the summary's cap note became
+  the last clause of its line (D72), and the optional R cross-check was left unbuilt once the published factor itself
+  served as the check (D73).
 
 Two entries are worth reading first, because they explain a lot of shape elsewhere in this document: D15 (why a
 withheld count is not a small one) and D39 (why Q09 is a correlation and not a category comparison). The log

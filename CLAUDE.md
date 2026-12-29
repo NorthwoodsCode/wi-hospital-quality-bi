@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Working notes for AI pair-programming in this repo. The contract is `BUILD_SPEC.md`; read it first and build phase by phase (§12). `BUILD_SPEC_ADDENDUM.md` extends it with phases 9 to 14 (worksheet for the health-system review, penalty contribution by condition, request log, hospital summary, optional R cross-check); its A2 table lists the only amendments. Data profiles win over the spec; every difference goes in `docs/DEVIATIONS.md`.
+Working notes for AI pair-programming in this repo. The contract is `BUILD_SPEC.md`; read it first and build phase by phase (§12). `BUILD_SPEC_ADDENDUM.md` extends it with phases 9 to 14 (worksheet for the health-system review, penalty contribution by condition, request log, hospital summary, optional R cross-check, which was skipped: D73); its A2 table lists the only amendments. Data profiles win over the spec; every difference goes in `docs/DEVIATIONS.md`.
 
 ## Commands
 
