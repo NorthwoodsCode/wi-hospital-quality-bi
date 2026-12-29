@@ -15,8 +15,8 @@ same thing:
 | Label | Meaning | Where it is defined |
 |---|---|---|
 | R1 to R12 | Cleaning rules for the staging layer (trim, sentinels, keys, rejects) | [BUILD_SPEC.md](../BUILD_SPEC.md) section 6, applied in [`sql/20_stg/`](../sql/20_stg/) |
-| M1 to M11 | Method rules (what a ratio is, peers, the method change, the penalty) | [METHODOLOGY.md](METHODOLOGY.md) |
-| D01 to D66 | Deviations: places where the data or the environment overrode the spec | [DEVIATIONS.md](DEVIATIONS.md) |
+| M1 to M12 | Method rules (what a ratio is, peers, the method change, the penalty) | [METHODOLOGY.md](METHODOLOGY.md) |
+| D01 to D73 | Deviations: places where the data or the environment overrode the spec | [DEVIATIONS.md](DEVIATIONS.md) |
 | T1 to T20 | The numbered tests | [`tests/`](../tests/), summarised in section 6 below |
 | C1 to C8, H0 to H6 | Hard constraints and the steps only the owner can do | [BUILD_SPEC.md](../BUILD_SPEC.md) sections 2 and 14 |
 
@@ -1006,7 +1006,7 @@ hospital summary (addendum Phases 9 to 12); all six are in the suite and in this
 
 The addendum's T21, a rerun of the peer statistics and the recomputation in R, has no file: Phase 13 was skipped
 because R is not on the build host and T18 already checks the recomputation against the factor CMS published, an
-external value (D73). Nothing reads R's output, so the script can be added later without touching the suite.
+external value, for every in-scope hospital-year (D73). Nothing reads R's output, so the script can be added later without touching the suite.
 
 ### The edge-case tests and what a synthetic row may be
 
