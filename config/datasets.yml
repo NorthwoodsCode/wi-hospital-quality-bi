@@ -1,0 +1,164 @@
+# CMS Provider Data Catalog datasets (BUILD_SPEC §3.1, §5).
+# Resolution rule: fetch by id, assert the title contains every `title_must_contain` token and none of
+# `title_must_not_contain` (case-insensitive); otherwise search the catalog by title and record the deviation.
+# `expected_headers` is asserted against the live CSV at load time (test T1). Phase 1 updates it to reality.
+api_base: "https://data.cms.gov/provider-data/api/1"
+title_must_not_contain: ["State", "National"]
+
+datasets:
+  hgi:
+    id: "xubh-q36u"
+    natural_key: [Facility ID]
+    title_must_contain: ["Hospital General Information"]
+    phase: 1
+    required: true
+    expected_headers:
+      - Facility ID
+      - Facility Name
+      - Address
+      - City/Town
+      - State
+      - ZIP Code
+      - County/Parish
+      - Telephone Number
+      - Hospital Type
+      - Hospital Ownership
+      - Emergency Services
+      - Meets criteria for birthing friendly designation
+      - Hospital overall rating
+      - Hospital overall rating footnote
+      - MORT Group Measure Count
+      - Count of Facility MORT Measures
+      - Count of MORT Measures Better
+      - Count of MORT Measures No Different
+      - Count of MORT Measures Worse
+      - MORT Group Footnote
+      - Safety Group Measure Count
+      - Count of Facility Safety Measures
+      - Count of Safety Measures Better
+      - Count of Safety Measures No Different
+      - Count of Safety Measures Worse
+      - Safety Group Footnote
+      - READM Group Measure Count
+      - Count of Facility READM Measures
+      - Count of READM Measures Better
+      - Count of READM Measures No Different
+      - Count of READM Measures Worse
+      - READM Group Footnote
+      - Pt Exp Group Measure Count
+      - Count of Facility Pt Exp Measures
+      - Pt Exp Group Footnote
+      - TE Group Measure Count
+      - Count of Facility TE Measures
+      - TE Group Footnote
+
+  hrrp:
+    id: "9n3s-kdb3"
+    natural_key: [Facility ID, Measure Name]
+    title_must_contain: ["Hospital Readmissions Reduction Program"]
+    phase: 1
+    required: true
+    program_fy_regex: "FY_(\\d{4})"   # program fiscal year is in the file name, not a column
+    expected_headers:
+      - Facility Name
+      - Facility ID
+      - State
+      - Measure Name
+      - Number of Discharges
+      - Footnote
+      - Excess Readmission Ratio
+      - Predicted Readmission Rate
+      - Expected Readmission Rate
+      - Number of Readmissions
+      - Start Date
+      - End Date
+
+  unplanned:
+    id: "632h-zaca"
+    natural_key: [Facility ID, Measure ID]
+    title_must_contain: ["Unplanned Hospital Visits", "Hospital"]
+    phase: 5
+    required: true
+    expected_headers:
+      - Facility ID
+      - Facility Name
+      - Address
+      - City/Town
+      - State
+      - ZIP Code
+      - County/Parish
+      - Telephone Number
+      - Measure ID
+      - Measure Name
+      - Compared to National
+      - Denominator
+      - Score
+      - Lower Estimate
+      - Higher Estimate
+      - Number of Patients
+      - Number of Patients Returned
+      - Footnote
+      - Start Date
+      - End Date
+
+  footnotes:
+    id: "y9us-9xdf"
+    natural_key: [Footnote]
+    title_must_contain: ["Footnote Crosswalk"]
+    phase: 5
+    required: true
+    expected_headers:
+      - Footnote
+      - Footnote Text
+
+  hcahps:
+    id: "dgck-syfz"
+    natural_key: [Facility ID, HCAHPS Measure ID]
+    title_must_contain: ["HCAHPS", "Hospital"]
+    phase: 7
+    required: false
+    expected_headers:
+      - Facility ID
+      - Facility Name
+      - Address
+      - City/Town
+      - State
+      - ZIP Code
+      - County/Parish
+      - Telephone Number
+      - HCAHPS Measure ID
+      - HCAHPS Question
+      - HCAHPS Answer Description
+      - Patient Survey Star Rating
+      - Patient Survey Star Rating Footnote
+      - HCAHPS Answer Percent
+      - HCAHPS Answer Percent Footnote
+      - HCAHPS Linear Mean Value
+      - Number of Completed Surveys
+      - Number of Completed Surveys Footnote
+      - Survey Response Rate Percent
+      - Survey Response Rate Percent Footnote
+      - Start Date
+      - End Date
+
+  mspb:
+    id: "rrqw-56er"
+    natural_key: [Facility ID, Measure ID]
+    title_must_contain: ["Spending Per", "Hospital"]
+    phase: 7
+    required: false
+    expected_headers:
+      - Facility ID
+      - Facility Name
+      - Address
+      - City/Town
+      - State
+      - ZIP Code
+      - County/Parish
+      - Telephone Number
+      - Measure ID
+      - Measure Name
+      - Score
+      - Footnote
+      - Start Date
+      - End Date

@@ -1,0 +1,60 @@
+# CI runs the pipeline on committed fixtures only (BUILD_SPEC §4, §11): no network calls to CMS.
+name: ci
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Throwaway password for the job-scoped service container; it never leaves the runner.
+  CI_SA_PASSWORD: CiHqbiPass2026x9
+  HQBI_DB_HOST: localhost
+  HQBI_DB_PORT: "1433"
+  HQBI_DB_NAME: hqbi
+  HQBI_DB_USER: sa
+  HQBI_SOURCE: fixtures
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          # Set the repository variable ACCEPT_EULA to Y to accept Microsoft's SQL Server licence
+          # terms for CI. That acceptance is the repository owner's decision (BUILD_SPEC H0).
+          ACCEPT_EULA: ${{ vars.ACCEPT_EULA }}
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: CiHqbiPass2026x9
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P CiHqbiPass2026x9 -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install pinned dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q --upgrade pip
+          .venv/bin/pip install -q -r requirements.txt
+      - name: Lint YAML (compose, workflow, config)
+        run: make lint-ci
+      - name: Wait for SQL Server
+        env:
+          MSSQL_SA_PASSWORD: ${{ env.CI_SA_PASSWORD }}
+        run: PYTHONPATH=src .venv/bin/python -m hqbi wait-db
+      - name: Tests
+        env:
+          MSSQL_SA_PASSWORD: ${{ env.CI_SA_PASSWORD }}
+        run: make test

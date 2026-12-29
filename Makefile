@@ -1,0 +1,69 @@
+# wi-hospital-quality-bi task runner. One target per pipeline stage (BUILD_SPEC.md §12).
+# Python runs from the project venv (.venv, created by `make venv`). SQL Server runs in Docker (`make up`).
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+VENV    ?= .venv
+PY      := $(VENV)/bin/python
+PIP     := $(VENV)/bin/pip
+HQBI    := PYTHONPATH=src $(PY) -m hqbi
+COMPOSE ?= docker compose
+RELEASE ?= 0
+export RELEASE
+
+# .env (gitignored) supplies ACCEPT_EULA, MSSQL_SA_PASSWORD and the HQBI_DB_* connection values.
+-include .env
+export
+
+.PHONY: help venv up down ingest profile load transform test fixtures export findings all clean lint-ci
+
+help: ## list targets
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+
+VENV_STAMP := $(VENV)/.installed
+venv: $(VENV_STAMP) ## create the virtualenv and install pinned dependencies
+$(VENV_STAMP): requirements.txt
+	python3 -m venv $(VENV)
+	$(PIP) install -q --upgrade pip
+	$(PIP) install -q -r requirements.txt
+	@touch $@
+
+up: venv ## start SQL Server via docker compose and wait until it accepts connections
+	$(COMPOSE) up -d --wait
+	$(HQBI) wait-db
+
+down: ## stop SQL Server (the data volume is kept)
+	$(COMPOSE) down
+
+ingest: venv ## resolve and download the CMS datasets to data/raw/, write data/manifest.json
+	$(HQBI) ingest
+
+profile: venv ## write docs/DATA_PROFILE.md from the raw files
+	$(HQBI) profile
+
+load: venv ## land the raw CSVs into the raw schema (HQBI_SOURCE=fixtures loads data/fixtures/)
+	$(HQBI) load
+
+transform: venv ## run the sql/ files in lexical order (stg -> dw -> mart)
+	$(HQBI) transform
+
+test: venv ## run the pytest suite (RELEASE=1 enforces the release-only checks)
+	$(PY) -m pytest -q
+
+fixtures: venv ## write small real slices of the raw files to data/fixtures/
+	$(HQBI) fixtures
+
+export: venv ## export the mart views to exports/*.csv
+	$(HQBI) export
+
+findings: venv ## regenerate docs/FINDINGS.md from query output
+	$(HQBI) findings
+
+all: up ingest load transform test export findings ## full rebuild, end to end
+
+clean: ## remove caches (keeps data/raw/ and the venv)
+	rm -rf .pytest_cache
+	find . -name __pycache__ -type d -prune -exec rm -rf {} +
+
+lint-ci: venv ## parse the compose file, the CI workflow and the config files as YAML
+	$(PY) -c "import yaml; [yaml.safe_load(open(f)) for f in ('docker-compose.yml', '.github/workflows/ci.yml', 'config/settings.yml', 'config/datasets.yml')]; print('yaml ok')"

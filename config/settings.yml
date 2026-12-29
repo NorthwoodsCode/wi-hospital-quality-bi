@@ -1,0 +1,11 @@
+# Project settings (BUILD_SPEC §13 defaults). Change here, never in code.
+states: ["WI"]                 # scope applied in mart views and exports only; dw stays national
+low_volume_threshold: 25       # discharges below this set low_volume_flag (M2)
+min_peers_for_z: 10            # fewer peers than this -> z-score is NULL (M4)
+outlier_fence_multiplier: 1.5  # Tukey fences: Q1 - k*IQR, Q3 + k*IQR (M4)
+in_scope_hospital_band:        # T13 warns outside this band
+  min: 100
+  max: 200
+bi_tool: "Power BI Desktop"    # H1 pending; §13 default
+pipeline_phase: 1              # highest BUILD_SPEC phase that is built; `hqbi ingest` fetches datasets with phase <= this
+penalty_years: "ratio_fy_plus_newest"  # load the FY matching the ratio file plus the newest FY, labelled separately (M7)

@@ -1,0 +1,45 @@
+# CLAUDE.md
+
+Working notes for AI pair-programming in this repo. The contract is `BUILD_SPEC.md`; read it first and build phase by phase (§12). Data profiles win over the spec; every difference goes in `docs/DEVIATIONS.md`.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `make venv` | create `.venv` and install `requirements.txt` (pinned by `pip freeze`) |
+| `make up` / `make down` | start SQL Server 2022 in Docker and wait for it / stop it |
+| `make ingest` | resolve CMS datasets, download to `data/raw/<key>/<modified>/`, write `data/manifest.json` |
+| `make profile` | write `docs/DATA_PROFILE.md` from the raw files |
+| `make load` | land raw CSVs into schema `raw` (`HQBI_SOURCE=fixtures` uses `data/fixtures/`) |
+| `make transform` | run `sql/` in lexical order: `stg` → `dw` → `mart` |
+| `make test` | pytest; `RELEASE=1 make test` adds the release-only checks |
+| `make fixtures` / `make export` / `make findings` | fixtures to `data/fixtures/`, mart views to `exports/`, numbers to `docs/FINDINGS.md` |
+| `make all` | up → ingest → load → transform → test → export → findings; idempotent |
+
+The CLI behind these is `PYTHONPATH=src .venv/bin/python -m hqbi <command>`.
+
+## Conventions
+
+- Transform logic lives in **SQL** (`sql/20_stg`, `30_dw`, `40_mart`). Python only downloads, lands raw data, runs SQL files in order, and exports. No cleaning or business logic in pandas.
+- SQL files are rerunnable: `CREATE OR ALTER` for views, drop-and-create or truncate-and-load for tables. Batches are separated by a line containing only `GO`.
+- Raw columns are the snake_case of the CSV header; every raw column is `NVARCHAR`; CSVs are read with `dtype=str, keep_default_na=False`.
+- Facility ID is a 6-character string, never an integer. Sentinel strings become `NULL` plus a `*_reason` column; unknown sentinels fail the transform.
+- Queries live in `sql/queries/Qnn_<slug>.sql`, each with a header comment (question, technique, grain, caveats) and parameters declared at the top.
+- Commit messages are conventional (`feat:`, `test:`, `docs:`, `chore:`), one commit per phase gate.
+- Python: stdlib `argparse`, small modules, no frameworks. Tests are `pytest` and assert against the database.
+
+## Rules that are not negotiable
+
+1. **Public aggregate data only.** No PHI, no patient-level or synthetic patient data. Say so in the README.
+2. **No organization is named in prose, branch names or commit messages** except as a data source. Health systems and hospitals appear only as data values.
+3. **Neutral language.** "Higher than expected", "ratio above 1.0". Never "worst", "bad", "failing". Findings are numbers with source and period.
+4. **Every number in README or docs comes from a query** (`make findings`). No hand-typed statistics.
+5. **Never invent data.** No synthetic rows outside clearly labelled unit-test edge cases in `tests/`.
+6. **Do not create a remote, push, or publish** unless the human says so. Secrets only in `.env`; personal notes only in `private/`.
+7. **Decide, don't ask** for anything in BUILD_SPEC §13. Stop only for the HUMAN steps in §14 (H0 `.env`, H1 BI tool, H2 health-system review, H3–H6).
+8. Not affiliated with or endorsed by CMS, AHRQ, or any health system.
+
+## Local environment notes
+
+- The SQL driver is `pymssql` (bundled FreeTDS); the Microsoft ODBC driver needs root to install. See `docs/DEVIATIONS.md`.
+- Downloaded files are untrusted input: they live under `data/raw/` and are only ever read as data.

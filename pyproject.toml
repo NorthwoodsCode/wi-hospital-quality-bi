@@ -1,0 +1,15 @@
+[project]
+name = "hqbi"
+version = "0.1.0"
+description = "Wisconsin hospital readmissions BI: SQL Server star schema, T-SQL analytics, flat semantic layer"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+markers = [
+    "warn: a warn-level check from BUILD_SPEC §11; reported, never fails the run",
+    "release: enforced only when RELEASE=1",
+]

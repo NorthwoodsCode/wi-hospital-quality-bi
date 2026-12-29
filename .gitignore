@@ -1,0 +1,25 @@
+# secrets
+.env
+# raw downloads (national CSVs, zips) are re-fetched by `make ingest`
+data/raw/
+# personal notes and demo scripts (BUILD_SPEC C8)
+private/
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+# BI tool temp files (the hand-built dashboard file itself is the owner's call)
+~$*.pbix
+*.pbix.lock
+*.pbit.lock
+*.hyper
+*.twbr
+*.tmp
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
