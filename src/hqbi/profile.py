@@ -355,9 +355,11 @@ def render_dataset(key: str, entry: dict, ds_cfg: dict, prof: dict, states: list
 REJECT_REASONS = {
     "facility_id_missing": "Facility ID is blank after trimming.",
     "facility_id_too_long": "Facility ID is longer than six characters; R2 pads shorter values and never truncates.",
+    "facility_id_invalid_chars": "Facility ID holds a character outside 0-9 and A-Z after padding (T2 shape).",
+    "rating_out_of_range": "Overall rating converts to a number outside 1 to 5.",
     "facility_name_missing": "Facility Name is blank.",
     "state_invalid": "State is blank or not two characters.",
-    "zip_too_long": "ZIP Code is longer than five characters; R8 pads shorter values and never truncates.",
+    "zip_invalid": "ZIP Code is not five digits after padding (a ZIP+4 keeps its first five digits; R8).",
     "hospital_type_missing": "Hospital Type is blank.",
     "emergency_services_unrecognised": "Emergency Services is neither Yes nor No (R10).",
     "birthing_flag_unrecognised": "Birthing-friendly designation is neither Y nor blank.",
@@ -376,6 +378,8 @@ MAX_LISTED_REJECTS = 25
 def _explain(reason: str) -> str:
     if reason.startswith("unparseable:"):
         return UNPARSEABLE_NOTE
+    if reason.startswith("precision_exceeds:"):
+        return "Value has more decimals than the typed column holds; refused rather than rounded silently."
     return REJECT_REASONS.get(reason, "(no description registered for this reason code)")
 
 

@@ -47,8 +47,8 @@ def select_rows(header: list[str], rows: list[list[str]], ds_cfg: dict, states: 
 
     still_wanted = _wanted_sentinels(rows, num_idx) - _wanted_sentinels(in_scope, num_idx)
     extra: list[list[str]] = []
-    leading_zero = sum(1 for r in extra if fid_i is not None and r[fid_i].startswith("0"))
-    letters = 0
+    leading_zero = sum(1 for r in in_scope if fid_i is not None and r[fid_i].startswith("0"))
+    letters = sum(1 for r in in_scope if fid_i is not None and re.search(r"[A-Za-z]", r[fid_i]))
 
     def take(row: list[str]) -> None:
         nonlocal leading_zero, letters
@@ -88,6 +88,10 @@ def select_rows(header: list[str], rows: list[list[str]], ds_cfg: dict, states: 
     if still_wanted:
         missing = ", ".join(f"{header[i]}={v!r}" for i, v in sorted(still_wanted))
         raise SystemExit(f"fixture selection could not cover every sentinel: {missing}")
+    if fid_i is not None and leading_zero < MIN_LEADING_ZERO:
+        raise SystemExit(f"fixture selection found only {leading_zero} leading-zero CCN rows, need {MIN_LEADING_ZERO} (§11)")
+    if has_letter_ccn and letters < MIN_LETTER_CCN:
+        raise SystemExit(f"fixture selection found only {letters} letter-suffixed CCN rows, need {MIN_LETTER_CCN}")
     return in_scope + extra
 
 

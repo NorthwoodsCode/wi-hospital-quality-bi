@@ -20,6 +20,7 @@ def test_t02_facility_id_shape(db, schema):
         pytest.skip("dw arrives with Phase 3")
     assert tables, f"no {schema} table has a facility_id column"
     for t in tables:
+        assert db.scalar(f"SELECT COUNT(*) FROM {t}") > 0, f"{t} is empty"
         bad = db.scalar(f"SELECT COUNT(*) FROM {t} WHERE facility_id IS NULL OR LEN(facility_id) <> 6 "
                         f"OR facility_id NOT LIKE '{SIX}' COLLATE Latin1_General_BIN")
         assert bad == 0, f"{t}: {bad} facility_id values are not six characters of 0-9A-Z"

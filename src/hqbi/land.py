@@ -74,9 +74,21 @@ def phase_keys(cfg: dict, st: dict, manifest: dict, keys: list[str] | None) -> l
     return [k for k in manifest["datasets"] if k in cfg["datasets"] and int(cfg["datasets"][k].get("phase", 99)) <= phase]
 
 
+def validate_header(key: str, path: Path, expected: list[str]) -> None:
+    """T1 at load time: the live header must equal the configured one, or the load stops before any DROP."""
+    with path.open("r", encoding="utf-8-sig", newline="") as fh:
+        header = next(csv.reader(fh), None)
+    if not header:
+        raise SystemExit(f"{key}: {path} is empty")
+    diff = header_diff(header, expected)
+    if diff:
+        raise SystemExit(f"{key}: header of {path.name} differs from config/datasets.yml (T1):\n  " + "\n  ".join(diff))
+
+
 def load_dataset(conn, key: str, entry: dict, ds_cfg: dict, loaded_at: datetime) -> int:
     path = REPO_ROOT / entry["file"]
     expected = list(ds_cfg["expected_headers"])
+    validate_header(key, path, expected)
     with path.open("r", encoding="utf-8-sig", newline="") as fh:
         reader = csv.reader(fh)
         header = next(reader, None)
@@ -97,7 +109,7 @@ def load_dataset(conn, key: str, entry: dict, ds_cfg: dict, loaded_at: datetime)
         row_ph = "(" + ", ".join(["%s"] * len(cols)) + ")"
         # _source_file names the CMS file the rows came from; a fixture keeps its source's name (sliced_from).
         source_file = Path(entry.get("sliced_from") or entry["file"]).name
-        meta = (entry["id"], source_file, entry["modified"], loaded_at)
+        meta = (entry["id"], source_file, str(entry["modified"])[:10], loaded_at)
         cur = conn.cursor()
         width = len(expected)
         batch: list = []
@@ -128,6 +140,16 @@ def load_dataset(conn, key: str, entry: dict, ds_cfg: dict, loaded_at: datetime)
     return n
 
 
+def load_seed(conn, name: str, seed_cfg: dict) -> int:
+    """Land one committed seed CSV as raw.seed_<name> (all NVARCHAR, same metadata columns)."""
+    path = REPO_ROOT / seed_cfg["file"]
+    if not path.exists():
+        raise SystemExit(f"seed file missing: {seed_cfg['file']} (run `make seedmap` for the health-system map)")
+    entry = {"id": f"seed:{name}", "file": seed_cfg["file"], "modified": "seed"}
+    key = f"seed_{name}"
+    return load_dataset(conn, key, entry, seed_cfg, datetime.now(timezone.utc).replace(microsecond=0))
+
+
 def load(keys: list[str] | None = None) -> dict[str, int]:
     cfg = datasets_config()
     st = settings()
@@ -136,6 +158,8 @@ def load(keys: list[str] | None = None) -> dict[str, int]:
     selected = phase_keys(cfg, st, manifest, keys)
     if not selected:
         raise SystemExit("nothing to load: no dataset in the manifest is within settings.pipeline_phase")
+    for key in selected:   # every header checked before the first table is dropped
+        validate_header(key, REPO_ROOT / manifest["datasets"][key]["file"], list(cfg["datasets"][key]["expected_headers"]))
     db.ensure_database()
     loaded_at = datetime.now(timezone.utc).replace(microsecond=0)
     counts: dict[str, int] = {}
@@ -149,4 +173,12 @@ def load(keys: list[str] | None = None) -> dict[str, int]:
             conn.autocommit(True)
             counts[key] = n
             print(f"raw.{key:10s} {n:>8,} rows  <- {manifest['datasets'][key]['file']}  [{src}]")
+        if not keys:
+            for name, seed_cfg in cfg.get("seeds", {}).items():
+                conn.autocommit(False)
+                n = load_seed(conn, name, seed_cfg)
+                conn.commit()
+                conn.autocommit(True)
+                counts[f"seed_{name}"] = n
+                print(f"raw.seed_{name:<15s} {n:>5,} rows  <- {seed_cfg['file']}")
     return counts

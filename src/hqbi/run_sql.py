@@ -1,4 +1,8 @@
-"""Run the project's SQL files in lexical order (BUILD_SPEC §15): batches split on GO, fail loudly."""
+"""Run the project's SQL files in lexical order (BUILD_SPEC §15): batches split on GO, fail loudly.
+
+The batch separator is a line holding only GO (any case, optional trailing -- comment). The split is
+line-based: a GO on its own line inside a string literal or a block comment would also split, and the
+repeat form `GO 5` is not supported. Project SQL never does either."""
 
 from __future__ import annotations
 

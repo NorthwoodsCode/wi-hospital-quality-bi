@@ -12,7 +12,8 @@ from hqbi import config
 
 
 def _load_dotenv() -> None:
-    """Make .env visible to pytest when it is run directly rather than through make."""
+    """Make .env visible to pytest when it is run directly rather than through make.
+    Exported variables win (setdefault), so CI's HQBI_SOURCE=fixtures is never overridden; keep HQBI_SOURCE out of .env."""
     path = config.REPO_ROOT / ".env"
     if not path.exists():
         return

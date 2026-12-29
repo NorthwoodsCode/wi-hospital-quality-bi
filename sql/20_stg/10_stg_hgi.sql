@@ -99,7 +99,7 @@ SELECT
     t.address,
     t.city_town                                              AS city,
     t.state,
-    CASE WHEN LEN(t.zip_code) <= 5 THEN RIGHT(REPLICATE('0', 5) + t.zip_code, 5) END AS zip_code,
+    CASE WHEN LEN(t.zip5) <= 5 THEN RIGHT(REPLICATE('0', 5) + t.zip5, 5) END AS zip_code,
     t.county_parish                                          AS county,
     t.telephone_number                                       AS telephone,
     t.hospital_type,
@@ -129,9 +129,12 @@ SELECT
     CONCAT_WS('; ',
         CASE WHEN t.facility_id IS NULL THEN 'facility_id_missing' END,
         CASE WHEN LEN(t.facility_id) > 6 THEN 'facility_id_too_long' END,
+        CASE WHEN LEN(t.facility_id) <= 6 AND RIGHT(REPLICATE('0', 6) + t.facility_id, 6) COLLATE Latin1_General_BIN
+                  NOT LIKE '[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]' THEN 'facility_id_invalid_chars' END,
         CASE WHEN t.facility_name IS NULL THEN 'facility_name_missing' END,
         CASE WHEN t.state IS NULL OR LEN(t.state) <> 2 THEN 'state_invalid' END,
-        CASE WHEN LEN(t.zip_code) > 5 THEN 'zip_too_long' END,
+        CASE WHEN t.zip5 IS NOT NULL AND (LEN(t.zip5) > 5 OR RIGHT(REPLICATE('0', 5) + t.zip5, 5) NOT LIKE '[0-9][0-9][0-9][0-9][0-9]') THEN 'zip_invalid' END,
+        CASE WHEN TRY_CONVERT(TINYINT, t.hospital_overall_rating) NOT BETWEEN 1 AND 5 THEN 'rating_out_of_range' END,
         CASE WHEN t.hospital_type IS NULL THEN 'hospital_type_missing' END,
         CASE WHEN t.emergency_services IS NOT NULL AND t.emergency_services NOT IN ('Yes', 'No') THEN 'emergency_services_unrecognised' END,
         CASE WHEN t.birthing IS NOT NULL AND t.birthing <> 'Y' THEN 'birthing_flag_unrecognised' END,
@@ -145,12 +148,14 @@ SELECT
 INTO #hgi
 FROM raw.hgi AS r
 CROSS APPLY (SELECT                                             -- R1: trim, empty -> NULL
-    NULLIF(LTRIM(RTRIM(r.facility_id)), '')                                        AS facility_id,
+    UPPER(NULLIF(LTRIM(RTRIM(r.facility_id)), ''))                                 AS facility_id,
     NULLIF(LTRIM(RTRIM(r.facility_name)), '')                                      AS facility_name,
     NULLIF(LTRIM(RTRIM(r.address)), '')                                            AS address,
     NULLIF(LTRIM(RTRIM(r.city_town)), '')                                          AS city_town,
     NULLIF(LTRIM(RTRIM(r.state)), '')                                              AS state,
-    NULLIF(LTRIM(RTRIM(r.zip_code)), '')                                           AS zip_code,
+    -- R8: a ZIP+4 keeps its first five digits; anything else is padded to five and must be all digits
+    CASE WHEN LTRIM(RTRIM(r.zip_code)) LIKE '[0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9]'
+         THEN LEFT(LTRIM(RTRIM(r.zip_code)), 5) ELSE NULLIF(LTRIM(RTRIM(r.zip_code)), '') END AS zip5,
     NULLIF(LTRIM(RTRIM(r.county_parish)), '')                                      AS county_parish,
     NULLIF(LTRIM(RTRIM(r.telephone_number)), '')                                   AS telephone_number,
     NULLIF(LTRIM(RTRIM(r.hospital_type)), '')                                      AS hospital_type,
@@ -172,6 +177,15 @@ LEFT JOIN stg.sentinel_map AS m_rmc    ON m_rmc.sentinel    = t.count_of_facilit
 LEFT JOIN stg.sentinel_map AS m_rmb    ON m_rmb.sentinel    = t.count_of_readm_measures_better
 LEFT JOIN stg.sentinel_map AS m_rmn    ON m_rmn.sentinel    = t.count_of_readm_measures_no_different
 LEFT JOIN stg.sentinel_map AS m_rmw    ON m_rmw.sentinel    = t.count_of_readm_measures_worse;
+
+-- R9: a duplicate natural key is a readable failure, not a DISTINCT.
+IF EXISTS (SELECT 1 FROM #hgi WHERE reject_reason = '' GROUP BY facility_id HAVING COUNT(*) > 1)
+BEGIN
+    DECLARE @dups NVARCHAR(400) = (SELECT STRING_AGG(facility_id, ', ') FROM (
+        SELECT TOP 10 facility_id FROM #hgi WHERE reject_reason = '' GROUP BY facility_id HAVING COUNT(*) > 1) AS d);
+    DECLARE @m2 NVARCHAR(600) = CONCAT('stg.hgi: duplicate facility_id (R9): ', @dups);
+    THROW 50004, @m2, 1;
+END;
 
 INSERT INTO stg.reject_hgi (_row_num, facility_id_raw, facility_name_raw, state_raw, reject_reason)
 SELECT _row_num, facility_id_raw, facility_name_raw, state_raw, reject_reason

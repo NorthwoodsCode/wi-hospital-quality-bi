@@ -17,15 +17,22 @@ IF OBJECT_ID('stg.settings') IS NULL
 def write_settings(conn) -> None:
     """Expose scalar settings to SQL as stg.settings so thresholds live in one place (config/settings.yml)."""
     st = settings()
+    def render(v) -> str:
+        if isinstance(v, bool):
+            return "1" if v else "0"
+        if isinstance(v, (dict, list)):
+            raise SystemExit("config/settings.yml: nesting deeper than one level is not supported for stg.settings")
+        return str(v)
+
     flat: dict[str, str] = {}
     for k, v in st.items():
         if isinstance(v, dict):
             for k2, v2 in v.items():
-                flat[f"{k}.{k2}"] = str(v2)
+                flat[f"{k}.{k2}"] = render(v2)
         elif isinstance(v, list):
-            flat[k] = ",".join(str(x) for x in v)
+            flat[k] = ",".join(render(x) for x in v)
         else:
-            flat[k] = str(v)
+            flat[k] = render(v)
     cur = conn.cursor()
     cur.execute(SETTINGS_TABLE_SQL)
     cur.execute("DELETE FROM stg.settings")
@@ -43,7 +50,9 @@ def transform() -> None:
             total += run_dir(conn, SQL_DIR / d)
         print(f"transform complete: {total} batches")
         q12 = SQL_DIR / "queries" / "Q12_reconciliation.sql"
-        if q12.exists():
+        if not q12.exists():
+            raise SystemExit("sql/queries/Q12_reconciliation.sql is missing; the transform is not verified without it")
+        if True:
             cur = conn.cursor()
             sql = q12.read_text(encoding="utf-8")
             cur.execute(sql)
@@ -53,6 +62,6 @@ def transform() -> None:
             print("  " + " | ".join(f"{n:>12s}" for n in names))
             for r in rows:
                 print("  " + " | ".join(f"{str(v):>12s}" for v in r))
-            bad = [r for r in rows if r[names.index("unexplained_rows")] != 0]
+            bad = [r for r in rows if any(r[names.index(c)] != 0 for c in names if c.startswith("unexplained"))]
             if bad:
                 raise SystemExit("reconciliation failed: raw <> stg + rejects for " + ", ".join(str(r[0]) for r in bad))

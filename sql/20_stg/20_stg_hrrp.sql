@@ -103,6 +103,8 @@ SELECT
     CONCAT_WS('; ',
         CASE WHEN t.facility_id IS NULL THEN 'facility_id_missing' END,
         CASE WHEN LEN(t.facility_id) > 6 THEN 'facility_id_too_long' END,
+        CASE WHEN LEN(t.facility_id) <= 6 AND RIGHT(REPLICATE('0', 6) + t.facility_id, 6) COLLATE Latin1_General_BIN
+                  NOT LIKE '[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]' THEN 'facility_id_invalid_chars' END,
         CASE WHEN t.measure_name IS NULL THEN 'measure_name_missing' END,
         CASE WHEN t.measure_name IS NOT NULL AND c.condition_code IS NULL THEN 'measure_not_recognised' END,
         CASE WHEN fy.program_fy IS NULL THEN 'program_fy_unparsed' END,
@@ -113,12 +115,16 @@ SELECT
         CASE WHEN t.number_of_readmissions IS NOT NULL AND TRY_CONVERT(INT, t.number_of_readmissions) IS NULL AND m_r.reason IS NULL THEN 'unparseable:number_of_readmissions' END,
         CASE WHEN t.excess_readmission_ratio IS NOT NULL AND TRY_CONVERT(DECIMAL(6,4), t.excess_readmission_ratio) IS NULL AND m_e.reason IS NULL THEN 'unparseable:excess_readmission_ratio' END,
         CASE WHEN t.predicted_readmission_rate IS NOT NULL AND TRY_CONVERT(DECIMAL(7,4), t.predicted_readmission_rate) IS NULL AND m_p.reason IS NULL THEN 'unparseable:predicted_readmission_rate' END,
-        CASE WHEN t.expected_readmission_rate IS NOT NULL AND TRY_CONVERT(DECIMAL(7,4), t.expected_readmission_rate) IS NULL AND m_x.reason IS NULL THEN 'unparseable:expected_readmission_rate' END
+        CASE WHEN t.expected_readmission_rate IS NOT NULL AND TRY_CONVERT(DECIMAL(7,4), t.expected_readmission_rate) IS NULL AND m_x.reason IS NULL THEN 'unparseable:expected_readmission_rate' END,
+        -- a value with more decimals than the typed column would be rounded silently; refuse instead
+        CASE WHEN TRY_CONVERT(DECIMAL(18,8), t.excess_readmission_ratio)   <> TRY_CONVERT(DECIMAL(6,4), t.excess_readmission_ratio)   THEN 'precision_exceeds:excess_readmission_ratio' END,
+        CASE WHEN TRY_CONVERT(DECIMAL(18,8), t.predicted_readmission_rate) <> TRY_CONVERT(DECIMAL(7,4), t.predicted_readmission_rate) THEN 'precision_exceeds:predicted_readmission_rate' END,
+        CASE WHEN TRY_CONVERT(DECIMAL(18,8), t.expected_readmission_rate)  <> TRY_CONVERT(DECIMAL(7,4), t.expected_readmission_rate)  THEN 'precision_exceeds:expected_readmission_rate' END
     ) AS reject_reason
 INTO #hrrp
 FROM raw.hrrp AS r
 CROSS APPLY (SELECT                                             -- R1: trim, empty -> NULL
-    NULLIF(LTRIM(RTRIM(r.facility_id)), '')                AS facility_id,
+    UPPER(NULLIF(LTRIM(RTRIM(r.facility_id)), ''))         AS facility_id,
     NULLIF(LTRIM(RTRIM(r.facility_name)), '')              AS facility_name,
     NULLIF(LTRIM(RTRIM(r.state)), '')                      AS state,
     NULLIF(LTRIM(RTRIM(r.measure_name)), '')               AS measure_name,
@@ -132,7 +138,8 @@ CROSS APPLY (SELECT                                             -- R1: trim, emp
     NULLIF(LTRIM(RTRIM(r.end_date)), '')                   AS end_date
 ) AS t
 CROSS APPLY (SELECT                                             -- R6: condition token by pattern, never exact match
-    CASE WHEN t.measure_name LIKE '%-AMI-%'    THEN 'AMI'
+    CASE WHEN t.measure_name NOT LIKE '%READM%' THEN NULL       -- a readmission measure, not a mortality look-alike
+         WHEN t.measure_name LIKE '%-AMI-%'    THEN 'AMI'
          WHEN t.measure_name LIKE '%-CABG-%'   THEN 'CABG'
          WHEN t.measure_name LIKE '%-COPD-%'   THEN 'COPD'
          WHEN t.measure_name LIKE '%-HF-%'     THEN 'HF'
@@ -150,6 +157,16 @@ LEFT JOIN stg.sentinel_map AS m_r ON m_r.sentinel = t.number_of_readmissions
 LEFT JOIN stg.sentinel_map AS m_e ON m_e.sentinel = t.excess_readmission_ratio
 LEFT JOIN stg.sentinel_map AS m_p ON m_p.sentinel = t.predicted_readmission_rate
 LEFT JOIN stg.sentinel_map AS m_x ON m_x.sentinel = t.expected_readmission_rate;
+
+-- R9: a duplicate natural key is a readable failure, not a DISTINCT.
+IF EXISTS (SELECT 1 FROM #hrrp WHERE reject_reason = '' GROUP BY facility_id, measure_id, program_fy HAVING COUNT(*) > 1)
+BEGIN
+    DECLARE @dups NVARCHAR(400) = (SELECT STRING_AGG(CONCAT(facility_id, '/', measure_id, '/', program_fy), ', ') FROM (
+        SELECT TOP 10 facility_id, measure_id, program_fy FROM #hrrp WHERE reject_reason = ''
+        GROUP BY facility_id, measure_id, program_fy HAVING COUNT(*) > 1) AS d);
+    DECLARE @m2 NVARCHAR(600) = CONCAT('stg.hrrp: duplicate natural key (R9): ', @dups);
+    THROW 50004, @m2, 1;
+END;
 
 INSERT INTO stg.reject_hrrp (_row_num, facility_id_raw, measure_name_raw, state_raw, reject_reason)
 SELECT _row_num, facility_id_raw, measure_name_raw, state_raw, reject_reason

@@ -44,10 +44,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install pinned dependencies
-        run: |
-          python -m venv .venv
-          .venv/bin/pip install -q --upgrade pip
-          .venv/bin/pip install -q -r requirements.txt
+        run: make venv
       - name: Lint YAML (compose, workflow, config)
         run: make lint-ci
       - name: Wait for SQL Server

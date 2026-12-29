@@ -1,22 +1,42 @@
-"""T4: natural keys are unique in every stg (and dw) table."""
+"""T4: natural keys are unique in every stg and dw table."""
 
 from __future__ import annotations
+
+import pytest
 
 STG_KEYS = {
     "hgi": ["facility_id"],
     "hrrp": ["facility_id", "measure_id", "program_fy"],
 }
+DW_KEYS = {
+    "dw.dim_hospital": ["facility_id"],
+    "dw.dim_health_system": ["health_system_name"],
+    "dw.dim_measure": ["measure_id"],
+    "dw.dim_period": ["start_date", "end_date"],
+    "dw.fact_hrrp": ["hospital_key", "measure_key", "program_fy"],
+}
+
+
+def _dupes(db, table: str, cols: list[str]) -> int:
+    return db.scalar(f"SELECT COUNT(*) FROM (SELECT {', '.join(cols)} FROM {table} GROUP BY {', '.join(cols)} HAVING COUNT(*) > 1) d")
 
 
 def test_t04_stg_natural_keys_unique(db, staged_keys):
+    assert staged_keys, "no staged datasets"
     for key in staged_keys:
-        cols = STG_KEYS[key]
-        dupes = db.scalar(f"SELECT COUNT(*) FROM (SELECT {', '.join(cols)} FROM stg.[{key}] "
-                          f"GROUP BY {', '.join(cols)} HAVING COUNT(*) > 1) d")
-        assert dupes == 0, f"stg.{key}: {dupes} duplicated natural keys ({cols})"
+        assert db.scalar(f"SELECT COUNT(*) FROM stg.[{key}]") > 0, f"stg.{key} is empty"
+        dupes = _dupes(db, f"stg.[{key}]", STG_KEYS[key])
+        assert dupes == 0, f"stg.{key}: {dupes} duplicated natural keys ({STG_KEYS[key]})"
 
 
 def test_t04_stg_reject_row_numbers_unique(db, staged_keys):
     for key in staged_keys:
-        dupes = db.scalar(f"SELECT COUNT(*) FROM (SELECT _row_num FROM stg.[reject_{key}] GROUP BY _row_num HAVING COUNT(*) > 1) d")
-        assert dupes == 0
+        assert _dupes(db, f"stg.[reject_{key}]", ["_row_num"]) == 0
+
+
+@pytest.mark.parametrize("table", sorted(DW_KEYS))
+def test_t04_dw_natural_keys_unique(db, table):
+    if not db.exists(table):
+        pytest.skip(f"{table} not built yet")
+    dupes = _dupes(db, table, DW_KEYS[table])
+    assert dupes == 0, f"{table}: {dupes} duplicated natural keys ({DW_KEYS[table]})"
