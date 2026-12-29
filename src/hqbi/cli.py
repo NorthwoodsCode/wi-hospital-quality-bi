@@ -37,6 +37,27 @@ def cmd_profile(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_load(args: argparse.Namespace) -> int:
+    from hqbi.land import load
+
+    load(keys=args.keys or None)
+    return 0
+
+
+def cmd_transform(_args: argparse.Namespace) -> int:
+    from hqbi.transform import transform
+
+    transform()
+    return 0
+
+
+def cmd_fixtures(_args: argparse.Namespace) -> int:
+    from hqbi.fixtures import make_fixtures
+
+    make_fixtures()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="hqbi", description="Pipeline glue for wi-hospital-quality-bi.")
     parser.add_argument("--version", action="version", version=f"hqbi {__version__}")
@@ -53,7 +74,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("profile", help="write docs/DATA_PROFILE.md from the raw files").set_defaults(func=cmd_profile)
 
-    for name, phase in (("load", 2), ("transform", 2), ("fixtures", 2), ("export", 4), ("findings", 4)):
+    p = sub.add_parser("load", help="land the source CSVs into schema raw (HQBI_SOURCE=raw|fixtures)")
+    p.add_argument("keys", nargs="*", help="dataset keys (default: every dataset in the manifest within settings.pipeline_phase)")
+    p.set_defaults(func=cmd_load)
+
+    sub.add_parser("transform", help="run sql/20_stg, 30_dw, 40_mart in order and print Q12").set_defaults(func=cmd_transform)
+    sub.add_parser("fixtures", help="write real slices of the raw files to data/fixtures/").set_defaults(func=cmd_fixtures)
+
+    for name, phase in (("export", 4), ("findings", 4)):
         sub.add_parser(name, help=f"Phase {phase}").set_defaults(func=_not_yet(phase))
     return parser
 

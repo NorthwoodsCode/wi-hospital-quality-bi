@@ -352,6 +352,110 @@ def render_dataset(key: str, entry: dict, ds_cfg: dict, prof: dict, states: list
     return L
 
 
+REJECT_REASONS = {
+    "facility_id_missing": "Facility ID is blank after trimming.",
+    "facility_id_too_long": "Facility ID is longer than six characters; R2 pads shorter values and never truncates.",
+    "facility_name_missing": "Facility Name is blank.",
+    "state_invalid": "State is blank or not two characters.",
+    "zip_too_long": "ZIP Code is longer than five characters; R8 pads shorter values and never truncates.",
+    "hospital_type_missing": "Hospital Type is blank.",
+    "emergency_services_unrecognised": "Emergency Services is neither Yes nor No (R10).",
+    "birthing_flag_unrecognised": "Birthing-friendly designation is neither Y nor blank.",
+    "measure_name_missing": "Measure Name is blank.",
+    "measure_not_recognised": "Measure Name matches none of the six condition patterns (R6).",
+    "program_fy_unparsed": "No FY_nnnn token in the source file name (§6.3).",
+    "start_date_missing": "Start Date is blank.",
+    "start_date_invalid": "Start Date does not parse as MM/DD/YYYY (R4).",
+    "end_date_missing": "End Date is blank.",
+    "end_date_invalid": "End Date does not parse as MM/DD/YYYY (R4).",
+}
+UNPARSEABLE_NOTE = "Value is neither a number nor a known sentinel and holds no letters, so it could not be typed (R5)."
+MAX_LISTED_REJECTS = 25
+
+
+def _explain(reason: str) -> str:
+    if reason.startswith("unparseable:"):
+        return UNPARSEABLE_NOTE
+    return REJECT_REASONS.get(reason, "(no description registered for this reason code)")
+
+
+def staging_section(entries: dict, states: list[str]) -> list[str]:
+    """Reject counts and suppression reasons from the database, so the profile explains what staging did.
+    Written only from live tables; if the database or the tables are absent the section says so."""
+    from hqbi import db
+
+    L = ["## Staging results", ""]
+    try:
+        conn = db.connect()
+    except Exception as exc:  # noqa: BLE001 - reported in the document instead of crashing
+        first = str(exc).splitlines()[0][:160]
+        L.append(f"Database not reachable when this profile was written ({first}). Run `make up`, `make load`, `make transform`, then `make profile`.")
+        L.append("")
+        return L
+    scope = "/".join(states)
+    with conn:
+        cur = conn.cursor()
+        for key in entries:
+            cur.execute("SELECT OBJECT_ID(%s), OBJECT_ID(%s), OBJECT_ID(%s)", (f"raw.{key}", f"stg.{key}", f"stg.reject_{key}"))
+            raw_id, stg_id, rej_id = cur.fetchone()
+            L.append(f"### `{key}`")
+            L.append("")
+            if not (raw_id and stg_id and rej_id):
+                L.append("Not loaded or not staged in the database yet (`make load`, `make transform`).")
+                L.append("")
+                continue
+            cur.execute(f"SELECT (SELECT COUNT(*) FROM raw.[{key}]), (SELECT COUNT(*) FROM stg.[{key}]), (SELECT COUNT(*) FROM stg.[reject_{key}])")
+            raw_n, stg_n, rej_n = cur.fetchone()
+            L += _table(["layer", "rows"], [["raw", f"{raw_n:,}"], ["stg", f"{stg_n:,}"], ["rejects", f"{rej_n:,}"],
+                                            ["raw - (stg + rejects)", f"{raw_n - stg_n - rej_n:,}"]])
+            L.append("")
+            cur.execute(f"SELECT LTRIM(RTRIM(value)) AS reason, COUNT(*) FROM stg.[reject_{key}] "
+                        f"CROSS APPLY STRING_SPLIT(reject_reason, ';') GROUP BY LTRIM(RTRIM(value)) ORDER BY COUNT(*) DESC, 1")
+            reasons = cur.fetchall()
+            if reasons:
+                L.append("Reject reasons (a row can carry several):")
+                L.append("")
+                L += _table(["reason", "rows", "meaning"], [[f"`{r}`", f"{n:,}", _explain(r)] for r, n in reasons])
+                L.append("")
+                if rej_n <= MAX_LISTED_REJECTS:
+                    cols = "facility_id_raw, " + ("measure_name_raw" if key == "hrrp" else "facility_name_raw") + ", state_raw, reject_reason"
+                    cur.execute(f"SELECT _row_num, {cols} FROM stg.[reject_{key}] ORDER BY _row_num")
+                    L.append("Rejected rows:")
+                    L.append("")
+                    L += _table(["row", "facility id (raw)", "name / measure (raw)", "state (raw)", "reasons"],
+                                [[str(a), _code(b or ""), _code(c or ""), _code(d or ""), e] for a, b, c, d, e in cur.fetchall()])
+                    L.append("")
+            else:
+                L.append("No rejected rows.")
+                L.append("")
+            cur.execute("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'stg' AND TABLE_NAME = %s "
+                        "AND COLUMN_NAME LIKE '%%[_]reason' ORDER BY ORDINAL_POSITION", (key,))
+            reason_cols = [r[0] for r in cur.fetchall()]
+            rows = []
+            has_state = key in ("hgi", "hrrp")
+            for col in reason_cols:
+                scope_sql = f"SUM(CASE WHEN state IN ({', '.join(repr(s) for s in states)}) THEN 1 ELSE 0 END)" if has_state else "NULL"
+                cur.execute(f"SELECT [{col}], COUNT(*), {scope_sql} FROM stg.[{key}] WHERE [{col}] IS NOT NULL GROUP BY [{col}] ORDER BY 1")
+                for reason, n, n_scope in cur.fetchall():
+                    rows.append([f"`{col}`", f"`{reason}`", f"{n:,}", "" if n_scope is None else f"{n_scope:,}"])
+            if rows:
+                L.append("Suppressed values (typed column is NULL, reason kept; R3):")
+                L.append("")
+                L += _table(["column", "reason", "rows (national)", f"rows ({scope})"], rows)
+                L.append("")
+            if key == "hgi":
+                cur.execute("SELECT COUNT(*), SUM(CASE WHEN state IN (%s) THEN 1 ELSE 0 END) FROM stg.hgi WHERE ccn_type_agrees = 0" % ", ".join(repr(s) for s in states))
+                n_dis, n_dis_scope = cur.fetchone()
+                L.append(f"CCN type cross-check (§6.3, warn-level): {n_dis:,} hospitals nationally ({n_dis_scope or 0:,} in {scope}) where "
+                         f"characters 3-4 of the CCN being `13` disagrees with the critical access hospital type.")
+                if 0 < n_dis <= MAX_LISTED_REJECTS:
+                    cur.execute("SELECT facility_id, state, hospital_type FROM stg.hgi WHERE ccn_type_agrees = 0 ORDER BY facility_id")
+                    L.append("")
+                    L += _table(["facility id", "state", "hospital type"], [[f"`{a}`", b, c] for a, b, c in cur.fetchall()])
+                L.append("")
+    return L
+
+
 def write_profile() -> Path:
     manifest = load_manifest()
     cfg = datasets_config()
@@ -391,6 +495,7 @@ def write_profile() -> Path:
                    f"{scope} rows", f"{scope} facilities"], summary_rows)
     out.append("")
     out += sections
+    out += staging_section({k: v for k, v in entries.items() if k in cfg["datasets"]}, states)
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
     dest = DOCS_DIR / "DATA_PROFILE.md"
     dest.write_text("\n".join(out).rstrip() + "\n", encoding="utf-8")

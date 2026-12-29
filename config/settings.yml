@@ -7,5 +7,5 @@ in_scope_hospital_band:        # T13 warns outside this band
   min: 100
   max: 200
 bi_tool: "Power BI Desktop"    # H1 pending; §13 default
-pipeline_phase: 1              # highest BUILD_SPEC phase that is built; `hqbi ingest` fetches datasets with phase <= this
+pipeline_phase: 2              # highest BUILD_SPEC phase that is built; ingest/load/fixtures cover datasets with phase <= this
 penalty_years: "ratio_fy_plus_newest"  # load the FY matching the ratio file plus the newest FY, labelled separately (M7)

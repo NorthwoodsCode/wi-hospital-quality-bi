@@ -611,3 +611,55 @@ How often a value is numeric, empty or a sentinel in one column given the other 
 |---|---|
 | `N/A` | 36,528 |
 | `Too Few to Report` | 3,683 |
+
+## Staging results
+
+### `hgi`
+
+| layer | rows |
+|---|---|
+| raw | 5,435 |
+| stg | 5,435 |
+| rejects | 0 |
+| raw - (stg + rejects) | 0 |
+
+No rejected rows.
+
+Suppressed values (typed column is NULL, reason kept; R3):
+
+| column | reason | rows (national) | rows (WI) |
+|---|---|---|---|
+| `overall_rating_reason` | `not_available` | 2,269 | 57 |
+| `readm_group_measure_count_reason` | `not_available` | 880 | 18 |
+| `readm_measures_count_reason` | `not_available` | 1,186 | 23 |
+| `readm_measures_better_reason` | `not_available` | 1,186 | 23 |
+| `readm_measures_no_different_reason` | `not_available` | 1,186 | 23 |
+| `readm_measures_worse_reason` | `not_available` | 1,186 | 23 |
+
+CCN type cross-check (§6.3, warn-level): 1 hospitals nationally (0 in WI) where characters 3-4 of the CCN being `13` disagrees with the critical access hospital type.
+
+| facility id | state | hospital type |
+|---|---|---|
+| `05130F` | CA | Acute Care - Veterans Administration |
+
+### `hrrp`
+
+| layer | rows |
+|---|---|
+| raw | 18,330 |
+| stg | 18,330 |
+| rejects | 0 |
+| raw - (stg + rejects) | 0 |
+
+No rejected rows.
+
+Suppressed values (typed column is NULL, reason kept; R3):
+
+| column | reason | rows (national) | rows (WI) |
+|---|---|---|---|
+| `discharges_reason` | `not_available` | 10,088 | 244 |
+| `readmissions_reason` | `not_available` | 6,610 | 145 |
+| `readmissions_reason` | `too_few_to_report` | 3,683 | 100 |
+| `err_reason` | `not_available` | 6,610 | 145 |
+| `predicted_rate_reason` | `not_available` | 6,610 | 145 |
+| `expected_rate_reason` | `not_available` | 6,610 | 145 |

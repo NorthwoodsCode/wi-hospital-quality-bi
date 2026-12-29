@@ -24,6 +24,7 @@ The CLI behind these is `PYTHONPATH=src .venv/bin/python -m hqbi <command>`.
 - SQL files are rerunnable: `CREATE OR ALTER` for views, drop-and-create or truncate-and-load for tables. Batches are separated by a line containing only `GO`.
 - Raw columns are the snake_case of the CSV header; every raw column is `NVARCHAR`; CSVs are read with `dtype=str, keep_default_na=False`.
 - Facility ID is a 6-character string, never an integer. Sentinel strings become `NULL` plus a `*_reason` column; unknown sentinels fail the transform.
+- Staging SQL pattern (`sql/20_stg`): drop-and-create typed table + reject table; an R3 guard batch that `THROW`s on unknown sentinel text; one parse into a temp table with every reject reason in `reject_reason` (`CONCAT_WS`); rejects then good rows; assertions last. Thresholds come from `stg.settings`, written by `hqbi transform` from `config/settings.yml`.
 - Queries live in `sql/queries/Qnn_<slug>.sql`, each with a header comment (question, technique, grain, caveats) and parameters declared at the top.
 - Commit messages are conventional (`feat:`, `test:`, `docs:`, `chore:`), one commit per phase gate.
 - Python: stdlib `argparse`, small modules, no frameworks. Tests are `pytest` and assert against the database.

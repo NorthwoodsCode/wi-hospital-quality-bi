@@ -54,6 +54,12 @@ jobs:
         env:
           MSSQL_SA_PASSWORD: ${{ env.CI_SA_PASSWORD }}
         run: PYTHONPATH=src .venv/bin/python -m hqbi wait-db
+      - name: Load fixtures into raw and transform
+        env:
+          MSSQL_SA_PASSWORD: ${{ env.CI_SA_PASSWORD }}
+        run: |
+          make load
+          make transform
       - name: Tests
         env:
           MSSQL_SA_PASSWORD: ${{ env.CI_SA_PASSWORD }}

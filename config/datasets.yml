@@ -14,6 +14,27 @@ datasets:
     title_must_contain: ["Hospital General Information"]
     phase: 1
     required: true
+    numeric_columns:   # raw column names (snake_case) checked by T3 and covered by fixtures
+      - hospital_overall_rating
+      - mort_group_measure_count
+      - count_of_facility_mort_measures
+      - count_of_mort_measures_better
+      - count_of_mort_measures_no_different
+      - count_of_mort_measures_worse
+      - safety_group_measure_count
+      - count_of_facility_safety_measures
+      - count_of_safety_measures_better
+      - count_of_safety_measures_no_different
+      - count_of_safety_measures_worse
+      - readm_group_measure_count
+      - count_of_facility_readm_measures
+      - count_of_readm_measures_better
+      - count_of_readm_measures_no_different
+      - count_of_readm_measures_worse
+      - pt_exp_group_measure_count
+      - count_of_facility_pt_exp_measures
+      - te_group_measure_count
+      - count_of_facility_te_measures
     expected_headers:
       - Facility ID
       - Facility Name
@@ -62,6 +83,9 @@ datasets:
     phase: 1
     required: true
     program_fy_regex: "FY_(\\d{4})"   # program fiscal year is in the file name, not a column
+    fixture_group_by_facility: true   # fixtures take whole hospitals (all six measure rows)
+    numeric_columns: [number_of_discharges, excess_readmission_ratio, predicted_readmission_rate, expected_readmission_rate, number_of_readmissions]
+    date_columns: [start_date, end_date]
     profile_pairs:                    # numeric-presence cross-tabs written by `make profile`
       - [Excess Readmission Ratio, Number of Discharges]
       - [Excess Readmission Ratio, Number of Readmissions]
