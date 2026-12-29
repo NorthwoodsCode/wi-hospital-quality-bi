@@ -41,8 +41,8 @@ SELECT
     CAST(CONCAT(CASE WHEN st.ratio_file_fy_matches = 1
                      THEN CONCAT('FY ', st.program_fy, ': same program FY as the loaded ratio file')
                      ELSE CONCAT('FY ', st.program_fy, ': no hospital-level ratio file loaded for this FY, shown apart (M7)') END,
-                -- M5 break marker: from program FY 2027 the data period and population differ, so years are listed, not trended
-                CASE WHEN st.program_fy >= 2027 THEN '; data period and population differ from earlier years (M5)' END) AS NVARCHAR(200)) AS fy_label,
+                -- M5 break marker (settings.method_break_after_fy, D59): after it the data period and population differ, so years are listed, not trended
+                CASE WHEN st.program_fy > (SELECT method_break_after_fy FROM mart.scope_settings) THEN '; data period and population differ from earlier years (M5)' END) AS NVARCHAR(200)) AS fy_label,
     CAST(st.ratio_file_fy_matches AS BIT)            AS ratio_file_fy_matches,
     st.payment_adjustment_factor,
     st.penalty_pct,                                  -- (1 - factor) x 100

@@ -6,7 +6,7 @@ import argparse
 
 from hqbi import __version__
 
-COMMANDS = ("ingest", "profile", "load", "transform", "export", "findings", "fixtures", "wait-db")
+COMMANDS = ("ingest", "profile", "load", "transform", "export", "findings", "fixtures", "query", "wait-db")
 
 
 def cmd_wait_db(args: argparse.Namespace) -> int:
@@ -75,6 +75,12 @@ def cmd_findings(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_query(args: argparse.Namespace) -> int:
+    from hqbi.query import print_query
+
+    return print_query(args.name, limit=args.limit)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="hqbi", description="Pipeline glue for wi-hospital-quality-bi.")
     parser.add_argument("--version", action="version", version=f"hqbi {__version__}")
@@ -108,6 +114,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_export)
 
     sub.add_parser("findings", help="write docs/FINDINGS.md and the generated README blocks from sql/findings/").set_defaults(func=cmd_findings)
+
+    p = sub.add_parser("query", help="run one catalog query standalone and print its result sets (Q08, or a .sql path)")
+    p.add_argument("name", help="catalog id such as Q08, a file name in sql/queries/, or a path to a .sql file")
+    p.add_argument("--limit", type=int, default=None, help="print at most this many rows per result set")
+    p.set_defaults(func=cmd_query)
     return parser
 
 

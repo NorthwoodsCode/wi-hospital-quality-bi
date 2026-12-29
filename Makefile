@@ -24,7 +24,7 @@ RELEASE := $(ENV_RELEASE)
 endif
 export
 
-.PHONY: help venv up down ingest profile load transform test fixtures seedmap export findings all clean lint-ci
+.PHONY: help venv up down ingest profile load transform test fixtures seedmap export findings query all clean lint-ci
 
 help: ## list targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -70,6 +70,9 @@ export: venv ## export the mart views to exports/*.csv
 
 findings: venv ## regenerate docs/FINDINGS.md from query output
 	$(HQBI) findings
+
+query: venv ## run one catalog query standalone: make query Q=Q08 [LIMIT=20]
+	$(HQBI) query $(Q) $(if $(LIMIT),--limit $(LIMIT),)
 
 all: up ingest load transform test export findings ## full rebuild, end to end
 
