@@ -312,7 +312,7 @@ and a diagram is in [DATA_MODEL.md](DATA_MODEL.md). In plain words:
 | Table | One row per | Why it is shaped that way |
 |---|---|---|
 | `dim_health_system` | health-system name, including two fixed rows, `Independent` and `Unreviewed` | The two fixed rows exist so that every hospital has a non-null system key and so "nobody has looked yet" is a value, not a blank |
-| `dim_hospital` | CCN, national | Built from `stg.hgi`, with the system joined from the seed map. `is_critical_access` is derived once, here |
+| `dim_hospital` | CCN, national | Built from `stg.hgi`, with the system joined from the seed map. `is_critical_access` is derived once, in `stg.hgi` (from the hospital type), and copied here |
 | `dim_measure` | normalised measure id, across four families (`HRRP`, `UNPLANNED`, `HCAHPS`, `MSPB`) | One place for names, the condition code, the unit and `better_direction`. Before inserting, the file checks that one measure id never carries two names, units or directions (`THROW 50017`) |
 | `dim_period` | distinct (start date, end date) window | See "No date dimension" below |
 | `dim_footnote` | footnote code, with CMS's text | Facts do not carry a foreign key to it (see "Footnotes kept raw") |

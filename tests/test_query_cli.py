@@ -23,6 +23,13 @@ def test_resolve_lists_the_catalog_on_a_miss():
     assert "Q01" in str(exc.value) and "Q12" in str(exc.value) and "Q99" in str(exc.value)
 
 
+@pytest.mark.parametrize("name", ["/etc/hostname", "../queries/Q08_robust_outliers.sql", "Q08.sql", "Makefile", "sql/queries"])
+def test_resolve_runs_only_sql_files(name):
+    """Only a catalog id, a bare catalog file name or an existing .sql path is sent to the database."""
+    with pytest.raises(SystemExit):
+        query.resolve_query(name)
+
+
 def test_format_table_pads_and_truncates():
     text = query.format_table(["a", "bb"], [(1, None), ("x" * 50, 2.5)], max_width=10)
     lines = text.splitlines()

@@ -64,3 +64,14 @@ def test_t14_no_mart_view_mixes_factor_and_ratio_without_program_fy(db):
         if has_penalty and has_ratio:
             assert "program_fy" in cols, f"mart.{view} mixes penalty and ratio columns without program_fy (M7)"
             assert view in VIEWS_ALLOWED_TO_JOIN, f"mart.{view} joins penalty and ratio columns but its FY join is not covered by T14"
+
+
+def test_t14_penalty_label_marks_the_method_break_from_settings(db, settings):
+    """vw_penalty.fy_label carries the M5 note on every program FY after settings.method_break_after_fy and on no
+    earlier one (D59); the setting reaches the view through mart.scope_settings, which holds exactly one row."""
+    brk = settings["method_break_after_fy"]
+    assert db.scalar("SELECT COUNT(*) FROM mart.scope_settings") == 1
+    assert db.scalar("SELECT method_break_after_fy FROM mart.scope_settings") == brk
+    rows = db.rows("SELECT DISTINCT program_fy, CASE WHEN fy_label LIKE '%differ from earlier years (M5)%' THEN 1 ELSE 0 END FROM mart.vw_penalty")
+    assert rows, "vw_penalty holds no rows"
+    assert all(flag == (1 if fy > brk else 0) for fy, flag in rows), rows

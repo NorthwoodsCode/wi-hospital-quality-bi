@@ -23,11 +23,11 @@ def available() -> list[Path]:
 
 
 def resolve_query(name: str) -> Path:
-    """'Q08', 'q08', 'Q08_robust_outliers.sql' or a path; anything else lists the catalog and stops."""
+    """'Q08', 'q08', 'Q08_robust_outliers.sql' or a path to a .sql file; anything else lists the catalog and stops."""
     direct = Path(name)
     if direct.suffix.lower() == ".sql" and direct.is_file():
         return direct
-    if (QUERIES_DIR / name).is_file():
+    if direct.name == name and direct.suffix.lower() == ".sql" and (QUERIES_DIR / name).is_file():   # a bare catalog file name
         return QUERIES_DIR / name
     m = ID_RE.match(name.strip())
     if m:

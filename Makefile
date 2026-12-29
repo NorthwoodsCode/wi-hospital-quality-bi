@@ -72,6 +72,7 @@ findings: venv ## regenerate docs/FINDINGS.md from query output
 	$(HQBI) findings
 
 query: venv ## run one catalog query standalone: make query Q=Q08 [LIMIT=20]
+	$(if $(Q),,$(error usage: make query Q=Q08 [LIMIT=20]; the catalog is sql/queries/))
 	$(HQBI) query $(Q) $(if $(LIMIT),--limit $(LIMIT),)
 
 all: up ingest load transform test export findings ## full rebuild, end to end

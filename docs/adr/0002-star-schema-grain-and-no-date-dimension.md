@@ -30,9 +30,9 @@ This is that ADR. The model itself is drawn in [DATA_MODEL.md](../DATA_MODEL.md)
 | `fact_hrrp_penalty` | hospital x program FY |
 | `fact_hrrp_penalty_measure` | hospital x HRRP condition x program FY |
 
-Each grain is enforced by the table's primary key in
-[00_dw_tables.sql](../../sql/30_dw/00_dw_tables.sql), so a second row at the same grain fails the build instead
-of being summed or dropped (rule R9, test T4).
+Each grain is enforced in [00_dw_tables.sql](../../sql/30_dw/00_dw_tables.sql): by the composite primary key on a
+fact, and by a `UNIQUE` constraint on the natural key of a dimension (whose primary key is the surrogate), so a
+second row at the same grain fails the build instead of being summed or dropped (rule R9, test T4).
 
 **Surrogate keys, natural keys kept.** Dimensions have `INT IDENTITY` keys that facts reference by foreign
 key. The natural key stays on the dimension as a `UNIQUE` column (`facility_id`, `measure_id`,
