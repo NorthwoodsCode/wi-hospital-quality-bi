@@ -312,6 +312,7 @@ def screenshots(
     written = []
     for name, fragment, width, height in screenshot_targets(payload):
         out = dest_dir / name
+        out.unlink(missing_ok=True)  # never report a stale file as written
         cmd = [
             binary,
             "--headless=new",

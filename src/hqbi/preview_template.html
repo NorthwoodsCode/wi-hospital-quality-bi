@@ -436,6 +436,8 @@ function readHash() {
   if (!DATASETS.includes(S.dataset)) S.dataset = DEFAULTS.dataset;
   if (S.fy && !PENALTY_FYS.includes(Number(S.fy))) S.fy = DEFAULTS.fy;
   if (S.hospital && !HOSP.has(S.hospital)) S.hospital = '';
+  if (S.system && !SYSTEMS.includes(S.system)) S.system = '';
+  if (S.type && !TYPES.includes(S.type)) S.type = '';
   if (!S.theme) S.theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   if (S.theme !== 'dark') S.theme = 'light';
 }
@@ -513,6 +515,7 @@ function page2() {
   const sysHosp = T.hospital.filter(x => !S.system || x.health_system === S.system).sort((a, b) => a.hospital_name.localeCompare(b.hospital_name));
   const shown = sysHosp.filter(x => !hospitalSearch || x.hospital_name.toLowerCase().includes(hospitalSearch) || x.hospital_id.includes(hospitalSearch) || (x.city || '').toLowerCase().includes(hospitalSearch));
   const hosp = HOSP.get(S.hospital);
+  if (hosp && !shown.includes(hosp)) shown.unshift(hosp);
   const search = h('input', { type: 'search', placeholder: 'type part of a name, city or CCN', value: hospitalSearch, oninput: e => { hospitalSearch = e.target.value.trim().toLowerCase(); render(true); } });
   const filters = h('div', { class: 'filters' },
     select('Health system (narrows the list)', 'system', SYSTEMS, { all: 'All systems' }),
@@ -527,7 +530,7 @@ function page2() {
   const mine = MEASURES.map(code => CUR.find(r => r.hospital_id === id && r.condition_code === code) || { hospital_id: id, condition_code: code, not_reported_reason: 'no row in the file' });
   const matrixCols = [
     { key: 'condition_code', label: 'Measure' },
-    { key: 'excess_readmission_ratio', label: 'Ratio', num: true, fmt: v => fmt(v, 4), bg: v => divColor(v, 1, SPAN), blank: '—', title: (v, r) => v == null ? `not reported: ${r.not_reported_reason || ''}` : null },
+    { key: 'excess_readmission_ratio', label: 'Ratio', num: true, fmt: v => fmt(v, 4), bg: (v, r) => (r.low_volume_flag === 1 ? null : divColor(v, 1, SPAN)), blank: '—', title: (v, r) => v == null ? `not reported: ${r.not_reported_reason || ''}` : (r.low_volume_flag === 1 ? 'low volume: shown in grey, left out of peer statistics (M2)' : null) },
     { key: 'state_rank', label: 'State rank', num: true, fmt: fInt }, { key: 'state_peer_n', label: 'State peers', num: true, fmt: fInt },
     { key: 'national_percentile', label: 'National percentile', num: true, fmt: v => fmt(v, 1) }, { key: 'national_quartile', label: 'National quartile', num: true, fmt: fInt },
     { key: 'state_z', label: 'State z', num: true, fmt: v => fmt(v, 2) }, { key: 'not_reported_reason', label: 'Not reported' },
@@ -690,7 +693,7 @@ function page3() {
     ['A PDC ratio appears only for the ratio file\'s program FY and equals that hospital\'s ratio (M7)', pdcOk, `ratio file year${ratioYear.length === 1 ? '' : 's'}: ${ratioYear.join(', ') || 'none'}`],
     ['Ratio visuals read one program FY, the maximum in vw_hrrp_scorecard.csv, whose period is the later one', periodOk, `FY ${CUR_FY}, ${PERIOD}`],
     ['The year-over-year table has one row per hospital and measure for the current FY', trendKeys === trendRows.length, `${fInt(trendRows.length)} rows`],
-    ['The M5 marker is drawn only when a loaded pair of years straddles the break', true, T.hrrp_trend.some(r => r.method_break_flag === 1) ? 'a flagged pair exists: marker drawn' : 'no flagged pair: marker absent'],
+    ['method_break_flag and break_note agree on every year-over-year row, and the M5 marker is drawn from the flag', T.hrrp_trend.every(r => (r.method_break_flag === 1) === (r.break_note != null)) && straddle === tr.some(r => r.method_break_flag === 1), `${fInt(T.hrrp_trend.filter(r => r.method_break_flag === 1).length)} flagged rows in the file; marker ${straddle ? 'drawn' : 'absent'} for ${S.trend}`],
   ];
   return [
     h('div', { class: 'pagehead' }, h('h2', { text: 'What is in this data, and what is not?' }), h('span', { class: 'ask', text: 'Page 3 of the build sheet: data quality and coverage' })),
@@ -746,7 +749,7 @@ function render(keepHash) {
   main.replaceChildren(...PAGES[S.page][1]());
   if (keepFocus) { const again = main.querySelector(`input[type="${which}"]`); if (again) { again.focus(); try { if (which === 'search') again.setSelectionRange(pos[0], pos[1]); } catch (e) { /* number inputs have no selection */ } } }
   document.getElementById('site').replaceChildren(
-    h('p', null, 'Preview built from the committed exports (loaded ', plain(RAW.loaded_at), ' UTC). The Power BI Desktop build follows the same sheet by hand; this page is the rendered preview of it, with the same pages, filters and footers. Sources: CMS Provider Data Catalog and IPPS final-rule supplemental files; public aggregate data only.'),
+    h('p', null, 'Preview built from the committed exports (loaded ', plain(RAW.loaded_at), ' UTC). The Power BI Desktop build (the owner\'s step H3, not done yet) follows the same sheet by hand; this page is the rendered preview of that sheet, with the same pages, filters and footers. Sources: CMS Provider Data Catalog and IPPS final-rule supplemental files; public aggregate data only.'),
     h('p', null, 'Deep links: the URL hash carries the page and the filters, for example ', h('code', { text: '#page=2&hospital=<CCN>' }), '. Light/dark palettes are the validated steps of one ramp; every colour cue has a label, a line or a table beside it.'));
   if (!keepHash) writeHash();
   requestAnimationFrame(flushCharts);
