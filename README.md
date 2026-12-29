@@ -4,7 +4,7 @@
 
 A small, reproducible healthcare BI project built spec-first from [`BUILD_SPEC.md`](BUILD_SPEC.md): CMS public data lands in SQL Server, T-SQL builds a star schema and the analytics, flat semantic views feed a hand-built dashboard.
 
-**Status:** Phase 0 built (its `make up` gate check is pending a Docker host, see D01 in `docs/DEVIATIONS.md`) and Phase 1 complete (ingest and profile of the CMS files, see `docs/DATA_PROFILE.md`). Phases 2 onward need SQL Server running. The README is rewritten with real, query-generated numbers at Phase 4.
+**Status:** Phases 0 and 1 complete (scaffold with `make up` green; ingest and profile of the CMS files, see `docs/DATA_PROFILE.md`). Phase 2 (raw and staging layers) in progress. The README is rewritten with real, query-generated numbers at Phase 4.
 
 ## What this will show
 
@@ -29,6 +29,8 @@ Prerequisites: Docker with Compose v2 on an x86-64 host, Python 3.11+, GNU make.
 cp .env.example .env     # set MSSQL_SA_PASSWORD; setting ACCEPT_EULA=Y accepts Microsoft's licence terms
 make all                 # up -> ingest -> load -> transform -> test -> export -> findings
 ```
+
+If `make up` reports the container healthy but then times out waiting for a connection, the host firewall is dropping traffic to Docker's bridge network. Copy `docker-compose.override.example.yml` to `docker-compose.override.yml` (gitignored) to run SQL Server on host networking instead, then run `make up` again.
 
 ## Licence
 

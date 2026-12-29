@@ -23,3 +23,6 @@ dist/
 .vscode/
 .idea/
 .DS_Store
+
+# local compose override (host networking); the committed example is docker-compose.override.example.yml
+docker-compose.override.yml

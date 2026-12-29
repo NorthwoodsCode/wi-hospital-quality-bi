@@ -66,4 +66,4 @@ clean: ## remove caches (keeps data/raw/ and the venv)
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
 
 lint-ci: venv ## parse the compose file, the CI workflow and the config files as YAML
-	$(PY) -c "import yaml; [yaml.safe_load(open(f)) for f in ('docker-compose.yml', '.github/workflows/ci.yml', 'config/settings.yml', 'config/datasets.yml')]; print('yaml ok')"
+	$(PY) -c "import yaml; [yaml.safe_load(open(f)) for f in ('docker-compose.yml', 'docker-compose.override.example.yml', '.github/workflows/ci.yml', 'config/settings.yml', 'config/datasets.yml')]; print('yaml ok')"

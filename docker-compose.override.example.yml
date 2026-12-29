@@ -1,0 +1,7 @@
+# Optional local override. Copy to docker-compose.override.yml (gitignored); Compose merges it automatically.
+# Use it when the host firewall drops traffic to Docker's bridge network, so `make up` reaches the
+# container but SQL Server never answers. Host networking puts SQL Server straight on 127.0.0.1:1433.
+services:
+  mssql:
+    network_mode: host
+    ports: !reset []
