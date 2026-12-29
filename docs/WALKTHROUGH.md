@@ -548,6 +548,25 @@ test (T18) that has to be kept honest: it recomputes nothing itself, it reads th
 inserts five labelled synthetic hospital-years inside a rolled-back transaction (a tie, a binding cap, no
 indicator at all, a withheld input, an out-of-tolerance residual) to pin the edge behaviour.
 
+### One row per hospital, fixed sentences (Phase 12)
+
+`mart.vw_hospital_summary` is one row per in-scope hospital for the current program FY: how many HRRP measures
+have rows and how many report, how many sit above 1.0 and at or below, how many rest on few discharges (M2), how
+many have an unknown discharge count, how many fall outside the state Tukey fences, and the lowest and highest
+ratio with their conditions (ties break on `condition_code`). It carries no penalty column (M7, T14): the
+payment lines of the summary come from `vw_penalty`, one per program FY, each naming its own year.
+
+**Why fixed sentences.** Page 2 visual 18 and the measure `Hospital Summary` fill templates from that row and
+from the `vw_penalty` rows: "Program FY {fy} ({period}): {reported} of {with_rows} HRRP measures reported; {above}
+above 1.0, {at_or_below} at or below. Lowest ratio: … Highest: …", the M2 line when low-volume rows exist, the
+not-reported reason otherwise (critical access hospitals are outside HRRP, M8; not in the file; every result
+withheld), then "Program FY {fy}: payment reduction {pct}% of base operating DRG payments; largest contribution:
+{condition} ({share}%)." or "no payment reduction.", with ", at the 3% maximum" when the cap binds. Counts and
+values only: no adjective can appear, because the templates are the only words and T20 greps them (in the build
+sheet, the DAX and the preview) for worst, bad, failing, best, strong, weak, poor and good. The threshold the M2
+line names is a column of the view, read from settings, so no number is typed (D70); the share is a column of
+`vw_penalty` so the line is formatted from one row (D71).
+
 ### Footnotes are kept raw and split at read time (R7, Q10)
 
 **Decided.** A fact row keeps CMS's footnote string exactly as published (`1, 29`, for example), and there is
@@ -979,10 +998,11 @@ so they pass and print a Python warning with the detail (D29); they are marked `
 | **T17** | The H2 review worksheet: the name-group hint rule, one row per in-scope hospital sorted by CCN, decisions kept on a re-run, orphan rows reported, the apply step's rejections (missing date or source, `Unreviewed`, `Independent` without `owner_review`), other overrides kept, the hint never written to the map, and (with Chrome) the preview's system select disabled iff one system is exported (Phase 9) |
 | **T18** | The M12 recomputation: the cap constant agrees between the warehouse (0.97) and the mart (3) and is written once; every in-scope hospital-year recomputes within `settings.penalty_recompute_tolerance_pct` with no withheld input (fail); nationally every recomputable hospital-year matches (fail) and the withheld-input class is listed (warn, D69); the two exported views agree with the helpers and each other (sums, shares, ranks, top condition); Q16 runs; five labelled synthetic hospital-years in a rolled-back transaction pin a tie (with its ratio withheld), a binding cap, no indicator, a withheld input and an out-of-tolerance residual (Phase 10) |
 | **T19** | [`REQUESTS.md`](REQUESTS.md) carries its label line verbatim; every query, view, column, data value, rule code, build-sheet visual, setting and path it names exists; it holds no percentage, no decimal and no digit outside the reference tokens (C4); five entries, each with the six parts and two to four questions back; RQ5 declines part of its request (addendum Phase 11) |
+| **T20** | `vw_hospital_summary`: one row per hospital in `vw_hospital` for the current program FY; every count equals the aggregate of `vw_hrrp_scorecard` for that year; lowest ≤ highest and both are the scorecard's extremes with `condition_code` as the tie-break; `hrrp_status` is the coverage reason; no penalty column (M7); the top condition's share on `vw_penalty` equals the rank-1 share in `vw_penalty_measure` (D71); the summary templates in the build sheet, the DAX measure and the preview carry no judgement word and share their fixed phrases (addendum Phase 12) |
 
 T1 to T14 are the BUILD_SPEC section 11 tests. T15 was added with the year-over-year view, T16 with the release
-gate, T17 with the review worksheet, T18 with the M12 recomputation and T19 with the request log (addendum Phases 9
-to 11); all five are in the suite and in this table.
+gate, T17 with the review worksheet, T18 with the M12 recomputation, T19 with the request log and T20 with the
+hospital summary (addendum Phases 9 to 12); all six are in the suite and in this table.
 
 ### The edge-case tests and what a synthetic row may be
 

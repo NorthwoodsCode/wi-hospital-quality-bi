@@ -178,6 +178,57 @@ Footer Text Experience =
     & ") and Medicare Spending Per Beneficiary - Hospital (" & [MSPB Period]
     & "); read beside the readmission ratios, never combined with them (M11)."
 
+// Hospital summary (ADDENDUM Phase 12, page 2 visual 18): fixed sentence templates filled from vw_hospital_summary
+// and from vw_penalty rows, counts and values only, no adjective (C3; T20 greps this measure for judgement words).
+// Blank unless exactly one hospital is in context. The HRRP sentence reads the current program FY (the view holds
+// that year only); each payment line names its own year and comes from its own vw_penalty row (M7).
+Hospital Summary =
+VAR _one = HASONEVALUE ( vw_hospital_summary[hospital_id] )
+VAR _id = SELECTEDVALUE ( vw_hospital_summary[hospital_id] )
+VAR _fy = MIN ( vw_hospital_summary[program_fy] )
+VAR _reported = MIN ( vw_hospital_summary[measures_reported] )
+VAR _lowVol = MIN ( vw_hospital_summary[measures_low_volume] )
+VAR _status = MIN ( vw_hospital_summary[hrrp_status] )
+VAR _hrrp =
+    IF (
+        _reported > 0,
+        "Program FY " & _fy & " (" & MIN ( vw_hospital_summary[period_label] ) & "): " & _reported & " of "
+            & MIN ( vw_hospital_summary[measures_with_rows] ) & " HRRP measures reported; "
+            & MIN ( vw_hospital_summary[measures_above_one] ) & " above 1.0, "
+            & MIN ( vw_hospital_summary[measures_at_or_below_one] ) & " at or below. Lowest ratio: "
+            & MIN ( vw_hospital_summary[lowest_ratio_condition] ) & " " & FORMAT ( MIN ( vw_hospital_summary[lowest_ratio] ), "0.0000" )
+            & ". Highest: " & MIN ( vw_hospital_summary[highest_ratio_condition] ) & " " & FORMAT ( MIN ( vw_hospital_summary[highest_ratio] ), "0.0000" ) & "."
+            & IF ( _lowVol > 0, " " & _lowVol & " rest on fewer than " & MIN ( vw_hospital_summary[low_volume_threshold] ) & " discharges (M2).", "" ),
+        "No HRRP measure is reported for this hospital for program FY " & _fy & ": "
+            & SWITCH (
+                _status,
+                "critical_access_exempt", "critical access hospitals are outside HRRP (M8)",
+                "not_in_file", "it is not in the HRRP file",
+                "present_all_suppressed", "every result is withheld",
+                _status
+            ) & "."
+    )
+VAR _penalty =
+    CONCATENATEX (
+        FILTER ( ALL ( vw_penalty ), vw_penalty[hospital_id] = _id ),
+        "Program FY " & vw_penalty[program_fy] & ": "
+            & IF (
+                vw_penalty[penalty_pct] > 0,
+                "payment reduction " & FORMAT ( vw_penalty[penalty_pct], "0.000" ) & "% of base operating DRG payments"
+                    & IF ( vw_penalty[at_cap_flag] = 1, ", at the 3% maximum", "" )
+                    & "; largest contribution: "
+                    & IF (
+                        ISBLANK ( vw_penalty[top_contributing_condition] ),
+                        "not recomputable, a per-condition input is withheld (D69)",
+                        vw_penalty[top_contributing_condition] & " (" & FORMAT ( vw_penalty[top_contribution_share_pct], "0.0" ) & "%)"
+                    ) & ".",
+                "no payment reduction."
+            ),
+        UNICHAR ( 10 ), vw_penalty[program_fy], DESC
+    )
+RETURN
+    IF ( _one, _hrrp & IF ( ISBLANK ( _penalty ), "", UNICHAR ( 10 ) & _penalty ) )
+
 Prior Program FY = MAX ( vw_hrrp_trend[prior_fy] )
 
 Last FY Before Break = MAXX ( FILTER ( ALL ( vw_hrrp_trend ), NOT ISBLANK ( vw_hrrp_trend[break_note] ) ), vw_hrrp_trend[prior_fy] )

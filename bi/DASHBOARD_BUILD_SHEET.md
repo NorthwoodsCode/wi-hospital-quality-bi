@@ -17,7 +17,7 @@ views. The dashboard needs no database.
 1. **Get data > Text/CSV** for each file in `exports/`, in this order, keeping the file name as the table name:
    `vw_hospital.csv`, `vw_hrrp_scorecard.csv`, `vw_system_scorecard.csv`, `vw_unplanned_visits.csv`,
    `vw_penalty.csv`, `vw_penalty_measure.csv`, `vw_hcahps.csv`, `vw_mspb.csv`, `vw_hrrp_trend.csv`,
-   `vw_coverage.csv`, `vw_data_quality.csv`. Text columns are quoted in the files, numbers are not.
+   `vw_coverage.csv`, `vw_data_quality.csv`, `vw_hospital_summary.csv`. Text columns are quoted in the files, numbers are not.
    `vw_hrrp_scorecard.csv` now holds two program fiscal years of ratios (D58); step 5 adds the column that keeps
    every single-year visual on the current year.
 2. In Power Query, for every table: first row as headers (default); set types explicitly:
@@ -33,12 +33,14 @@ views. The dashboard needs no database.
      `national_median_penalty_pct`, `supplemental_err`, `cms_peer_group_median_err`, `excess_vs_peer_median`,
      `drg_payment_ratio`, `pdc_excess_readmission_ratio`, `value`, `response_rate_pct`, `state_median`,
      `prior_ratio`, `ratio_change`, `prior_state_median`, `prior_national_median`, `penalty_contribution_pct`,
-     `contribution_share_pct`, `penalty_uncapped_pct`, `penalty_recomputed_pct`, `recompute_residual_pct` → **Decimal number**;
+     `contribution_share_pct`, `penalty_uncapped_pct`, `penalty_recomputed_pct`, `recompute_residual_pct`,
+     `top_contribution_share_pct`, `lowest_ratio`, `highest_ratio` → **Decimal number**;
    - `discharges`, `readmissions`, `state_rank`, `state_peer_n`, `national_quartile`, `national_peer_n`,
      `program_fy`, `rows`, `layer_order`, `measures_present`, `measures_reported`, `denominator`, `patients`,
      `patients_returned`, `cms_peer_group`, `measures_eligible`, `measures_with_penalty_indicator`,
      `eligible_discharges`, `completed_surveys`, `prior_fy`, `prior_discharges`, `years_between`, `contribution_rank`,
-     `conditions_contributing`, counts → **Whole number**;
+     `conditions_contributing`, `measures_with_rows`, `measures_above_one`, `measures_at_or_below_one`, `measures_low_volume`,
+     `measures_unknown_volume`, `measures_state_tukey_outlier`, `low_volume_threshold`, counts → **Whole number**;
    - `period_start`, `period_end`, `source_modified` → **Date**; `loaded_at` → **Date/Time** (UTC).
 3. Add a table **Measures** (Home > Enter data, one empty column, rename) and paste every measure from
    `bi/measures.dax`. Tool-neutral definitions are in `bi/measures.md`.
@@ -76,6 +78,7 @@ views. The dashboard needs no database.
 | `vw_mspb[hospital_id]` | `vw_hospital[hospital_id]` | many-to-one | single (hospital → spending; one row per hospital) |
 | `vw_hrrp_trend[hospital_id]` | `vw_hospital[hospital_id]` | many-to-one | single |
 | `vw_hrrp_trend[measure_id]` | `Measure List[measure_id]` | many-to-one | single |
+| `vw_hospital_summary[hospital_id]` | `vw_hospital[hospital_id]` | many-to-one (one row per hospital in the file) | single (hospital → summary) |
 
 Keep `vw_data_quality` unrelated: it is a standalone table for page 3. The coverage row with reason
 `not_in_hospital_file` has no match in `vw_hospital`; Power BI shows it under the blank hospital, which is the
@@ -150,6 +153,10 @@ single-system state it is disabled with the same caption as on page 1).
 | 15 | Text box | Experience and spending note | "Stars are patient-reported experience and the spending score is Medicare episode spending over the national median; neither is a readmission result. Each sits on its own period (shown in its title) and is read beside the ratios in visual 2, never combined with them (M11)." |
 | 16 | Bar chart (horizontal) | Axis `vw_penalty_measure[condition_code]`; value `[Penalty Contribution]`; legend none | Title bound to `[Contribution Title]` (names the unit and the program FY); sorted by value descending; **one colour** (a magnitude, not the diverging ratio scale: use the sequential blue); filtered by slicer 7 and the hospital; data labels on, 4 decimals; a text box under it: "Bars sum, within rounding, to the uncapped reduction: visual 17's card shows it when it is at or below the 3% cap, and its caption names it when the cap binds (M12). Each bar is this hospital's own payment base: contributions are never added across hospitals." |
 | 17 | Card | `[Penalty Recomputed %]` | Title "Payment reduction recomputed from the per-condition inputs (M12)"; format `0.000"%"`; caption (a small card or text box bound to `[Recompute Note]`): "recomputed from the per-condition inputs; matches the published factor", or the residual, or, when the cap binds, the uncapped sum and the words "before the 3% cap"; hospital-level only, blank until one hospital and one year are chosen; placed beside visual 8 so the published value and the check read together: visual 8 is the reported fact, visual 17 the check (M6, M12) |
+| 18 | Text card | `[Hospital Summary]` | Title "Hospital summary"; placed directly under visual 1, the width of that column, word wrap on; blank until one hospital is chosen. The measure fills fixed templates (ADDENDUM 12.2), counts and values only, no adjective (C3; T20 greps this row, the measure and the preview for judgement words): "Program FY {fy} ({period}): {reported} of {with_rows} HRRP measures reported; {above} above 1.0, {at_or_below} at or below. Lowest ratio: {condition} {ratio}. Highest: {condition} {ratio}." then, when `measures_low_volume` > 0, "{n} rest on fewer than {threshold} discharges (M2)." (the threshold is `low_volume_threshold` on the row, D70); or, when nothing is reported, "No HRRP measure is reported for this hospital for program FY {fy}: {reason}." with `hrrp_status` read as "critical access hospitals are outside HRRP (M8)", "it is not in the HRRP file" or "every result is withheld". Then one line per `vw_penalty` row of the hospital, newest first: "Program FY {fy}: payment reduction {penalty_pct}% of base operating DRG payments; largest contribution: {condition} ({share}%)." with ", at the 3% maximum" after the payments clause when `at_cap_flag` is 1, "not recomputable, a per-condition input is withheld (D69)" in place of the condition when `top_contributing_condition` is blank, and the line ending at "no payment reduction." when `penalty_pct` is 0. The HRRP sentence reads the current program FY (the only year in `vw_hospital_summary`); each payment line names its own year from its own row (M7) |
+
+Visual 18 reads `vw_hospital_summary` through its relationship to `vw_hospital` and `vw_penalty` by CCN inside the
+measure (`ALL` plus a filter on `hospital_id`), so slicer 7 does not narrow its payment lines: both years stay.
 
 Footer as in §3, plus a second card bound to `[Footer Text Unplanned]` under visuals 4 and 5, because that
 source has its own periods (one per measure, shown per row in `period_label`), a third card bound to
@@ -201,6 +208,10 @@ Footer as in §3.
 - Page 2 visual 17 equals visual 8 within `settings.penalty_recompute_tolerance_pct` on every hospital-year (the card
   is the capped value, so this holds when the cap binds too); when the caption shows the cap note, the uncapped sum in
   it equals `penalty_uncapped_pct`; the F22 sentence in `docs/FINDINGS.md` gives how many hospital-years match.
+- Page 2 visual 18, for any hospital, states the counts of its visual 2 rows (reported, above 1.0, at or below,
+  low-volume) and the lowest and highest ratio shown in visual 2, with the condition that comes first alphabetically
+  on a tie; one payment line per row of visual 9, with the percentage visual 8 shows for that year and the condition at
+  rank 1 in visual 16 with its share; a critical access hospital's sentence names M8. No word in it is a judgement.
 - Page 3 matrix visual 1 equals `exports/vw_data_quality.csv`.
 - Page 1, page 2 and page 3 ratio visuals show one program FY (the maximum in `exports/vw_hrrp_scorecard.csv`),
   and the page 3 "Performance period" card shows that year's period, the later of the two in the file; page 3

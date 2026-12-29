@@ -57,7 +57,8 @@ sums AS (
            COUNT(*) - COUNT(r.contribution_pct)                                                 AS conditions_with_withheld_input,
            CASE WHEN COUNT(*) = COUNT(r.contribution_pct) THEN SUM(r.contribution_pct) END      AS uncapped_pct,   -- unrounded (M12 rule 4)
            SUM(CASE WHEN r.contribution_pct > 0 THEN 1 ELSE 0 END)                              AS conditions_contributing,
-           MAX(CASE WHEN r.rn = 1 AND r.contribution_pct > 0 THEN r.condition_code END)         AS top_contributing_condition
+           MAX(CASE WHEN r.rn = 1 AND r.contribution_pct > 0 THEN r.condition_code END)         AS top_contributing_condition,
+           MAX(CASE WHEN r.rn = 1 AND r.contribution_pct > 0 THEN r.contribution_pct END)        AS top_contribution_pct
     FROM ranked AS r
     GROUP BY r.hospital_key, r.program_fy
 ),
@@ -80,6 +81,8 @@ SELECT
               WHEN c.uncapped_pct > c.cap_pct THEN 1 ELSE 0 END AS BIT)                         AS cap_binds_flag,
     CASE WHEN c.uncapped_pct IS NULL THEN NULL ELSE c.conditions_contributing END               AS conditions_contributing,
     CASE WHEN c.uncapped_pct IS NULL THEN NULL ELSE c.top_contributing_condition END            AS top_contributing_condition,
+    CAST(CASE WHEN c.uncapped_pct > 0
+              THEN 100.0 * CAST(c.top_contribution_pct AS DECIMAL(18,8)) / CAST(c.uncapped_pct AS DECIMAL(18,8)) END AS DECIMAL(5,1)) AS top_contribution_share_pct,   -- the rank-1 share of the uncapped sum, the same figure as vw_penalty_measure.contribution_share_pct at rank 1 (Phase 12, D71)
     c.conditions_with_withheld_input,
     cfg.penalty_recompute_tolerance_pct                              AS tolerance_pct
 FROM dw.fact_hrrp_penalty AS f
@@ -95,7 +98,8 @@ GO
 -- The file also carries CMS's own peer grouping (dual proportion, peer group 1-5), which is passed through; the
 -- scorecard's state peers remain a different thing (M3, D51). state_rank 1 = largest reduction in the state.
 -- Phase 10 adds the M12 recomputation beside the published value (penalty_uncapped_pct, penalty_recomputed_pct,
--- recompute_residual_pct, recompute_matches, cap_binds_flag, conditions_contributing, top_contributing_condition),
+-- recompute_residual_pct, recompute_matches, cap_binds_flag, conditions_contributing, top_contributing_condition;
+-- Phase 12 adds top_contribution_share_pct for the summary line, D71),
 -- read from mart.penalty_recompute; penalty_pct stays the reported fact.
 CREATE OR ALTER VIEW mart.vw_penalty AS
 WITH ratio_fys AS (
@@ -108,7 +112,7 @@ base AS (
         f.dual_proportion, f.cms_peer_group, f.neutrality_modifier, f.measures_eligible, f.measures_with_penalty_indicator,
         CASE WHEN r.program_fy IS NULL THEN 0 ELSE 1 END AS ratio_file_fy_matches,
         rc.penalty_uncapped_pct, rc.penalty_recomputed_pct, rc.recompute_residual_pct, rc.recompute_matches, rc.cap_binds_flag,
-        rc.conditions_contributing, rc.top_contributing_condition
+        rc.conditions_contributing, rc.top_contributing_condition, rc.top_contribution_share_pct
     FROM dw.fact_hrrp_penalty AS f
     JOIN dw.dim_hospital      AS h  ON h.hospital_key = f.hospital_key
     JOIN dw.dim_health_system AS hs ON hs.health_system_key = h.health_system_key
@@ -162,6 +166,7 @@ SELECT
     st.cap_binds_flag,                               -- 1 when the uncapped sum exceeds the cap
     st.conditions_contributing,                      -- conditions with a contribution above 0
     st.top_contributing_condition,                   -- condition_code at contribution rank 1; NULL when nothing contributes
+    st.top_contribution_share_pct,                   -- that condition's share of the uncapped sum (Phase 12 summary line, D71); NULL with it
     CAST('percentage of base operating DRG payments; dollars only as a user what-if (M6); joined to ratios only on the same program FY (M7); recomputed beside the published factor, which stays the reported value (M12)' AS NVARCHAR(220)) AS penalty_basis
 FROM stats AS st
 WHERE st.state IN (SELECT state FROM mart.scope_states);
