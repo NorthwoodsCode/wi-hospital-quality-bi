@@ -138,19 +138,9 @@ SELECT
         CASE WHEN t.dual IS NOT NULL AND m_d.reason IS NULL AND TRY_CONVERT(DECIMAL(5,4), t.dual) IS NULL THEN 'unparseable:dual_proportion' END,
         CASE WHEN t.peer IS NOT NULL AND m_p.reason IS NULL AND (TRY_CONVERT(TINYINT, t.peer) IS NULL OR TRY_CONVERT(TINYINT, t.peer) NOT BETWEEN 1 AND 5) THEN 'peer_group_invalid' END,
         CASE WHEN t.neut IS NOT NULL AND m_n.reason IS NULL AND TRY_CONVERT(DECIMAL(6,4), t.neut) IS NULL THEN 'unparseable:neutrality_modifier' END,
-        -- per-condition blocks: a count must be an integer (after removing thousands separators), a ratio a number
-        CASE WHEN c.ami_d IS NOT NULL AND c.ami_d_m IS NULL AND TRY_CONVERT(INT, REPLACE(c.ami_d, ',', '')) IS NULL THEN 'unparseable:number_of_eligible_discharges_for_ami' END,
-        CASE WHEN c.copd_d IS NOT NULL AND c.copd_d_m IS NULL AND TRY_CONVERT(INT, REPLACE(c.copd_d, ',', '')) IS NULL THEN 'unparseable:number_of_eligible_discharges_for_copd' END,
-        CASE WHEN c.hf_d IS NOT NULL AND c.hf_d_m IS NULL AND TRY_CONVERT(INT, REPLACE(c.hf_d, ',', '')) IS NULL THEN 'unparseable:number_of_eligible_discharges_for_hf' END,
-        CASE WHEN c.pn_d IS NOT NULL AND c.pn_d_m IS NULL AND TRY_CONVERT(INT, REPLACE(c.pn_d, ',', '')) IS NULL THEN 'unparseable:number_of_eligible_discharges_for_pneumonia' END,
-        CASE WHEN c.cabg_d IS NOT NULL AND c.cabg_d_m IS NULL AND TRY_CONVERT(INT, REPLACE(c.cabg_d, ',', '')) IS NULL THEN 'unparseable:number_of_eligible_discharges_for_cabg' END,
-        CASE WHEN c.hk_d IS NOT NULL AND c.hk_d_m IS NULL AND TRY_CONVERT(INT, REPLACE(c.hk_d, ',', '')) IS NULL THEN 'unparseable:number_of_eligible_discharges_for_tha_tka' END,
-        CASE WHEN c.ami_e IS NOT NULL AND c.ami_e_m IS NULL AND TRY_CONVERT(DECIMAL(6,4), c.ami_e) IS NULL THEN 'unparseable:err_for_ami' END,
-        CASE WHEN c.copd_e IS NOT NULL AND c.copd_e_m IS NULL AND TRY_CONVERT(DECIMAL(6,4), c.copd_e) IS NULL THEN 'unparseable:err_for_copd' END,
-        CASE WHEN c.hf_e IS NOT NULL AND c.hf_e_m IS NULL AND TRY_CONVERT(DECIMAL(6,4), c.hf_e) IS NULL THEN 'unparseable:err_for_hf' END,
-        CASE WHEN c.pn_e IS NOT NULL AND c.pn_e_m IS NULL AND TRY_CONVERT(DECIMAL(6,4), c.pn_e) IS NULL THEN 'unparseable:err_for_pneumonia' END,
-        CASE WHEN c.cabg_e IS NOT NULL AND c.cabg_e_m IS NULL AND TRY_CONVERT(DECIMAL(6,4), c.cabg_e) IS NULL THEN 'unparseable:err_for_cabg' END,
-        CASE WHEN c.hk_e IS NOT NULL AND c.hk_e_m IS NULL AND TRY_CONVERT(DECIMAL(6,4), c.hk_e) IS NULL THEN 'unparseable:err_for_tha_tka' END
+        CASE WHEN TRY_CONVERT(DECIMAL(18,8), t.dual) <> TRY_CONVERT(DECIMAL(5,4), t.dual) THEN 'precision_exceeds:dual_proportion' END,
+        CASE WHEN TRY_CONVERT(DECIMAL(18,8), t.neut) <> TRY_CONVERT(DECIMAL(6,4), t.neut) THEN 'precision_exceeds:neutrality_modifier' END,
+        c.reasons                                                 -- the six condition blocks (CROSS APPLY c below)
     ) AS reject_reason
 INTO #pen
 FROM #raw_penalty AS r
@@ -162,19 +152,33 @@ CROSS APPLY (SELECT                                             -- R1: trim, emp
     NULLIF(LTRIM(RTRIM(r.peer_group_assignment)), '')           AS peer,
     NULLIF(LTRIM(RTRIM(r.neutrality_modifier)), '')             AS neut
 ) AS t
-CROSS APPLY (SELECT                                             -- the six condition blocks, trimmed, with their sentinel reasons
-    NULLIF(LTRIM(RTRIM(r.number_of_eligible_discharges_for_ami)), '') AS ami_d,  (SELECT reason FROM stg.sentinel_map WHERE sentinel = LTRIM(RTRIM(r.number_of_eligible_discharges_for_ami))) AS ami_d_m,
-    NULLIF(LTRIM(RTRIM(r.err_for_ami)), '') AS ami_e,                            (SELECT reason FROM stg.sentinel_map WHERE sentinel = LTRIM(RTRIM(r.err_for_ami))) AS ami_e_m,
-    NULLIF(LTRIM(RTRIM(r.number_of_eligible_discharges_for_copd)), '') AS copd_d, (SELECT reason FROM stg.sentinel_map WHERE sentinel = LTRIM(RTRIM(r.number_of_eligible_discharges_for_copd))) AS copd_d_m,
-    NULLIF(LTRIM(RTRIM(r.err_for_copd)), '') AS copd_e,                          (SELECT reason FROM stg.sentinel_map WHERE sentinel = LTRIM(RTRIM(r.err_for_copd))) AS copd_e_m,
-    NULLIF(LTRIM(RTRIM(r.number_of_eligible_discharges_for_hf)), '') AS hf_d,    (SELECT reason FROM stg.sentinel_map WHERE sentinel = LTRIM(RTRIM(r.number_of_eligible_discharges_for_hf))) AS hf_d_m,
-    NULLIF(LTRIM(RTRIM(r.err_for_hf)), '') AS hf_e,                              (SELECT reason FROM stg.sentinel_map WHERE sentinel = LTRIM(RTRIM(r.err_for_hf))) AS hf_e_m,
-    NULLIF(LTRIM(RTRIM(r.number_of_eligible_discharges_for_pneumonia)), '') AS pn_d, (SELECT reason FROM stg.sentinel_map WHERE sentinel = LTRIM(RTRIM(r.number_of_eligible_discharges_for_pneumonia))) AS pn_d_m,
-    NULLIF(LTRIM(RTRIM(r.err_for_pneumonia)), '') AS pn_e,                       (SELECT reason FROM stg.sentinel_map WHERE sentinel = LTRIM(RTRIM(r.err_for_pneumonia))) AS pn_e_m,
-    NULLIF(LTRIM(RTRIM(r.number_of_eligible_discharges_for_cabg)), '') AS cabg_d, (SELECT reason FROM stg.sentinel_map WHERE sentinel = LTRIM(RTRIM(r.number_of_eligible_discharges_for_cabg))) AS cabg_d_m,
-    NULLIF(LTRIM(RTRIM(r.err_for_cabg)), '') AS cabg_e,                          (SELECT reason FROM stg.sentinel_map WHERE sentinel = LTRIM(RTRIM(r.err_for_cabg))) AS cabg_e_m,
-    NULLIF(LTRIM(RTRIM(r.number_of_eligible_discharges_for_tha_tka)), '') AS hk_d, (SELECT reason FROM stg.sentinel_map WHERE sentinel = LTRIM(RTRIM(r.number_of_eligible_discharges_for_tha_tka))) AS hk_d_m,
-    NULLIF(LTRIM(RTRIM(r.err_for_tha_tka)), '') AS hk_e,                         (SELECT reason FROM stg.sentinel_map WHERE sentinel = LTRIM(RTRIM(r.err_for_tha_tka))) AS hk_e_m
+CROSS APPLY (SELECT                                             -- the six condition blocks (R5): every numeric cell parses at the typed
+    STRING_AGG(rr.reason, '; ') WITHIN GROUP (ORDER BY six.ord, rr.ord) AS reasons   -- precision or is a sentinel, else the row is a reject
+    FROM (VALUES
+        (1, 'ami',       r.number_of_eligible_discharges_for_ami,       r.err_for_ami,       r.peer_group_median_err_for_ami,       r.drg_payment_ratio_for_ami),
+        (2, 'copd',      r.number_of_eligible_discharges_for_copd,      r.err_for_copd,      r.peer_group_median_err_for_copd,      r.drg_payment_ratio_for_copd),
+        (3, 'hf',        r.number_of_eligible_discharges_for_hf,        r.err_for_hf,        r.peer_group_median_err_for_hf,        r.drg_payment_ratio_for_hf),
+        (4, 'pneumonia', r.number_of_eligible_discharges_for_pneumonia, r.err_for_pneumonia, r.peer_group_median_err_for_pneumonia, r.drg_payment_ratio_for_pneumonia),
+        (5, 'cabg',      r.number_of_eligible_discharges_for_cabg,      r.err_for_cabg,      r.peer_group_median_err_for_cabg,      r.drg_payment_ratio_for_cabg),
+        (6, 'tha_tka',   r.number_of_eligible_discharges_for_tha_tka,   r.err_for_tha_tka,   r.peer_group_median_err_for_tha_tka,   r.drg_payment_ratio_for_tha_tka)
+    ) AS six(ord, cond, d, e, med, drg)
+    CROSS APPLY (SELECT NULLIF(LTRIM(RTRIM(six.d)), '') AS d, NULLIF(LTRIM(RTRIM(six.e)), '') AS e,
+                        NULLIF(LTRIM(RTRIM(six.med)), '') AS med, NULLIF(LTRIM(RTRIM(six.drg)), '') AS drg) AS v
+    CROSS APPLY (SELECT                                         -- 1 where the cell is a known sentinel
+        CASE WHEN EXISTS (SELECT 1 FROM stg.sentinel_map AS m WHERE m.sentinel = v.d)   THEN 1 ELSE 0 END AS d_s,
+        CASE WHEN EXISTS (SELECT 1 FROM stg.sentinel_map AS m WHERE m.sentinel = v.e)   THEN 1 ELSE 0 END AS e_s,
+        CASE WHEN EXISTS (SELECT 1 FROM stg.sentinel_map AS m WHERE m.sentinel = v.med) THEN 1 ELSE 0 END AS med_s,
+        CASE WHEN EXISTS (SELECT 1 FROM stg.sentinel_map AS m WHERE m.sentinel = v.drg) THEN 1 ELSE 0 END AS drg_s) AS s
+    CROSS APPLY (VALUES                                         -- a count is an integer after removing thousands separators (D49); a ratio a DECIMAL(6,4)
+        (1, CASE WHEN v.d   IS NOT NULL AND s.d_s   = 0 AND TRY_CONVERT(INT, REPLACE(v.d, ',', '')) IS NULL THEN 'unparseable:number_of_eligible_discharges_for_' + six.cond END),
+        (2, CASE WHEN v.e   IS NOT NULL AND s.e_s   = 0 AND TRY_CONVERT(DECIMAL(6,4), v.e)   IS NULL THEN 'unparseable:err_for_' + six.cond END),
+        (3, CASE WHEN TRY_CONVERT(DECIMAL(18,8), v.e)   <> TRY_CONVERT(DECIMAL(6,4), v.e)   THEN 'precision_exceeds:err_for_' + six.cond END),
+        (4, CASE WHEN v.med IS NOT NULL AND s.med_s = 0 AND TRY_CONVERT(DECIMAL(6,4), v.med) IS NULL THEN 'unparseable:peer_group_median_err_for_' + six.cond END),
+        (5, CASE WHEN TRY_CONVERT(DECIMAL(18,8), v.med) <> TRY_CONVERT(DECIMAL(6,4), v.med) THEN 'precision_exceeds:peer_group_median_err_for_' + six.cond END),
+        (6, CASE WHEN v.drg IS NOT NULL AND s.drg_s = 0 AND TRY_CONVERT(DECIMAL(6,4), v.drg) IS NULL THEN 'unparseable:drg_payment_ratio_for_' + six.cond END),
+        (7, CASE WHEN TRY_CONVERT(DECIMAL(18,8), v.drg) <> TRY_CONVERT(DECIMAL(6,4), v.drg) THEN 'precision_exceeds:drg_payment_ratio_for_' + six.cond END)
+    ) AS rr(ord, reason)
+    WHERE rr.reason IS NOT NULL
 ) AS c
 CROSS APPLY (SELECT                                             -- §6.3: program fiscal year from the member file name ('FY2027_...' or 'FR FY 2026.txt';
     CASE WHEN PATINDEX('%FY[0-9][0-9][0-9][0-9]%', UPPER(r._source_file)) > 0                                    -- a fixture is 'penalty_fy2027.csv')

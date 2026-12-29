@@ -203,6 +203,17 @@ def test_download_archive_extracts_exact_member_then_reuses(monkeypatch, tmp_pat
         catalog.download_archive(res, "missing.txt", force=True)
 
 
+def test_download_archive_removes_an_unreadable_zip(monkeypatch, tmp_path):
+    url = "https://example.invalid/files/zip/demo.zip"
+    body = b"PK this is not a zip archive at all, just bytes with the right length"
+    monkeypatch.setattr(catalog, "SESSION", FakeSession({url: FakeResponse(body=body, headers={"Content-Length": str(len(body))})}))
+    monkeypatch.setattr(catalog, "RAW_DIR", tmp_path)
+    res = catalog.Resolution("demo_zip", "demo-zip", "Demo ZIP", "2026-10-07", None, url, "direct_url")
+    with pytest.raises(SystemExit, match="not a readable ZIP"):
+        catalog.download_archive(res, "Demo - FR Tab.txt")
+    assert not (tmp_path / "demo_zip" / "2026-10-07" / "demo.zip").exists(), "a bad download must not be kept for reuse"
+
+
 def test_manifest_round_trip_is_sorted_json(monkeypatch, tmp_path):
     monkeypatch.setattr(catalog, "MANIFEST_PATH", tmp_path / "manifest.json")
     catalog.write_manifest(CFG, {"zeta": {"id": "z"}, "alpha": {"id": "a"}})

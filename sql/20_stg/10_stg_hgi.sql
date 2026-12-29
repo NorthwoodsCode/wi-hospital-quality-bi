@@ -77,7 +77,7 @@ DECLARE @bad NVARCHAR(MAX) = (
         WHERE NULLIF(LTRIM(RTRIM(v.val)), '') IS NOT NULL
           AND TRY_CONVERT(INT, LTRIM(RTRIM(v.val))) IS NULL
           AND LTRIM(RTRIM(v.val)) LIKE '%[A-Za-z]%'
-          AND NOT EXISTS (SELECT 1 FROM stg.sentinel_map AS m WHERE m.sentinel = LTRIM(RTRIM(v.val)))
+          AND NOT EXISTS (SELECT 1 FROM stg.sentinel_map AS m WHERE m.sentinel = LTRIM(RTRIM(v.val)) AND m.applies_to = 'all')
     ) AS x
 );
 IF @bad IS NOT NULL
@@ -171,12 +171,12 @@ CROSS APPLY (SELECT                                             -- R1: trim, emp
     NULLIF(LTRIM(RTRIM(r.count_of_readm_measures_worse)), '')                      AS count_of_readm_measures_worse,
     NULLIF(LTRIM(RTRIM(r.readm_group_footnote)), '')                               AS readm_group_footnote
 ) AS t
-LEFT JOIN stg.sentinel_map AS m_rating ON m_rating.sentinel = t.hospital_overall_rating
-LEFT JOIN stg.sentinel_map AS m_rgmc   ON m_rgmc.sentinel   = t.readm_group_measure_count
-LEFT JOIN stg.sentinel_map AS m_rmc    ON m_rmc.sentinel    = t.count_of_facility_readm_measures
-LEFT JOIN stg.sentinel_map AS m_rmb    ON m_rmb.sentinel    = t.count_of_readm_measures_better
-LEFT JOIN stg.sentinel_map AS m_rmn    ON m_rmn.sentinel    = t.count_of_readm_measures_no_different
-LEFT JOIN stg.sentinel_map AS m_rmw    ON m_rmw.sentinel    = t.count_of_readm_measures_worse;
+LEFT JOIN stg.sentinel_map AS m_rating ON m_rating.sentinel = t.hospital_overall_rating AND m_rating.applies_to = 'all'
+LEFT JOIN stg.sentinel_map AS m_rgmc   ON m_rgmc.sentinel   = t.readm_group_measure_count AND m_rgmc.applies_to = 'all'
+LEFT JOIN stg.sentinel_map AS m_rmc    ON m_rmc.sentinel    = t.count_of_facility_readm_measures AND m_rmc.applies_to = 'all'
+LEFT JOIN stg.sentinel_map AS m_rmb    ON m_rmb.sentinel    = t.count_of_readm_measures_better AND m_rmb.applies_to = 'all'
+LEFT JOIN stg.sentinel_map AS m_rmn    ON m_rmn.sentinel    = t.count_of_readm_measures_no_different AND m_rmn.applies_to = 'all'
+LEFT JOIN stg.sentinel_map AS m_rmw    ON m_rmw.sentinel    = t.count_of_readm_measures_worse AND m_rmw.applies_to = 'all';
 
 -- R9: a duplicate natural key is a readable failure, not a DISTINCT.
 IF EXISTS (SELECT 1 FROM #hgi WHERE reject_reason = '' GROUP BY facility_id HAVING COUNT(*) > 1)

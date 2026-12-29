@@ -44,7 +44,7 @@ PENALTY_MEASURE_TYPED = {   # raw column stem -> (stg.penalty_measure typed colu
 NUMERIC_TYPES = {"int", "tinyint", "smallint", "bigint", "decimal", "numeric"}
 
 
-def test_t03_no_unmapped_non_numeric_in_raw(db, datasets, staged_keys):
+def test_t03_no_unmapped_non_numeric_in_raw(db, datasets, staged_keys, stg_of):
     assert staged_keys
     problems = []
     for key in staged_keys:
@@ -52,13 +52,17 @@ def test_t03_no_unmapped_non_numeric_in_raw(db, datasets, staged_keys):
         if key == "footnotes":
             continue   # a lookup file with no numeric column
         assert cols, f"{key}: numeric_columns not configured"
+        # only the payment adjustment files write counts with thousands separators ('1,110', D49) and use the
+        # '.'/blank sentinels; a PDC file is held to plain numbers and the sentinels scoped 'all'
+        penalty = stg_of(key)[0] == "penalty"
+        scopes = "('all', 'penalty')" if penalty else "('all')"
         for col in cols:
-            # a count written with thousands separators ('1,110', supplemental files) is a number, not a sentinel
+            value = f"REPLACE(LTRIM(RTRIM([{col}])), ',', '')" if penalty else f"LTRIM(RTRIM([{col}]))"
             rows = db.rows(
                 f"SELECT TOP 5 LTRIM(RTRIM([{col}])), COUNT(*) FROM raw.[{key}] "
                 f"WHERE NULLIF(LTRIM(RTRIM([{col}])), '') IS NOT NULL "
-                f"  AND TRY_CONVERT(DECIMAL(18,6), REPLACE(LTRIM(RTRIM([{col}])), ',', '')) IS NULL "
-                f"  AND LTRIM(RTRIM([{col}])) NOT IN (SELECT sentinel FROM stg.sentinel_map) "
+                f"  AND TRY_CONVERT(DECIMAL(18,6), {value}) IS NULL "
+                f"  AND LTRIM(RTRIM([{col}])) NOT IN (SELECT sentinel FROM stg.sentinel_map WHERE applies_to IN {scopes}) "
                 f"GROUP BY LTRIM(RTRIM([{col}]))")
             problems += [f"raw.{key}.{col} = {v!r} ({n} rows)" for v, n in rows]
     assert not problems, "unmapped non-numeric values: " + "; ".join(problems)

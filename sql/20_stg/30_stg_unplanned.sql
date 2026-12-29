@@ -64,7 +64,7 @@ DECLARE @bad NVARCHAR(MAX) = (
         WHERE NULLIF(LTRIM(RTRIM(v.val)), '') IS NOT NULL
           AND TRY_CONVERT(DECIMAL(18,6), LTRIM(RTRIM(v.val))) IS NULL
           AND LTRIM(RTRIM(v.val)) LIKE '%[A-Za-z]%'
-          AND NOT EXISTS (SELECT 1 FROM stg.sentinel_map AS m WHERE m.sentinel = LTRIM(RTRIM(v.val)))
+          AND NOT EXISTS (SELECT 1 FROM stg.sentinel_map AS m WHERE m.sentinel = LTRIM(RTRIM(v.val)) AND m.applies_to = 'all')
     ) AS x
 );
 IF @bad IS NOT NULL
@@ -180,12 +180,12 @@ CROSS APPLY (SELECT                                             -- D38: conditio
          WHEN t.measure_id = 'OP_36'        THEN 'ratio' END AS measure_unit
 ) AS mm
 LEFT JOIN stg.comparison_map AS cm    ON cm.label_key = LOWER(t.compared_to_national)
-LEFT JOIN stg.sentinel_map   AS m_den ON m_den.sentinel = t.denominator
-LEFT JOIN stg.sentinel_map   AS m_sc  ON m_sc.sentinel  = t.score
-LEFT JOIN stg.sentinel_map   AS m_lo  ON m_lo.sentinel  = t.lower_estimate
-LEFT JOIN stg.sentinel_map   AS m_hi  ON m_hi.sentinel  = t.higher_estimate
-LEFT JOIN stg.sentinel_map   AS m_pt  ON m_pt.sentinel  = t.number_of_patients
-LEFT JOIN stg.sentinel_map   AS m_pr  ON m_pr.sentinel  = t.number_of_patients_returned;
+LEFT JOIN stg.sentinel_map   AS m_den ON m_den.sentinel = t.denominator AND m_den.applies_to = 'all'
+LEFT JOIN stg.sentinel_map   AS m_sc  ON m_sc.sentinel  = t.score AND m_sc.applies_to = 'all'
+LEFT JOIN stg.sentinel_map   AS m_lo  ON m_lo.sentinel  = t.lower_estimate AND m_lo.applies_to = 'all'
+LEFT JOIN stg.sentinel_map   AS m_hi  ON m_hi.sentinel  = t.higher_estimate AND m_hi.applies_to = 'all'
+LEFT JOIN stg.sentinel_map   AS m_pt  ON m_pt.sentinel  = t.number_of_patients AND m_pt.applies_to = 'all'
+LEFT JOIN stg.sentinel_map   AS m_pr  ON m_pr.sentinel  = t.number_of_patients_returned AND m_pr.applies_to = 'all';
 
 -- R9: a duplicate natural key is a readable failure, not a DISTINCT.
 IF EXISTS (SELECT 1 FROM #unplanned WHERE reject_reason = '' GROUP BY facility_id, measure_id HAVING COUNT(*) > 1)

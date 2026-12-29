@@ -237,10 +237,10 @@ Query: `sql/findings/F14_footnotes.sql`
 
 Query: `sql/findings/F15_penalty_by_fy.sql`
 
-- For program FY 2027, 64 WI hospitals are in the CMS payment adjustment file; 45 of them carry a payment reduction (factor below 1.0), 1 at the 3% maximum, and the median reduction is 0.08% of base operating DRG payments (mean 0.23%). Nationally 80.1% of the 2,911 hospitals in the file carry a reduction. No hospital-level ratio file for FY 2027 is loaded, so these factors are shown apart from the FY 2026 ratios and never joined to them (M7).
-- For program FY 2026, 64 WI hospitals are in the CMS payment adjustment file; 43 of them carry a payment reduction (factor below 1.0), 1 at the 3% maximum, and the median reduction is 0.09% of base operating DRG payments (mean 0.23%). Nationally 78.5% of the 2,903 hospitals in the file carry a reduction. This is the program FY of the loaded hospital-level ratio file.
+- For program FY 2027, 64 WI hospitals in the CMS payment adjustment file are matched to the hospital list; 45 of them carry a payment reduction (factor below 1.0), 1 at the 3% maximum, and the median reduction is 0.08% of base operating DRG payments (mean 0.23%). Nationally 80.1% of the 2,911 matched hospitals carry a reduction. No hospital-level ratio file for FY 2027 is loaded, so these factors are shown apart from the FY 2026 ratios and never joined to them (M7); the two years differ in data period and population (M5) and are listed, not trended.
+- For program FY 2026, 64 WI hospitals in the CMS payment adjustment file are matched to the hospital list; 43 of them carry a payment reduction (factor below 1.0), 1 at the 3% maximum, and the median reduction is 0.09% of base operating DRG payments (mean 0.23%). Nationally 78.5% of the 2,903 matched hospitals carry a reduction. This is the program FY of the loaded hospital-level ratio file.
 
-*Penalty percentage = (1 - payment adjustment factor) x 100 (M6); the files carry no payments, so no dollar figure is computed. One sentence per program FY, newest first; the newer year's factors are shown apart from the ratio file's year, never joined to it (M7). Source: CMS IPPS final rule, HRRP supplemental data files (see Data sources).*
+*Penalty percentage = (1 - payment adjustment factor) x 100 (M6); the files carry no payments, so no dollar figure is computed. Hospitals are counted once matched to the hospital list; unmatched rows are in Q12 and vw_data_quality. One sentence per program FY, newest first; the newer year's factors are shown apart from the ratio file's year, never joined to it (M7), and the two years differ in data period and population (M5), so they are listed, not trended. Source: CMS IPPS final rule, HRRP supplemental data files (see Data sources).*
 
 ## The payment file's excess readmission ratios against the PDC ratio file, same program FY
 
@@ -270,7 +270,7 @@ Query: `sql/findings/F17_penalty_indicators.sql`
 | WI | 2026 | HIPKNEE | 64 | 59 | 22 | 11 | 50.0 | 0.0152 | 0.0049 |
 | WI | 2026 | CABG | 64 | 23 | 19 | 9 | 47.4 | -0.0151 | 0.0157 |
 
-*One row per program FY x HRRP condition over in-scope hospitals in the payment adjustment file. 'Eligible' = 25 or more eligible discharges, CMS's minimum for a condition to count; the penalty indicator is CMS's own Y/N for an ERR above the peer-group median ERR, reproduced as published, not recomputed (D52: a few indicators sit on a tie at four decimals). The ERRs are the payment file's own values (M7); mean_excess_vs_cms_peer_median averages ERR minus the CMS peer-group median ERR over hospitals with an ERR.*
+*One row per program FY x HRRP condition over in-scope hospitals in the payment adjustment file. 'Eligible' = 25 or more eligible discharges, CMS's minimum for a condition to count; the penalty indicator is CMS's own Y/N for an ERR above the peer-group median ERR, reproduced as published, not recomputed (D52: a few indicators sit on a tie at four decimals). The ERRs are the payment file's own values (M7); mean_excess_vs_cms_peer_median averages ERR minus the CMS peer-group median ERR over hospitals with an ERR. The two program years differ in data period and population (M5): rows are listed per FY, not trended.*
 
 ## Data sources
 

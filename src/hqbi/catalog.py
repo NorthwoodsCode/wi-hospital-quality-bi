@@ -199,12 +199,16 @@ def download_archive(res: Resolution, member: str, force: bool = False) -> tuple
         return zip_path, member_path, False
     if not zip_path.exists() or force:
         _fetch(res.key, res.download_url, zip_path)
-    with zipfile.ZipFile(zip_path) as z:
-        names = z.namelist()
-        if member not in names:
-            listing = "\n".join(f"  {n}" for n in names)
-            raise SystemExit(f"{res.key}: member {member!r} is not in {zip_name}; it holds:\n{listing}")
-        data = z.read(member)
+    try:
+        with zipfile.ZipFile(zip_path) as z:
+            names = z.namelist()
+            if member not in names:
+                listing = "\n".join(f"  {n}" for n in names)
+                raise SystemExit(f"{res.key}: member {member!r} is not in {zip_name}; it holds:\n{listing}")
+            data = z.read(member)
+    except zipfile.BadZipFile as exc:
+        zip_path.unlink(missing_ok=True)   # never keep a bad download to be reused on the next run
+        raise SystemExit(f"{res.key}: {zip_name} is not a readable ZIP ({exc}); it was removed, run again (or with --force)") from exc
     tmp = member_path.with_name(member_path.name + ".part")
     tmp.write_bytes(data)
     tmp.replace(member_path)

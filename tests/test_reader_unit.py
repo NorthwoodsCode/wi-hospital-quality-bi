@@ -38,6 +38,19 @@ def test_workbook_export_layout(tmp_path):
     assert read_header(p, LAYOUT) == header
 
 
+def test_workbook_layout_keeps_ragged_rows_visible(tmp_path):
+    """A short row, an empty line and a long row pass through unpadded, so csv_shape, the loader and the
+    profiler see them; only the cell under the blank header is removed."""
+    from hqbi.catalog import csv_shape
+
+    p = tmp_path / "r.txt"
+    p.write_text("Title\t\t\n" "A\tB\t\n" "1\t2\t\n" "3\n" "\n" "4\t5\t6\t7\n" "End of worksheet\t\t\n", encoding="utf-8")
+    header, rows = read_table(p, LAYOUT)
+    assert header == ["A", "B"]
+    assert rows == [["1", "2"], ["3"], [], ["4", "5", "7"]]
+    assert csv_shape(p, LAYOUT) == (["A", "B"], 4, 3)
+
+
 def test_layout_validation():
     assert layout_of(None)["format"] == "csv"
     with pytest.raises(SystemExit, match="unknown layout key"):

@@ -89,50 +89,49 @@ def load_dataset(conn, key: str, entry: dict, ds_cfg: dict, loaded_at: datetime)
     expected = list(ds_cfg["expected_headers"])
     layout = entry.get("layout")   # fixtures are plain CSV and carry no layout
     validate_header(key, path, expected, layout)
-    if True:
-        reader = read_rows(path, layout)
-        header = next(reader, None)
-        if not header:
-            raise SystemExit(f"{key}: {path} is empty")
-        diff = header_diff(header, expected)
-        if diff:
-            raise SystemExit(f"{key}: header of {path.name} differs from config/datasets.yml (T1):\n  " + "\n  ".join(diff))
+    reader = read_rows(path, layout)
+    header = next(reader, None)
+    if not header:
+        raise SystemExit(f"{key}: {path} is empty")
+    diff = header_diff(header, expected)
+    if diff:
+        raise SystemExit(f"{key}: header of {path.name} differs from config/datasets.yml (T1):\n  " + "\n  ".join(diff))
 
-        ddl = raw_ddl(key, expected)
-        ddl_path = SQL_DIR / "10_raw" / f"{key}.sql"
-        if not ddl_path.exists() or ddl_path.read_text(encoding="utf-8") != ddl:
-            ddl_path.write_text(ddl, encoding="utf-8")
-        run_file(conn, ddl_path, verbose=False)
+    ddl = raw_ddl(key, expected)
+    ddl_path = SQL_DIR / "10_raw" / f"{key}.sql"
+    if not ddl_path.exists() or ddl_path.read_text(encoding="utf-8") != ddl:
+        ddl_path.write_text(ddl, encoding="utf-8")
+    run_file(conn, ddl_path, verbose=False)
 
-        cols = [snake(h) for h in expected] + [m[0] for m in META_COLUMNS]
-        col_list = ", ".join(f"[{c}]" for c in cols)
-        row_ph = "(" + ", ".join(["%s"] * len(cols)) + ")"
-        # _source_file names the CMS file the rows came from; a fixture keeps its source's name (sliced_from).
-        source_file = Path(entry.get("sliced_from") or entry["file"]).name
-        meta = (entry["id"], source_file, str(entry["modified"])[:10], loaded_at)
-        cur = conn.cursor()
-        width = len(expected)
-        batch: list = []
-        n = 0
+    cols = [snake(h) for h in expected] + [m[0] for m in META_COLUMNS]
+    col_list = ", ".join(f"[{c}]" for c in cols)
+    row_ph = "(" + ", ".join(["%s"] * len(cols)) + ")"
+    # _source_file names the CMS file the rows came from; a fixture keeps its source's name (sliced_from).
+    source_file = Path(entry.get("sliced_from") or entry["file"]).name
+    meta = (entry["id"], source_file, str(entry["modified"])[:10], loaded_at)
+    cur = conn.cursor()
+    width = len(expected)
+    batch: list = []
+    n = 0
 
-        def flush() -> None:
-            if not batch:
-                return
-            sql = f"INSERT INTO raw.[{key}] ({col_list}) VALUES " + ", ".join([row_ph] * (len(batch) // len(cols)))
-            cur.execute(sql, tuple(batch))
-            batch.clear()
+    def flush() -> None:
+        if not batch:
+            return
+        sql = f"INSERT INTO raw.[{key}] ({col_list}) VALUES " + ", ".join([row_ph] * (len(batch) // len(cols)))
+        cur.execute(sql, tuple(batch))
+        batch.clear()
 
-        for row in reader:
-            n += 1
-            if len(row) != width:
-                raise SystemExit(f"{key}: row {n} has {len(row)} fields, header has {width}")
-            batch.extend(row)
-            batch.extend(meta[:3])
-            batch.append(meta[3])
-            batch.append(n)
-            if len(batch) >= BATCH_ROWS * len(cols):
-                flush()
-        flush()
+    for row in reader:
+        n += 1
+        if len(row) != width:
+            raise SystemExit(f"{key}: row {n} has {len(row)} fields, header has {width}")
+        batch.extend(row)
+        batch.extend(meta[:3])
+        batch.append(meta[3])
+        batch.append(n)
+        if len(batch) >= BATCH_ROWS * len(cols):
+            flush()
+    flush()
     cur.execute(f"SELECT COUNT(*) FROM raw.[{key}]")
     landed = cur.fetchone()[0]
     if landed != n:

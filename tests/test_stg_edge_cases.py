@@ -108,6 +108,7 @@ def test_rejects_and_padding_on_synthetic_rows(txn):
         _hrrp("9Z9907", **{"Measure Name": "MORT-30-AMI-HRRP"}),   # mortality look-alike -> measure_not_recognised (R6)
         _hrrp("9Z9908", **{"Excess Readmission Ratio": "1.00004"}),  # more decimals than DECIMAL(6,4) -> precision_exceeds
         _hrrp("9Z9909", **{"Number of Readmissions": "Too Few to Report", "Number of Discharges": "N/A"}),  # sentinels -> NULL + reason (R3)
+        _hrrp("9Z9920", **{"Excess Readmission Ratio": "."}),      # the payment files' '.' is not a PDC sentinel -> unparseable (D46 scope)
     ], "FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv")
     _insert(cur, "hgi", HGI_COLS, [
         _hgi("9Z991"),                                             # padded
@@ -133,11 +134,12 @@ def test_rejects_and_padding_on_synthetic_rows(txn):
         "9Z9906": "measure_not_recognised",
         "9Z9907": "measure_not_recognised",
         "9Z9908": "precision_exceeds:excess_readmission_ratio",
+        "9Z9920": "unparseable:excess_readmission_ratio",
     }, rejects
     cur.execute("SELECT COUNT(*) FROM raw.hrrp")
     raw_n = cur.fetchone()[0]
     cur.execute("SELECT (SELECT COUNT(*) FROM stg.hrrp) + (SELECT COUNT(*) FROM stg.reject_hrrp)")
-    assert cur.fetchone()[0] == raw_n == before + 9  # R12 still reconciles with the synthetic rows in
+    assert cur.fetchone()[0] == raw_n == before + 10  # R12 still reconciles with the synthetic rows in
 
     cur.execute("SELECT facility_id, zip_code, is_critical_access, ccn_type_agrees FROM stg.hgi WHERE facility_id LIKE '%9Z99%' ORDER BY 1")
     hgi = cur.fetchall()
@@ -195,8 +197,8 @@ def _rerun_penalty_staging(conn) -> None:
 
 def test_penalty_sentinels_thousands_and_rejects_on_synthetic_rows(txn):
     cur = txn.cursor()
-    cur.execute("SELECT COUNT(*) FROM stg.penalty")
-    before = cur.fetchone()[0]
+    cur.execute("SELECT (SELECT COUNT(*) FROM stg.penalty) + (SELECT COUNT(*) FROM stg.reject_penalty)")
+    before = cur.fetchone()[0]                             # staged plus rejected, so the check holds whatever the real file rejects
     _insert(cur, "penalty_fy2027", _penalty_cols(), [
         _penalty("9Z991", **{                                                  # 5 chars -> padded to 09Z991 (R2)
             "Number of eligible discharges for AMI": "1,110",                  # thousands separator is a number (D49)
@@ -210,6 +212,9 @@ def test_penalty_sentinels_thousands_and_rejects_on_synthetic_rows(txn):
         _penalty("9Z9905", **{"Number of eligible discharges for AMI": "1.2.3"}),   # malformed number -> unparseable (R5)
         _penalty("9Z9906", **{"Payment adjustment factor": "0.99501"}),        # more decimals than DECIMAL(6,4) -> precision_exceeds
         _penalty("9Z9907", **{"Payment adjustment factor": "N/A"}),            # a mapped sentinel, but the factor is mandatory -> factor_missing
+        _penalty("9Z9908", **{"Peer group median ERR for AMI": "1.0.1"}),      # malformed peer median -> unparseable (R5)
+        _penalty("9Z9909", **{"DRG payment ratio for HF": "5%"}),              # malformed DRG ratio -> unparseable (R5)
+        _penalty("9Z9914", **{"ERR for COPD": "1.00005", "Dual proportion": "0.12345"}),   # more decimals than typed -> precision_exceeds, both
     ], PENALTY_SOURCE)
     _rerun_penalty_staging(txn)
 
@@ -234,11 +239,14 @@ def test_penalty_sentinels_thousands_and_rejects_on_synthetic_rows(txn):
         "9Z9905": "unparseable:number_of_eligible_discharges_for_ami",
         "9Z9906": "precision_exceeds:payment_adjustment_factor",
         "9Z9907": "factor_missing",
+        "9Z9908": "unparseable:peer_group_median_err_for_ami",
+        "9Z9909": "unparseable:drg_payment_ratio_for_hf",
+        "9Z9914": "precision_exceeds:dual_proportion; precision_exceeds:err_for_copd",
     }
     cur.execute("SELECT (SELECT COUNT(*) FROM stg.penalty) + (SELECT COUNT(*) FROM stg.reject_penalty), "
                 "(SELECT COUNT(*) FROM raw.penalty_fy2027) + (SELECT COUNT(*) FROM raw.penalty_fy2026)")
     total, raw_n = cur.fetchone()
-    assert total == raw_n and total == before + 7          # R12 still reconciles with the synthetic rows in
+    assert total == raw_n and total == before + 10         # R12 still reconciles with the synthetic rows in
 
 
 def test_penalty_unknown_indicator_fails_the_transform(txn):

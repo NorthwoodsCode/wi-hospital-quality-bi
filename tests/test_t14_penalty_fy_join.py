@@ -31,7 +31,7 @@ def test_t14_penalty_measure_view_joins_the_same_program_fy_only(db):
     assert bad_flag == 0
     # and the two program years really are both there to be told apart
     fys = [r[0] for r in db.rows("SELECT DISTINCT program_fy FROM mart.vw_penalty_measure ORDER BY 1")]
-    assert len(fys) >= 1
+    assert len(fys) >= 2, f"the penalty view holds {fys}; two program years are expected (D55)"
 
 
 def test_t14_penalty_view_labels_the_ratio_file_year(db):

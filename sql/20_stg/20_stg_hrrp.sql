@@ -57,7 +57,7 @@ DECLARE @bad NVARCHAR(MAX) = (
         WHERE NULLIF(LTRIM(RTRIM(v.val)), '') IS NOT NULL
           AND TRY_CONVERT(DECIMAL(18,6), LTRIM(RTRIM(v.val))) IS NULL
           AND LTRIM(RTRIM(v.val)) LIKE '%[A-Za-z]%'
-          AND NOT EXISTS (SELECT 1 FROM stg.sentinel_map AS m WHERE m.sentinel = LTRIM(RTRIM(v.val)))
+          AND NOT EXISTS (SELECT 1 FROM stg.sentinel_map AS m WHERE m.sentinel = LTRIM(RTRIM(v.val)) AND m.applies_to = 'all')
     ) AS x
 );
 IF @bad IS NOT NULL
@@ -152,11 +152,11 @@ CROSS APPLY (SELECT                                             -- §6.3: progra
          THEN TRY_CONVERT(SMALLINT, SUBSTRING(r._source_file, PATINDEX('%FY[_ -][0-9][0-9][0-9][0-9]%', r._source_file) + 3, 4))
     END AS program_fy
 ) AS fy
-LEFT JOIN stg.sentinel_map AS m_d ON m_d.sentinel = t.number_of_discharges
-LEFT JOIN stg.sentinel_map AS m_r ON m_r.sentinel = t.number_of_readmissions
-LEFT JOIN stg.sentinel_map AS m_e ON m_e.sentinel = t.excess_readmission_ratio
-LEFT JOIN stg.sentinel_map AS m_p ON m_p.sentinel = t.predicted_readmission_rate
-LEFT JOIN stg.sentinel_map AS m_x ON m_x.sentinel = t.expected_readmission_rate;
+LEFT JOIN stg.sentinel_map AS m_d ON m_d.sentinel = t.number_of_discharges AND m_d.applies_to = 'all'
+LEFT JOIN stg.sentinel_map AS m_r ON m_r.sentinel = t.number_of_readmissions AND m_r.applies_to = 'all'
+LEFT JOIN stg.sentinel_map AS m_e ON m_e.sentinel = t.excess_readmission_ratio AND m_e.applies_to = 'all'
+LEFT JOIN stg.sentinel_map AS m_p ON m_p.sentinel = t.predicted_readmission_rate AND m_p.applies_to = 'all'
+LEFT JOIN stg.sentinel_map AS m_x ON m_x.sentinel = t.expected_readmission_rate AND m_x.applies_to = 'all';
 
 -- R9: a duplicate natural key is a readable failure, not a DISTINCT.
 IF EXISTS (SELECT 1 FROM #hrrp WHERE reject_reason = '' GROUP BY facility_id, measure_id, program_fy HAVING COUNT(*) > 1)

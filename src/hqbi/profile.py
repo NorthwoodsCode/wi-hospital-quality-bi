@@ -137,44 +137,43 @@ def profile_file(path: Path, natural_key: list[str], states: list[str], pairs: l
     scope_cah_ccn_34: Counter[str] = Counter()
     scope_facilities: set[str] = set()
     ragged = 0
-    if True:
-        reader = read_rows(path, layout)
-        header = next(reader, None)
-        if not header:
-            raise SystemExit(f"{path}: empty file, no header row")
-        width = len(header)
-        cols = [ColumnProfile(h) for h in header]
-        idx = {h: i for i, h in enumerate(header)}
-        key_idx = [idx[k] for k in natural_key if k in idx]
-        state_idx = idx.get(STATE)
-        fid_idx = idx.get(FACILITY_ID) if FACILITY_ID in idx else idx.get(HOSPITAL_CCN)
-        type_idx = idx.get(HOSPITAL_TYPE)
-        pair_idx = [(a, b, idx[a], idx[b]) for a, b in (pairs or []) if a in idx and b in idx]
-        for a, b, _, _ in pair_idx:
-            pair_counts[(a, b)] = Counter()
-        for row in reader:
-            rows += 1
-            if len(row) != width:   # padded or truncated to the header width, and counted
-                ragged += 1
-                row = (row + [""] * width)[:width]
-            for a, b, ia, ib in pair_idx:
-                pair_counts[(a, b)][(_num_state(row[ia]), _num_state(row[ib]))] += 1
-            if state_idx is not None:
-                in_scope = row[state_idx].strip() in states
-            else:   # no State column: scope by CCN membership when the caller supplied the in-scope CCNs
-                in_scope = bool(scope_ccns) and fid_idx is not None and row[fid_idx].strip() in scope_ccns
+    reader = read_rows(path, layout)
+    header = next(reader, None)
+    if not header:
+        raise SystemExit(f"{path}: empty file, no header row")
+    width = len(header)
+    cols = [ColumnProfile(h) for h in header]
+    idx = {h: i for i, h in enumerate(header)}
+    key_idx = [idx[k] for k in natural_key if k in idx]
+    state_idx = idx.get(STATE)
+    fid_idx = idx.get(FACILITY_ID) if FACILITY_ID in idx else idx.get(HOSPITAL_CCN)
+    type_idx = idx.get(HOSPITAL_TYPE)
+    pair_idx = [(a, b, idx[a], idx[b]) for a, b in (pairs or []) if a in idx and b in idx]
+    for a, b, _, _ in pair_idx:
+        pair_counts[(a, b)] = Counter()
+    for row in reader:
+        rows += 1
+        if len(row) != width:   # padded or truncated to the header width, and counted
+            ragged += 1
+            row = (row + [""] * width)[:width]
+        for a, b, ia, ib in pair_idx:
+            pair_counts[(a, b)][(_num_state(row[ia]), _num_state(row[ib]))] += 1
+        if state_idx is not None:
+            in_scope = row[state_idx].strip() in states
+        else:   # no State column: scope by CCN membership when the caller supplied the in-scope CCNs
+            in_scope = bool(scope_ccns) and fid_idx is not None and row[fid_idx].strip() in scope_ccns
+        if in_scope:
+            scope_rows += 1
+            if fid_idx is not None:
+                scope_facilities.add(row[fid_idx])
+        for i, v in enumerate(row):
+            cols[i].add(v, in_scope)
+        if key_idx:
+            key_counter[tuple(row[i] for i in key_idx)] += 1
+        if fid_idx is not None and type_idx is not None and "critical access" in row[type_idx].casefold():
+            cah_ccn_34[row[fid_idx][2:4]] += 1
             if in_scope:
-                scope_rows += 1
-                if fid_idx is not None:
-                    scope_facilities.add(row[fid_idx])
-            for i, v in enumerate(row):
-                cols[i].add(v, in_scope)
-            if key_idx:
-                key_counter[tuple(row[i] for i in key_idx)] += 1
-            if fid_idx is not None and type_idx is not None and "critical access" in row[type_idx].casefold():
-                cah_ccn_34[row[fid_idx][2:4]] += 1
-                if in_scope:
-                    scope_cah_ccn_34[row[fid_idx][2:4]] += 1
+                scope_cah_ccn_34[row[fid_idx][2:4]] += 1
     dup_keys = {k: c for k, c in key_counter.items() if c > 1}
     return {
         "header": header,

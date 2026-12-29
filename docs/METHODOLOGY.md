@@ -6,8 +6,10 @@ quoted here; they live in `docs/FINDINGS.md`, which `make findings` writes from 
 ## What the measure is (M1)
 
 The **excess readmission ratio** is CMS's risk-standardised ratio of a hospital's predicted 30-day readmissions
-to its expected readmissions for the same patients, over a three-year performance period, for six conditions
-and procedures (AMI, CABG, COPD, heart failure, hip or knee replacement, pneumonia). A ratio above 1.0 means
+to its expected readmissions for the same patients, over a multi-year performance period, for six conditions
+and procedures (AMI, CABG, COPD, heart failure, hip or knee replacement, pneumonia). The period is three years
+of discharges through program FY 2026; the FY 2027 payment file's variable-description tab states a two-year
+data period, July 1, 2023 to June 30, 2025 (M5). A ratio above 1.0 means
 more readmissions than expected for that hospital's patients; below 1.0 means fewer. It is not a raw rate, and
 two hospitals with the same raw rate can sit on opposite sides of 1.0. The fact table keeps the ratio, the
 predicted and expected rates, and the published discharge and readmission counts; `excess_flag` is the ratio
@@ -52,13 +54,16 @@ All peer statistics use the same peer set: reporting hospitals not flagged low-v
 ## The FY 2027 method change (M5)
 
 From program FY 2027 CMS computes the ratios from Medicare Advantage plus fee-for-service claims; earlier years
-used fee-for-service only. Any view that places two program years side by side must carry a visible break
-marker between FY 2026 and FY 2027, and no trend line may cross it unflagged. The current build holds one
-program year of hospital-level ratios (FY 2026) and two program years of payment adjustment factors (FY 2026
-and FY 2027). The factors are listed per year and labelled (`vw_penalty.fy_label`, finding F15), and the
-FY 2027 factors are never joined to the FY 2026 ratios (M7, T14), so no view crosses the break. The rule is
-stated as a note on build-sheet page 3; the break marker on a ratio trend is specified when a second program
-year of ratios is loaded (Phase 7).
+used fee-for-service only. The FY 2027 payment file's variable-description tab also states a shorter data
+period, July 1, 2023 to June 30, 2025 (two years), where the FY 2026 file states July 1, 2021 to June 30, 2024
+(three years). Any view that places two program years side by side must carry a visible break marker between
+FY 2026 and FY 2027, and no trend line may cross it unflagged. The current build holds one program year of
+hospital-level ratios (FY 2026) and two program years of payment adjustment factors (FY 2026 and FY 2027), so
+the factors are the one place two years sit side by side: they are listed, never trended, and the break is
+marked where they meet. `vw_penalty.fy_label` carries the M5 note on every FY 2027 row, findings F15 and F17
+and Q11 repeat it, build-sheet page 2 (visuals 9 and 12) and page 3 state it, and the FY 2027 factors are
+never joined to the FY 2026 ratios (M7, T14). The break marker on a ratio trend is specified when a second
+program year of ratios is loaded (Phase 7).
 
 ## Penalty (M6)
 
@@ -122,7 +127,7 @@ by it.
 ## Sources for the program rules
 
 The rules above come from `BUILD_SPEC.md` §8, which states them as the contract for this repository; the
-program mechanics (the six measures, the three-year performance period, the dual-eligible peer groups, the
+program mechanics (the six measures, each program year's data period, the dual-eligible peer groups, the
 3% cap, the FY 2027 change in the data used) are CMS program facts as described on CMS's Hospital Readmissions
 Reduction Program page (cms.gov, Acute Inpatient PPS, HRRP) and in the variable-description tab of the
 supplemental data files (the `.` convention, the 25-discharge minimum for a condition to count). Nothing in this file is derived from this
@@ -134,5 +139,7 @@ Sentinel strings in the source (`N/A`, `Not Available`, `Too Few to Report`, `No
 plus a `*_reason` column (`stg.sentinel_map`); an unknown sentinel fails the transform rather than passing
 silently. The payment adjustment file writes `.` where a hospital has no eligible discharges for a condition
 (`no_eligible_discharges`) and, in the FY 2026 file, leaves some pneumonia cells blank instead (`blank`, D46);
-a `.` in a DRG payment ratio where discharges exist is `not_available`. `not_reported_reason` on the ratio fact
+a `.` in a DRG payment ratio where discharges exist is `not_available`. Those two sentinels are scoped to the
+payment files (`stg.sentinel_map.applies_to = 'penalty'`), so a `.` in a Provider Data Catalog file is an
+`unparseable:*` reject, not a reason. `not_reported_reason` on the ratio fact
 is `NULL` whenever the ratio is present. Finding F09 counts each reason by measure.

@@ -90,7 +90,7 @@ Penalty Title =
 "Payment reduction, program FY " & SELECTEDVALUE ( vw_penalty[program_fy], "(choose a year)" )
     & " (percentage of base operating DRG payments, M6)"
 
-// "Assumed Base Operating DRG Payments" is the what-if parameter created in the build sheet (§1 step 7); Power BI
+// "Assumed Base Operating DRG Payments" is the what-if parameter created in the build sheet (§1 step 6); Power BI
 // generates the [... Value] measure from it. Dollars come only from that input, never from a data column (M6).
 What-if Penalty $ =
 IF ( NOT ISBLANK ( [Penalty Factor] ), [Assumed Base Operating DRG Payments Value] * ( 1 - [Penalty Factor] ) )

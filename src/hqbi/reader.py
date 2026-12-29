@@ -38,12 +38,13 @@ def layout_of(layout: dict | None) -> dict:
 
 def read_rows(path: Path, layout: dict | None = None) -> Iterator[list[str]]:
     """Yield the header first, then every data row, as lists of strings. Rows keep their original width
-    except that blank-headed columns are dropped when the layout says so."""
+    except that the cells under blank-headed columns are removed when the layout says so; a short, long or
+    empty row stays short, long or empty, so the loader and the profiler can see it (never padded)."""
     lay = layout_of(layout)
     delimiter = DELIMITERS[lay["format"]]
     header_row = int(lay["header_row"])
     stop = lay["stop_at_first_cell"]
-    keep: list[int] | None = None
+    drop: set[int] = set()
     with path.open("r", encoding="utf-8-sig", newline="") as fh:
         reader = csv.reader(fh, delimiter=delimiter)
         seen_header = False
@@ -53,8 +54,8 @@ def read_rows(path: Path, layout: dict | None = None) -> Iterator[list[str]]:
             if i == header_row:
                 header = [c.strip() if lay["strip_headers"] else c for c in row]
                 if lay["drop_blank_columns"]:
-                    keep = [k for k, c in enumerate(header) if c.strip() != ""]
-                    header = [header[k] for k in keep]
+                    drop = {k for k, c in enumerate(header) if c.strip() == ""}
+                    header = [c for k, c in enumerate(header) if k not in drop]
                 if not header:
                     raise SystemExit(f"{path}: header row {header_row} is empty")
                 seen_header = True
@@ -62,8 +63,8 @@ def read_rows(path: Path, layout: dict | None = None) -> Iterator[list[str]]:
                 continue
             if stop is not None and row and row[0].strip() == stop:
                 return
-            if keep is not None:
-                row = [row[k] if k < len(row) else "" for k in keep]
+            if drop:
+                row = [c for k, c in enumerate(row) if k not in drop]
             yield row
         if not seen_header:
             raise SystemExit(f"{path}: empty file, no header row")

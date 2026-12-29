@@ -5,7 +5,8 @@
 -- Caveats: the penalty is a percentage of base operating DRG payments, which these files do not contain; no dollar
 --   figure is computed (M6). Two program years are listed, each labelled; the newer year's factors are shown apart
 --   because no hospital-level ratio file for that FY is loaded, and nothing here joins a factor to a ratio of
---   another year (M7, T14). Rank 1 = largest reduction among the state's hospitals in the file for that year.
+--   another year (M7, T14). The two years also differ in data period and population (M5), so they are listed,
+--   not trended. Rank 1 = largest reduction among the state's hospitals in the file for that year.
 DECLARE @state CHAR(2) = (SELECT TOP 1 state FROM mart.scope_states ORDER BY state);
 
 SELECT
@@ -17,7 +18,8 @@ SELECT
     v.payment_adjustment_factor,
     v.penalty_pct,
     v.penalty_pct_published,
-    CASE WHEN ABS(v.penalty_pct - v.penalty_pct_published) <= 0.005 THEN 'agrees' ELSE 'differs' END AS published_pct_check,
+    CASE WHEN v.penalty_pct_published IS NULL THEN 'not published'
+         WHEN ABS(v.penalty_pct - v.penalty_pct_published) <= 0.005 THEN 'agrees' ELSE 'differs' END AS published_pct_check,
     v.reduction_flag,
     v.at_cap_flag,
     CASE WHEN v.at_cap_flag = 1 THEN 'at the 3% maximum' WHEN v.reduction_flag = 1 THEN 'reduction below the maximum' ELSE 'no reduction' END AS cap_check,
