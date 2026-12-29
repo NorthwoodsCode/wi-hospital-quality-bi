@@ -6,7 +6,7 @@ import yaml
 
 from hqbi import db
 from hqbi.config import CONFIG_DIR, SQL_DIR, settings
-from hqbi.run_sql import TRANSFORM_DIRS, run_dir, run_file
+from hqbi.run_sql import TRANSFORM_DIRS, run_file
 
 SETTINGS_TABLE_SQL = """
 IF OBJECT_ID('stg.settings') IS NULL
@@ -40,28 +40,29 @@ def write_settings(conn) -> None:
         cur.execute("INSERT INTO stg.settings ([key], [value]) VALUES (%s, %s)", (k, v))
 
 
-def transform() -> None:
+def transform(verbose: bool = True) -> None:
     db.ensure_database()
     with db.connect(autocommit=True) as conn:
-        run_file(conn, SQL_DIR / "00_schemas.sql")
+        run_file(conn, SQL_DIR / "00_schemas.sql", verbose=verbose)
         write_settings(conn)
         total = 0
         for d in TRANSFORM_DIRS:
-            total += run_dir(conn, SQL_DIR / d)
-        print(f"transform complete: {total} batches")
+            for path in sorted((SQL_DIR / d).glob("*.sql")):
+                total += run_file(conn, path, verbose=verbose)
+        if verbose:
+            print(f"transform complete: {total} batches")
         q12 = SQL_DIR / "queries" / "Q12_reconciliation.sql"
         if not q12.exists():
             raise SystemExit("sql/queries/Q12_reconciliation.sql is missing; the transform is not verified without it")
-        if True:
-            cur = conn.cursor()
-            sql = q12.read_text(encoding="utf-8")
-            cur.execute(sql)
-            rows = cur.fetchall()
-            names = [d[0] for d in cur.description]
+        cur = conn.cursor()
+        cur.execute(q12.read_text(encoding="utf-8"))
+        rows = cur.fetchall()
+        names = [d[0] for d in cur.description]
+        if verbose:
             print("Q12 reconciliation:")
             print("  " + " | ".join(f"{n:>12s}" for n in names))
             for r in rows:
                 print("  " + " | ".join(f"{str(v):>12s}" for v in r))
-            bad = [r for r in rows if any(r[names.index(c)] != 0 for c in names if c.startswith("unexplained"))]
-            if bad:
-                raise SystemExit("reconciliation failed: raw <> stg + rejects for " + ", ".join(str(r[0]) for r in bad))
+        bad = [r for r in rows if any(r[names.index(c)] != 0 for c in names if c.startswith("unexplained"))]
+        if bad:
+            raise SystemExit("reconciliation failed: raw <> stg + rejects for " + ", ".join(str(r[0]) for r in bad))

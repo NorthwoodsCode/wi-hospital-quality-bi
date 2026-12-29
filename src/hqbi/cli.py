@@ -9,13 +9,6 @@ from hqbi import __version__
 COMMANDS = ("ingest", "profile", "load", "transform", "export", "findings", "fixtures", "wait-db")
 
 
-def _not_yet(phase: int):
-    def run(_args: argparse.Namespace) -> int:
-        raise SystemExit(f"not implemented until Phase {phase} (BUILD_SPEC §12)")
-
-    return run
-
-
 def cmd_wait_db(args: argparse.Namespace) -> int:
     from hqbi.db import wait_for_db
 
@@ -65,6 +58,23 @@ def cmd_seedmap(args: argparse.Namespace) -> int:
     return 1 if (args.check and changed) else 0
 
 
+def cmd_export(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from hqbi.config import EXPORTS_DIR
+    from hqbi.export import export
+
+    export(Path(args.dest) if args.dest else EXPORTS_DIR)
+    return 0
+
+
+def cmd_findings(_args: argparse.Namespace) -> int:
+    from hqbi.findings import write_findings
+
+    write_findings()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="hqbi", description="Pipeline glue for wi-hospital-quality-bi.")
     parser.add_argument("--version", action="version", version=f"hqbi {__version__}")
@@ -93,8 +103,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--force", action="store_true", help="allow replacing AHRQ matches with 'Unreviewed' when the linkage file is absent")
     p.set_defaults(func=cmd_seedmap)
 
-    for name, phase in (("export", 4), ("findings", 4)):
-        sub.add_parser(name, help=f"Phase {phase}").set_defaults(func=_not_yet(phase))
+    p = sub.add_parser("export", help="write every mart.vw_* view to exports/<view>.csv")
+    p.add_argument("--dest", help="directory to write to (default exports/)")
+    p.set_defaults(func=cmd_export)
+
+    sub.add_parser("findings", help="write docs/FINDINGS.md and the generated README blocks from sql/findings/").set_defaults(func=cmd_findings)
     return parser
 
 

@@ -1,0 +1,63 @@
+// DAX measures for the Power BI Desktop build (bi/DASHBOARD_BUILD_SHEET.md). Tables are the CSVs in exports/,
+// loaded with their file names: vw_hospital, vw_hrrp_scorecard, vw_system_scorecard, vw_coverage, vw_data_quality.
+// Put these in a measure table named "Measures" (Home > Enter data > one empty column > rename).
+
+Hospitals In Scope = COUNTROWS ( vw_hospital )
+
+Hospitals With HRRP Rows = CALCULATE ( COUNTROWS ( vw_hospital ), vw_hospital[has_hrrp_rows] = 1 )
+
+Hospitals Reporting =
+CALCULATE ( DISTINCTCOUNT ( vw_hrrp_scorecard[hospital_id] ), vw_hrrp_scorecard[reported_flag] = 1 )
+
+Results Reported = CALCULATE ( COUNTROWS ( vw_hrrp_scorecard ), vw_hrrp_scorecard[reported_flag] = 1 )
+
+Results Above 1.0 = CALCULATE ( COUNTROWS ( vw_hrrp_scorecard ), vw_hrrp_scorecard[excess_flag] = 1 )
+
+Share Above 1.0 = DIVIDE ( [Results Above 1.0], [Results Reported] )
+
+Median Ratio =
+CALCULATE ( MEDIAN ( vw_hrrp_scorecard[excess_readmission_ratio] ), vw_hrrp_scorecard[reported_flag] = 1 )
+
+Weighted Ratio =
+VAR rows_with_both =
+    FILTER (
+        vw_hrrp_scorecard,
+        NOT ISBLANK ( vw_hrrp_scorecard[excess_readmission_ratio] ) && NOT ISBLANK ( vw_hrrp_scorecard[discharges] )
+    )
+RETURN
+    DIVIDE (
+        SUMX ( rows_with_both, vw_hrrp_scorecard[excess_readmission_ratio] * vw_hrrp_scorecard[discharges] ),
+        SUMX ( rows_with_both, vw_hrrp_scorecard[discharges] )
+    )
+
+Simple Mean Ratio =
+CALCULATE ( AVERAGE ( vw_hrrp_scorecard[excess_readmission_ratio] ), vw_hrrp_scorecard[reported_flag] = 1 )
+
+Low-Volume Results = CALCULATE ( COUNTROWS ( vw_hrrp_scorecard ), vw_hrrp_scorecard[low_volume_flag] = 1 )
+
+Unknown-Volume Results =
+CALCULATE (
+    COUNTROWS ( vw_hrrp_scorecard ),
+    vw_hrrp_scorecard[reported_flag] = 1,
+    ISBLANK ( vw_hrrp_scorecard[discharges] )
+)
+
+Share Low Volume =
+DIVIDE (
+    [Low-Volume Results],
+    CALCULATE ( COUNTROWS ( vw_hrrp_scorecard ), NOT ISBLANK ( vw_hrrp_scorecard[discharges] ) )
+)
+
+State Outliers (z) =
+CALCULATE ( COUNTROWS ( vw_hrrp_scorecard ), ABS ( vw_hrrp_scorecard[state_z] ) >= 2 )
+
+State Outliers (Tukey) = CALCULATE ( COUNTROWS ( vw_hrrp_scorecard ), vw_hrrp_scorecard[state_tukey_outlier] = 1 )
+
+Rows Raw = CALCULATE ( SUM ( vw_data_quality[rows] ), vw_data_quality[layer] = "raw" )
+Rows Staged = CALCULATE ( SUM ( vw_data_quality[rows] ), vw_data_quality[layer] = "stg" )
+Rows Rejected = CALCULATE ( SUM ( vw_data_quality[rows] ), vw_data_quality[layer] IN { "stg_reject", "dw_reject" } )
+Rows Warehouse = CALCULATE ( SUM ( vw_data_quality[rows] ), vw_data_quality[layer] = "dw" )
+
+Reference Line 1.0 = 1.0
+
+// Phase 6 (vw_penalty): Penalty % = (1 - factor) * 100 ; What-if Penalty $ = [Assumed Base Operating DRG Payments Value] * (1 - factor)

@@ -1,0 +1,28 @@
+# Measures (tool-neutral)
+
+Definitions for the dashboard, in the order the build sheet uses them. Power BI formulas are in
+`measures.dax`; the same definitions apply in any tool. Columns refer to the CSVs in `exports/`.
+
+| Measure | Definition | Source columns | Notes |
+|---|---|---|---|
+| Hospitals In Scope | Count of rows in `vw_hospital` | `vw_hospital.hospital_id` | Scope is `settings.states` |
+| Hospitals With HRRP Rows | Hospitals in scope with at least one row in the HRRP file | `vw_hospital.has_hrrp_rows` | Critical access hospitals are expected to have none (M8) |
+| Hospitals Reporting | Hospitals with at least one reported ratio in the current filter | `vw_hrrp_scorecard.reported_flag`, `hospital_id` | Distinct count |
+| Results Reported | Hospital × measure rows with a reported ratio | `vw_hrrp_scorecard.reported_flag` | Denominator for Share Above 1.0 |
+| Results Above 1.0 | Reported rows with `excess_flag = 1` | `vw_hrrp_scorecard.excess_flag` | |
+| Share Above 1.0 | Results Above 1.0 / Results Reported | | Shown as a percentage; blank when nothing is reported |
+| Median Ratio | Median of reported ratios in the current filter | `vw_hrrp_scorecard.excess_readmission_ratio` | Uses every reported ratio; the precomputed `state_peer_median` excludes low-volume rows (M2) |
+| Weighted Ratio | Σ ratio × discharges / Σ discharges over rows with both published | `excess_readmission_ratio`, `discharges` | Descriptive, not a CMS measure (M9) |
+| Simple Mean Ratio | Mean of reported ratios | `excess_readmission_ratio` | Shown next to Weighted Ratio |
+| Low-Volume Results | Rows with `low_volume_flag = 1` | `vw_hrrp_scorecard.low_volume_flag` | Shown, flagged, out of peer statistics (M2) |
+| Unknown-Volume Results | Reported rows with no discharge count | `discharges`, `reported_flag` | CMS withholds the count when readmissions are too few to report |
+| Share Low Volume | Low-Volume Results / rows with a published discharge count | | |
+| State Outliers (z) | Rows with \|`state_z`\| ≥ 2 | `vw_hrrp_scorecard.state_z` | z is NULL below the minimum peer count (M4) |
+| State Outliers (Tukey) | Rows with `state_tukey_outlier = 1` | `vw_hrrp_scorecard.state_tukey_outlier` | Fences from `PERCENTILE_CONT` (M4) |
+| Rows Raw / Staged / Rejected / Warehouse | Row counts by layer | `vw_data_quality.rows` filtered on `layer` | raw = stg + stg rejects; stg = dw + dw rejects (Q12) |
+| Penalty % | (1 − payment adjustment factor) × 100 | `vw_penalty` (Phase 6) | Hospital-level only; capped at 3% (M6) |
+| What-if Penalty $ | Assumed base operating DRG payments × (1 − factor) | what-if parameter × `vw_penalty.factor` (Phase 6) | Dollars only from the user's own input, never from revenue fields (M6) |
+
+Reference values that are columns, not measures: `state_rank`, `state_peer_n`, `national_percentile`,
+`national_quartile`, `state_peer_median`, `national_median`, `state_lower_fence`, `state_upper_fence`, all
+precomputed in `vw_hrrp_scorecard` so the dashboard needs no database.

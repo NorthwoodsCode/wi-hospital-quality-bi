@@ -122,3 +122,22 @@ edited overrides file without a `make seedmap` rerun fails loudly instead of bei
 `hqbi transform` writes the scalar values of `config/settings.yml` to `stg.settings` (`key`, `value`)
 before running the SQL, so thresholds such as `low_volume_threshold` live in one place and the SQL
 reads them with a lookup instead of a literal.
+
+## Semantic layer (`mart`)
+
+Flat views over `dw`, scoped to `settings.states` through `mart.scope_states` (a view over `stg.settings`), so
+the scope and thresholds are never typed into SQL. `make export` writes each `vw_*` view to `exports/<view>.csv`,
+ordered by every column so the files are byte-identical across runs over the same data.
+
+| View | Grain | Notes |
+|---|---|---|
+| `mart.vw_hospital` | in-scope hospital | type, critical access flag, system and its mapping source, `has_hrrp_rows` |
+| `mart.vw_hrrp_scorecard` | in-scope hospital × HRRP measure × program FY | ratio, counts, flags, `state_rank`, `state_z`, state median and Tukey fences, `national_percentile`, `national_quartile`, peer counts, `rank_basis` (M3) |
+| `mart.vw_system_scorecard` | health system × HRRP measure × program FY | discharge-weighted and simple mean ratios, hospitals reporting, count above 1.0 (M9) |
+| `mart.vw_coverage` | in-scope hospital × dataset | `present_flag` and `reason`: `reported`, `present_all_suppressed`, `critical_access_exempt`, `not_in_file`, `not_in_hospital_file` (M8, D30) |
+| `mart.vw_data_quality` | source × layer | row counts, source file, CMS modified date, load time (Q12 identities) |
+| `mart.vw_unplanned_visits`, `mart.vw_penalty` | | Phases 5 and 6 |
+
+Peer statistics in the scorecard use one peer set: hospitals that report the measure and are not flagged
+low-volume (M2). State statistics partition by state, measure and program FY; national statistics by measure
+and program FY over every state in `dw`. A z-score or fence is `NULL` below `min_peers_for_z`.

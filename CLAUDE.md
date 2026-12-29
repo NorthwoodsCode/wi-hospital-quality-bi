@@ -26,7 +26,8 @@ The CLI behind these is `PYTHONPATH=src .venv/bin/python -m hqbi <command>`.
 - Raw columns are the snake_case of the CSV header; every raw column is `NVARCHAR`; CSVs are read with `dtype=str, keep_default_na=False`.
 - Facility ID is a 6-character string, never an integer. Sentinel strings become `NULL` plus a `*_reason` column; unknown sentinels fail the transform.
 - Staging SQL pattern (`sql/20_stg`): drop-and-create typed table + reject table; an R3 guard batch that `THROW`s on unknown sentinel text; one parse into a temp table with every reject reason in `reject_reason` (`CONCAT_WS`); rejects then good rows; assertions last. Thresholds come from `stg.settings`, written by `hqbi transform` from `config/settings.yml`.
-- Queries live in `sql/queries/Qnn_<slug>.sql`, each with a header comment (question, technique, grain, caveats) and parameters declared at the top.
+- Queries live in `sql/queries/Qnn_<slug>.sql`, each with a header comment (question, technique, grain, caveats) and parameters declared at the top; defaults come from `mart.scope_states`, `mart.scope_settings` and the data, never literals (D32). `national` is a reserved word in T-SQL; do not use it as an alias.
+- Mart views (`sql/40_mart`) are `CREATE OR ALTER VIEW`, one view per batch (`GO`), scoped through `mart.scope_states`; only `vw_*` views are exported. Findings are SQL files in `sql/findings/Fnn_<slug>.sql` with `-- title:` / `-- template:` / `-- note:` / `-- readme:` directives; `make findings` renders them into `docs/FINDINGS.md` and the three marked blocks of `README.md`.
 - Commit messages are conventional (`feat:`, `test:`, `docs:`, `chore:`), one commit per phase gate.
 - Python: stdlib `argparse`, small modules, no frameworks. Tests are `pytest` and assert against the database.
 
