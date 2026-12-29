@@ -80,6 +80,34 @@ def test_t19_five_entries_each_with_the_six_parts_and_a_role():
     assert "declined" in entries[4], "RQ5 is the example of declining part of a request"
 
 
+MERMAID_FENCE = re.compile(r"^```mermaid\n.*?^```$", flags=re.S | re.M)   # only a Mermaid block is exempt from the name check
+
+
+def _missing_names(text: str) -> list[str]:
+    """Backticked tokens that name nothing: a make target, a mart object or column, a path, or a data or settings
+    name. A fenced Mermaid block is skipped here (its text is a diagram, not a name); every other rule of T19, the
+    digit rule included, still reads it, and any other fenced block is checked like prose."""
+    objects = _mart_objects()
+    known = _known_names()
+    prose = MERMAID_FENCE.sub(" ", text)
+    prose = re.sub(r"^```\w*$", " ", prose, flags=re.M)   # any other fence keeps its content, only the fence lines go
+    missing = []
+    for token in sorted(set(re.findall(r"`([^`]+)`", prose))):
+        if token.startswith("make "):
+            target = token.split()[1]
+            ok = re.search(rf"^{re.escape(target)}:", (REPO_ROOT / "Makefile").read_text(encoding="utf-8"), flags=re.M)
+        elif token.startswith("mart."):
+            name, *col = token.split(".")[1:]
+            ok = name in objects and (not col or re.search(rf"\b{re.escape(col[0])}\b", (SQL_DIR / "40_mart" / objects[name]).read_text(encoding="utf-8")) is not None)
+        elif "/" in token or token.endswith(".md") or token.endswith(".yml"):
+            ok = (DOCS / token).exists() or (REPO_ROOT / token).exists()
+        else:
+            ok = token in known
+        if not ok:
+            missing.append(f"`{token}`")
+    return missing
+
+
 def test_t19_every_query_view_rule_visual_and_name_exists():
     text = _text()
     missing = []
@@ -114,22 +142,7 @@ def test_t19_every_query_view_rule_visual_and_name_exists():
         rows = {int(n) for n in re.findall(r"^\| (\d+) \|", sheet[start:end], flags=re.M)}
         for v in sorted(wanted - rows):
             missing.append(f"page {page} visual {v}")
-    objects = _mart_objects()
-    known = _known_names()
-    prose = re.sub(r"```.*?```", " ", text, flags=re.S)   # a fenced block (the Mermaid path) is not a backticked name; the digit rule still reads it
-    for token in sorted(set(re.findall(r"`([^`]+)`", prose))):
-        if token.startswith("make "):
-            target = token.split()[1]
-            ok = re.search(rf"^{re.escape(target)}:", (REPO_ROOT / "Makefile").read_text(encoding="utf-8"), flags=re.M)
-        elif token.startswith("mart."):
-            name, *col = token.split(".")[1:]
-            ok = name in objects and (not col or re.search(rf"\b{re.escape(col[0])}\b", (SQL_DIR / "40_mart" / objects[name]).read_text(encoding="utf-8")) is not None)
-        elif "/" in token or token.endswith(".md") or token.endswith(".yml"):
-            ok = (DOCS / token).exists() or (REPO_ROOT / token).exists()
-        else:
-            ok = token in known
-        if not ok:
-            missing.append(f"`{token}`")
+    missing.extend(_missing_names(text))
     assert not missing, "REQUESTS.md names things that do not exist: " + ", ".join(missing)
 
 
@@ -142,3 +155,10 @@ def test_t19_no_percentage_decimal_or_other_number_from_the_data():
         stripped = re.sub(pat, " ", stripped, flags=re.M)
     leftovers = sorted(set(re.findall(r"\S*\d\S*", stripped)))
     assert not leftovers, f"digits outside the reference tokens (a count, a year, a value?): {leftovers}"
+
+
+def test_t19_name_check_skips_only_mermaid_fences():
+    """A diagram is not a name; a code fence of any other kind is still checked."""
+    assert _missing_names('```mermaid\nflowchart LR\n    a["`mart.not_a_view`"]\n```\n') == []
+    assert _missing_names("```sql\nSELECT * FROM `mart.not_a_view`\n```\n") == ["`mart.not_a_view`"]
+    assert _missing_names("prose naming `mart.not_a_view` outside any fence") == ["`mart.not_a_view`"]

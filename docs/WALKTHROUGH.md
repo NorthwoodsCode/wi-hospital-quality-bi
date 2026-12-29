@@ -103,7 +103,7 @@ The exact current periods and refresh dates are in the "Data sources" section at
 
 ### Four layers, one schema each
 
-[`sql/00_schemas.sql`](../sql/00_schemas.sql) creates four schemas if they do not exist:
+[`sql/00_schemas.sql`](../sql/00_schemas.sql) creates four schemas if they do not exist: The README's Model section draws this path as a diagram, with the test that guards each hop beside it.
 
 | Schema | Holds | Think of it as |
 |---|---|---|
@@ -997,7 +997,7 @@ so they pass and print a Python warning with the detail (D29); they are marked `
 | **T16** | Repository hygiene for the release gate: nothing under `private/` or `data/raw/` and no `.env` is tracked, and no term from the owner's own list (`private/H6_TERMS.txt`, H6) appears in a tracked text file; without the list the term check is skipped, with a warning under `RELEASE=1` |
 | **T17** | The H2 review worksheet: the name-group hint rule, one row per in-scope hospital sorted by CCN, decisions kept on a re-run, orphan rows reported, the apply step's rejections (missing date or source, `Unreviewed`, `Independent` without `owner_review`), other overrides kept, the hint never written to the map, and (with Chrome) the preview's system select disabled iff one system is exported (Phase 9) |
 | **T18** | The M12 recomputation: the cap constant agrees between the warehouse (0.97) and the mart (3) and is written once; every in-scope hospital-year recomputes within `settings.penalty_recompute_tolerance_pct` with no withheld input (fail); nationally every recomputable hospital-year matches (fail) and the withheld-input class is listed (warn, D69); the two exported views agree with the helpers and each other (sums, shares, ranks, top condition); Q16 runs; five labelled synthetic hospital-years in a rolled-back transaction pin a tie (with its ratio withheld), a binding cap, no indicator, a withheld input and an out-of-tolerance residual (Phase 10) |
-| **T19** | [`REQUESTS.md`](REQUESTS.md) carries its label line verbatim; every query, view, column, data value, rule code, build-sheet visual, setting and path it names exists; it holds no percentage, no decimal and no digit outside the reference tokens (C4); five entries, each with the six parts and two to four questions back; RQ5 declines part of its request (addendum Phase 11) |
+| **T19** | [`REQUESTS.md`](REQUESTS.md) carries its label line verbatim; every query, view, column, data value, rule code, build-sheet visual, setting and path it names exists; it holds no percentage, no decimal and no digit outside the reference tokens (C4); five entries, each with the six parts and two to four questions back; RQ5 declines part of its request (addendum Phase 11); a fenced Mermaid block is skipped by the backticked-name check only, the digit rule still reads it |
 | **T20** | `vw_hospital_summary`: one row per hospital in `vw_hospital` for the current program FY; every count equals the aggregate of `vw_hrrp_scorecard` for that year; lowest ≤ highest and both are the scorecard's extremes with `condition_code` as the tie-break; `hrrp_status` is the coverage reason; no penalty column (M7); the top condition's share on `vw_penalty` equals the rank-1 share in `vw_penalty_measure` (D71); the summary templates in the build sheet, the DAX measure and the preview carry no judgement word and share their fixed phrases (addendum Phase 12) |
 
 T1 to T14 are the BUILD_SPEC section 11 tests. T15 was added with the year-over-year view, T16 with the release

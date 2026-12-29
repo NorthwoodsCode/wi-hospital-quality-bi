@@ -140,27 +140,32 @@ To see the dashboard without the BI tool: open [`bi/preview/index.html`](bi/prev
 
 ## Model
 
-Every number travels one path, and a test sits on every hop; nothing is typed in by hand at any stage.
+Every number is computed along one path, and a test sits on every hop the build automates. The one human input is the health-system review (H2), and it has its own release gate.
 
 ```mermaid
 flowchart LR
-    cms["CMS file<br/>as published, footnotes and all"] --> raw
+    cms["CMS files<br/>as published, footnotes and all"] --> raw
+    cfg["config/settings.yml<br/>scope, thresholds, tolerance"] --> stg
+    seed["seed map: the AHRQ linkage file<br/>+ the human-reviewed overrides (H2)"] --> dw
     raw["raw<br/>every column NVARCHAR,<br/>nothing changed"] --> stg
-    stg["stg<br/>typed; sentinel text becomes<br/>NULL plus a reason;<br/>bad rows go to a reject table"] --> dw
-    dw["dw<br/>star schema, natural keys,<br/>national"] --> mart
-    mart["mart<br/>vw_* views scoped to the state;<br/>peer statistics; thresholds<br/>from settings, not literals"] --> exp
+    stg["stg<br/>typed; sentinel text becomes<br/>NULL plus a reason; bad rows<br/>go to a reject table"] --> dw
+    dw["dw<br/>star schema, surrogate keys over<br/>unique natural keys, national"] --> mart
+    mart["mart<br/>vw_* views scoped to the state;<br/>peer statistics; thresholds<br/>read from stg.settings"] --> exp
     exp["exports/*.csv"] --> prev["bi/preview<br/>every card computed<br/>in the browser"]
-    exp --> pbi["Power BI<br/>build sheet + measures.dax"]
-    mart --> find["docs/FINDINGS.md and the<br/>three README sentences,<br/>rendered by SQL"]
-    tRaw["T1 headers match config<br/>T12 the whole run is idempotent"] -.- raw
-    tStg["T2 CCN shape · T3 no sentinel text<br/>T5 raw = stg + rejects"] -.- stg
-    tDw["T4 keys unique · T7 no orphans<br/>T5 stg = dw + rejects"] -.- dw
-    tMart["T14 same-year join · T18 recomputation<br/>equals the published factor<br/>T20 summary equals the scorecard"] -.- mart
-    tExp["exports current ·<br/>committed preview equals the exports"] -.- exp
-    tDoc["doc tests · T19 no number<br/>in the request log"] -.- find
+    exp --> pbi["Power BI<br/>build sheet + measures.dax,<br/>built by hand (H3)"]
+    mart --> find["docs/FINDINGS.md and the<br/>README sentences, rendered by SQL<br/>(a few read dw directly)"]
+    tRaw["T1 headers match config"] -.- raw
+    tStg["T2 CCN shape · T3 no sentinel text<br/>T4 natural keys unique<br/>T5 raw = stg + rejects"] -.- stg
+    tDw["T4 natural keys unique · T7 no orphans<br/>T5 stg = dw + rejects<br/>T9 no Unreviewed hospital in scope<br/>(release gate)"] -.- dw
+    tMart["T12 transform and export twice give<br/>identical counts and export hashes<br/>T14 same-year join · T18 recomputation<br/>equals the published factor<br/>T20 summary equals the scorecard"] -.- mart
+    tExp["exports equal a fresh export<br/>(release gate)"] -.- exp
+    tPrev["committed preview equals<br/>a fresh render of the exports"] -.- prev
+    tDoc["findings render test; doc tests check<br/>the hand-written claims beside<br/>them against the data"] -.- find
     classDef guard stroke-dasharray: 4 4,font-size:12px
-    class tRaw,tStg,tDw,tMart,tExp,tDoc guard
+    class tRaw,tStg,tDw,tMart,tExp,tPrev,tDoc guard
 ```
+
+The star schema behind the dw layer:
 
 ```mermaid
 erDiagram

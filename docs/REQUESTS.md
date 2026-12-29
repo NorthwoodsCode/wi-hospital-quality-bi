@@ -19,7 +19,6 @@ never a typed year.
 
 ---
 
-
 The six parts, as the path every request takes:
 
 ```mermaid
@@ -28,8 +27,7 @@ flowchart LR
     qb --> def["Agreed definition<br/>the requester agrees to it<br/>before any query is written"]
     def --> by["Answered by<br/>a query, a view,<br/>a dashboard visual"]
     by --> cav["Caveats<br/>the method rules that apply"]
-    cav --> no["What this data cannot answer<br/>said plainly, with the reason"]
-    def -. "part of the ask has no data behind it" .-> dec["Declined in part<br/>with what can be answered instead"]
+    cav --> no["What this data cannot answer<br/>said plainly, with the reason; a part of the ask<br/>with no data behind it is declined here (RQ5)"]
 ```
 
 ## RQ1 "Are our heart failure readmissions getting worse?" (quality director)
