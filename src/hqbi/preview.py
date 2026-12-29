@@ -17,6 +17,8 @@ from __future__ import annotations
 import csv
 import json
 import shutil
+import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -313,6 +315,38 @@ def find_chrome(explicit: str | None = None) -> str:
             return found
     raise PreviewError("no Chrome or Chromium on PATH; pass --chrome /path/to/chrome")
 
+CHROME_FLAGS = ("--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1")
+
+
+def _render_page(binary: str, url: str, width: int, height: int, out: Path, budget_ms: int = 5000) -> None:
+    """Screenshot one URL with a headless Chrome at a fixed window size into ``out``. Chrome writes a temporary file
+    beside it, moved into place only on success, so a failed or timed-out render leaves a tracked PNG as it was."""
+    tmp = out.with_name(out.name + ".rendering.png")
+    tmp.unlink(missing_ok=True)
+    cmd = [binary, *CHROME_FLAGS, f"--window-size={width},{height}", f"--virtual-time-budget={budget_ms}", f"--screenshot={tmp}", url]
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
+    except subprocess.TimeoutExpired as exc:
+        tmp.unlink(missing_ok=True)
+        raise PreviewError(f"rendering {out.name} timed out") from exc
+    if result.returncode != 0 or not tmp.exists():
+        tmp.unlink(missing_ok=True)
+        raise PreviewError(f"rendering {out.name} failed (exit {result.returncode}): {result.stderr.strip()[-400:]}")
+    os.replace(tmp, out)
+
+
+def _page_overflows(binary: str, url: str, width: int, height: int, budget_ms: int = 5000) -> bool:
+    """True when the page's own load script marked its title with [OVERFLOW] (content past the fixed frame)."""
+    cmd = [binary, *CHROME_FLAGS, f"--window-size={width},{height}", f"--virtual-time-budget={budget_ms}", "--dump-dom", url]
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
+    except subprocess.TimeoutExpired as exc:
+        raise PreviewError(f"checking {url} for overflow timed out") from exc
+    if result.returncode != 0:
+        raise PreviewError(f"checking {url} for overflow failed (exit {result.returncode}): {result.stderr.strip()[-400:]}")
+    title = re.search(r"<title>(.*?)</title>", result.stdout, flags=re.S)
+    return bool(title and "[OVERFLOW]" in title.group(1))
+
 
 def screenshots(
     preview: Path = PREVIEW_PATH,
@@ -330,21 +364,7 @@ def screenshots(
     written = []
     for name, fragment, width, height in screenshot_targets(payload):
         out = dest_dir / name
-        out.unlink(missing_ok=True)  # never report a stale file as written
-        cmd = [
-            binary,
-            "--headless=new",
-            "--disable-gpu",
-            "--hide-scrollbars",
-            "--force-device-scale-factor=1",
-            f"--window-size={width},{height}",
-            "--virtual-time-budget=5000",
-            f"--screenshot={out}",
-            preview.resolve().as_uri() + fragment,
-        ]
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
-        if result.returncode != 0 or not out.exists():
-            raise PreviewError(f"screenshot {name} failed (exit {result.returncode}): {result.stderr.strip()[-400:]}")
+        _render_page(binary, preview.resolve().as_uri() + fragment, width, height, out)
         written.append(out)
         if verbose:
             print(f"wrote {out.relative_to(REPO_ROOT)} ({out.stat().st_size:,} bytes) from {fragment}")
@@ -361,12 +381,10 @@ def media(dest_dir: Path = MEDIA_DIR, chrome: str | None = None, verbose: bool =
         if not src.exists():
             raise PreviewError(f"{src} is missing")
         out = dest_dir / f"{name}.png"
-        out.unlink(missing_ok=True)
-        cmd = [binary, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
-               f"--window-size={width},{height}", "--virtual-time-budget=5000", f"--screenshot={out}", src.resolve().as_uri()]
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
-        if result.returncode != 0 or not out.exists():
-            raise PreviewError(f"media {name} failed (exit {result.returncode}): {result.stderr.strip()[-400:]}")
+        url = src.resolve().as_uri()
+        if _page_overflows(binary, url, width, height):
+            raise PreviewError(f"{src.name} spills past its {width}x{height} frame (its load script marked the title); shorten the text before rendering")
+        _render_page(binary, url, width, height, out)
         written.append(out)
         if verbose:
             print(f"wrote {out.relative_to(REPO_ROOT)} ({out.stat().st_size:,} bytes, {width}x{height})")

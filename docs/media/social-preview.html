@@ -16,9 +16,9 @@
   h1 { font-size: 56px; line-height: 1.08; margin: 14px 0 18px; max-width: 690px; font-weight: 700; }
   .sub { font-size: 23px; line-height: 1.35; color: #3c4043; max-width: 670px; }
   .chips { margin-top: 26px; display: flex; gap: 10px; flex-wrap: wrap; max-width: 690px; }
-  .chip { font-size: 19px; padding: 7px 15px; border-radius: 999px; background: #e6f0fb; color: #0e3d7e; font-weight: 600; }
-  .foot { position: absolute; left: 72px; bottom: 38px; font-size: 17px; color: #5f6368; max-width: 690px; line-height: 1.4; }
-  .shot { position: absolute; right: 48px; top: 70px; width: 440px; height: 500px; overflow: hidden; background: #fff;
+  .chip { font-size: 22px; padding: 8px 16px; border-radius: 999px; background: #e6f0fb; color: #0e3d7e; font-weight: 600; }
+  .foot { position: absolute; left: 72px; bottom: 44px; font-size: 20px; color: #5f6368; max-width: 690px; line-height: 1.4; }
+  .shot { position: absolute; right: 60px; top: 70px; width: 430px; height: 500px; overflow: hidden; background: #fff;
     border: 1px solid rgba(11, 11, 11, .14); border-radius: 10px; box-shadow: 0 12px 30px rgba(11, 11, 11, .14); }
   .shot img { position: absolute; left: -8px; top: -8px; width: 960px; }
 </style>
@@ -40,5 +40,10 @@
   <div class="foot">Public CMS and AHRQ data · suppression kept as NULL plus a reason · not affiliated with CMS, AHRQ or any health system</div>
   <div class="shot"><img src="../../bi/screenshots/page1.png" alt=""></div>
 </div>
+<script>
+  // `make media` refuses a render whose content spills past the fixed frame: the title gets a marker it can read.
+  addEventListener('load', () => { const b = document.body;   // the body is the fixed frame; its scroll extent is the content
+    if (b.scrollHeight > b.clientHeight || b.scrollWidth > b.clientWidth) document.title += ' [OVERFLOW]'; });
+</script>
 </body>
 </html>

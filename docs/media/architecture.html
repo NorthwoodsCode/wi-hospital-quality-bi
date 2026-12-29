@@ -46,7 +46,7 @@
       <div class="box"><b>CMS IPPS final-rule files</b><span>payment adjustment factors for two program years, with the per-condition inputs behind each one</span></div>
       <div class="box"><b>AHRQ Compendium linkage file</b><span>hospital to health-system map, saved by hand because the build cannot fetch it</span></div>
       <div class="box"><b>config/settings.yml</b><span>scope, thresholds and the recompute tolerance; no literal in the SQL</span></div>
-      <div class="human"><b>Human step H2.</b> The health-system review: a worksheet that needs a source, a URL and a date for every decision. A hospital nobody has reviewed stays labelled as such, never guessed.</div>
+      <div class="human"><b>Human step H2.</b> The health-system review: a worksheet that needs a source, a URL and a date for every owner-review decision. A hospital nobody has reviewed stays labelled as such, never guessed.</div>
     </div>
     <div class="arrow">›</div>
     <div class="col">
@@ -54,7 +54,7 @@
       <div class="layers">
         <div class="layer"><div class="name">raw</div><div class="what">every column NVARCHAR, as published, nothing changed</div><div class="tests">T1 headers match config</div></div>
         <div class="layer"><div class="name">stg</div><div class="what">typed; sentinel text becomes NULL plus a reason; a row that fails a rule goes to a reject table; the settings land here</div><div class="tests">T2 CCN shape · T3 no sentinel text · T4 natural keys unique · T5 raw = stg + rejects</div></div>
-        <div class="layer"><div class="name">dw</div><div class="what">star schema: hospital, measure, period and health-system dimensions, one fact table per file, surrogate keys over unique natural keys, national</div><div class="tests">T4 · T5 stg = dw + rejects · T7 no orphans · T9 no unreviewed hospital in scope (release gate)</div></div>
+        <div class="layer"><div class="name">dw</div><div class="what">star schema: hospital, measure, period, health-system and footnote dimensions; one fact table per subject, both program years in one; surrogate keys over unique natural keys; national</div><div class="tests">T4 · T5 stg = dw + rejects · T7 no orphans · T9 no unreviewed hospital in scope (release gate)</div></div>
         <div class="layer"><div class="name">mart</div><div class="what">flat vw_* views scoped to the state: peer statistics with guards, coverage by reason, the trend with its method-break flag, the payment reduction recomputed beside the published factor, one summary row per hospital</div><div class="tests">T12 rebuild twice, identical · T14 same-year join · T18 recomputation equals the published factor · T20 summary equals the scorecard</div></div>
       </div>
       <div class="box" style="margin-top:10px"><b>Query catalog Q01 to Q16</b><span>one business question per file, with question, technique, grain and caveats in its header: windows, PERCENTILE_CONT, conditional pivots, anti-joins, LAG over program years, attribution with a reconciliation</span></div>
@@ -71,9 +71,9 @@
   </div>
   <div class="gates">
     <div class="box"><b>make all</b><span>up, ingest, load, transform, test, export, preview, findings: one idempotent rebuild from the public files on a clean machine with Docker</span></div>
-    <div class="box"><b>make test, RELEASE=1 make test</b><span>the numbered tests T1 to T20 and the unit files; warn-level checks become failures at release; synthetic rows only as labelled edge cases rolled back in a transaction</span></div>
+    <div class="box"><b>make test, RELEASE=1 make test</b><span>the numbered tests T1 to T20 and the unit files, synthetic rows only as labelled edge cases rolled back in a transaction; RELEASE=1 adds the release gates: an unreviewed hospital in scope (T9) or stale exports fail the run, and the term grep (T16) waits for the owner's list</span></div>
     <div class="box"><b>CI and Pages</b><span>CI loads the committed fixtures with no network and runs the suite; Pages rebuilds the preview, diffs it against the committed page and publishes it</span></div>
-    <div class="box"><b>Human steps</b><span>H2 the health-system review, H3 the dashboard built from the sheet, H4 its own screenshots, H6 the owner's term list grepped across the repository; each marked where it is open</span></div>
+    <div class="box"><b>Human steps</b><span>H2 the health-system review, H3 the dashboard built from the sheet, H4 its own screenshots, H6 the owner's term list grepped across the repository (absent until supplied)</span></div>
   </div>
   <div class="rules">
     <div>Public aggregate data only</div>
@@ -86,5 +86,10 @@
     <div>Not affiliated with CMS, AHRQ or any health system</div>
   </div>
 </div>
+<script>
+  // `make media` refuses a render whose content spills past the fixed frame: the title gets a marker it can read.
+  addEventListener('load', () => { const b = document.body;   // the body is the fixed frame; its scroll extent is the content
+    if (b.scrollHeight > b.clientHeight || b.scrollWidth > b.clientWidth) document.title += ' [OVERFLOW]'; });
+</script>
 </body>
 </html>
