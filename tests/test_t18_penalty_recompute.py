@@ -241,6 +241,9 @@ def _rows(cur, sql: str, *params):
 
 def test_t18_labelled_synthetic_edge_rows(txn):
     cur = txn.cursor()
+    cur.execute("SELECT OBJECT_ID('mart.penalty_recompute'), OBJECT_ID('mart.vw_penalty'), OBJECT_ID('mart.vw_penalty_measure')")
+    if any(v is None for v in cur.fetchone()):
+        pytest.skip("Phase 10 views not built yet")
     cur.execute("SELECT COUNT(*) FROM dw.dim_hospital WHERE facility_id LIKE %s", (SYNTHETIC_PREFIX + "%",))
     if cur.fetchone()[0]:
         pytest.skip("the warehouse holds a real CCN with the test prefix")
@@ -249,10 +252,11 @@ def test_t18_labelled_synthetic_edge_rows(txn):
     cur.execute("SELECT MAX(program_fy) FROM dw.fact_hrrp_penalty")
     fy = cur.fetchone()[0]
     six = lambda **over: {c: dict(N_ROW, **over.get(c, {})) for c in ("AMI", "CABG", "COPD", "HF", "HIPKNEE", "PN")}  # noqa: E731
-    # (a) a Y indicator on a tie at four decimals (D52) contributes 0 and has no rank; the other Y row carries it all
+    # (a) a Y indicator on a tie at four decimals (D52) contributes 0 and has no rank, even with its DRG payment ratio
+    #     withheld (the ratio cannot change a 0); the other Y row carries it all, and the hospital-year stays recomputable
     _hospital_year(cur, "529901", state, fy, "1.0000", "0.9980", six(
         CABG=dict(err="1.0100", median="1.0000", indicator=1, ratio="0.2000"),     # 1 x 0.2 x 0.01 x 100 = 0.2
-        COPD=dict(err="0.9935", median="0.9935", indicator=1, ratio="0.0100")))    # tie: max(0, 0) = 0
+        COPD=dict(err="0.9935", median="0.9935", indicator=1, ratio=None)))        # tie: max(0, 0) = 0, ratio withheld
     # (b) a binding cap: 4.8135 + 1.203375 = 6.016875 uncapped, capped to 3, published at the cap
     _hospital_year(cur, "529902", state, fy, "0.9627", "0.9700", six(
         HF=dict(err="1.1000", median="1.0000", indicator=1, ratio="0.5000"),
@@ -279,7 +283,7 @@ def test_t18_labelled_synthetic_edge_rows(txn):
     assert (a["recompute_matches"], a["cap_binds_flag"], a["conditions_contributing"], a["top_contributing_condition"]) == (True, False, 1, "CABG")
     assert (pm["529901"]["CABG"]["penalty_contribution_pct"], pm["529901"]["CABG"]["contribution_share_pct"], pm["529901"]["CABG"]["contribution_rank"]) == (D("0.2000"), D("100.0"), 1)
     assert (pm["529901"]["COPD"]["penalty_contribution_pct"], pm["529901"]["COPD"]["contribution_share_pct"], pm["529901"]["COPD"]["contribution_rank"]) == (D("0.0000"), D("0.0"), None)
-    assert pm["529901"]["COPD"]["penalty_indicator"] is True
+    assert pm["529901"]["COPD"]["penalty_indicator"] is True and pm["529901"]["COPD"]["drg_payment_ratio"] is None
 
     b = pen["529902"]
     assert (b["penalty_uncapped_pct"], b["penalty_recomputed_pct"], b["recompute_residual_pct"]) == (D("6.0169"), D("3.0000"), D("0.0000"))

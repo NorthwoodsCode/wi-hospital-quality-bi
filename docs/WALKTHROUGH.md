@@ -543,7 +543,7 @@ once, in a CTE with a comment naming M6; T18 parses both files and asserts `(1 â
 on the data that a binding cap appears only on hospital-years CMS published at the cap. It is a program rule,
 not a setting.
 
-**What it costs.** Six more columns on one export and five on another, a bar chart and a card on page 2, and a
+**What it costs.** Seven more columns on one export and four on another, a bar chart and a card on page 2, and a
 test (T18) that has to be kept honest: it recomputes nothing itself, it reads the helpers and compares, and it
 inserts five labelled synthetic hospital-years inside a rolled-back transaction (a tie, a binding cap, no
 indicator at all, a withheld input, an out-of-tolerance residual) to pin the edge behaviour.
@@ -632,8 +632,9 @@ whose discharge count is published can enter the weighted mean, and the view say
 
 ## 4. The query catalog
 
-Fifteen queries live in [`sql/queries/`](../sql/queries/), named `Qnn_<slug>.sql`. BUILD_SPEC section 9 asks for
-Q01 to Q12; Q13 to Q15 were added for the survey, spending and year-over-year material. Each file starts with a
+Sixteen queries live in [`sql/queries/`](../sql/queries/), named `Qnn_<slug>.sql`. BUILD_SPEC section 9 asks for
+Q01 to Q12; Q13 to Q15 were added for the survey, spending and year-over-year material, and Q16 (addendum Phase 10)
+for the penalty attribution. Each file starts with a
 header comment giving the question, the technique, the grain and the caveats, and declares its **parameters at the
 start** as `DECLARE` statements.
 
@@ -882,7 +883,8 @@ one row). The file text can also be pasted into any SQL client pointed at the `h
 - **Watch for.** Contributions are percentage points of **that hospital's** base operating DRG payments: no
   dollars, and never added or averaged across hospitals (M12 rule 6). When the cap binds the bars are shown
   uncapped and the shares are shares of the uncapped sum. The published factor is the fact; the recomputation is
-  the check (M6). A withheld input on a Y row leaves the whole recompute `NULL` (D69).
+  the check (M6). A withheld input on a Y row above the median leaves the whole recompute `NULL`, shares and
+  ranks included; a Y row at or below the median contributes 0 whatever its ratio (D69).
 - **Rules.** M6, M7, M12, D52, D68, D69, T18.
 
 ---
@@ -963,10 +965,11 @@ so they pass and print a Python warning with the detail (D29); they are marked `
 | **T15** | The year-over-year view compares a hospital's measure only with its own prior year, computes a change only when both report, flags the method break exactly as `settings.yml` places it, keeps single-year findings on the current FY, and partitions scorecard statistics per program FY (Phase 7) |
 | **T16** | Repository hygiene for the release gate: nothing under `private/` or `data/raw/` and no `.env` is tracked, and no term from the owner's own list (`private/H6_TERMS.txt`, H6) appears in a tracked text file; without the list the term check is skipped, with a warning under `RELEASE=1` |
 | **T17** | The H2 review worksheet: the name-group hint rule, one row per in-scope hospital sorted by CCN, decisions kept on a re-run, orphan rows reported, the apply step's rejections (missing date or source, `Unreviewed`, `Independent` without `owner_review`), other overrides kept, the hint never written to the map, and (with Chrome) the preview's system select disabled iff one system is exported (Phase 9) |
-| **T18** | The M12 recomputation: the cap constant agrees between the warehouse (0.97) and the mart (3) and is written once; every in-scope hospital-year recomputes within `settings.penalty_recompute_tolerance_pct` with no withheld input (fail); nationally every recomputable hospital-year matches (fail) and the withheld-input class is listed (warn, D69); the two exported views agree with the helpers and each other (sums, shares, ranks, top condition); Q16 runs; five labelled synthetic hospital-years in a rolled-back transaction pin a tie, a binding cap, no indicator, a withheld input and an out-of-tolerance residual (Phase 10) |
+| **T18** | The M12 recomputation: the cap constant agrees between the warehouse (0.97) and the mart (3) and is written once; every in-scope hospital-year recomputes within `settings.penalty_recompute_tolerance_pct` with no withheld input (fail); nationally every recomputable hospital-year matches (fail) and the withheld-input class is listed (warn, D69); the two exported views agree with the helpers and each other (sums, shares, ranks, top condition); Q16 runs; five labelled synthetic hospital-years in a rolled-back transaction pin a tie (with its ratio withheld), a binding cap, no indicator, a withheld input and an out-of-tolerance residual (Phase 10) |
 
-T1 to T14 are the BUILD_SPEC section 11 tests. T15 was added with the year-over-year view and T16 with the release
-gate, and both are in the suite and in this table.
+T1 to T14 are the BUILD_SPEC section 11 tests. T15 was added with the year-over-year view, T16 with the release
+gate, T17 with the review worksheet and T18 with the M12 recomputation (addendum Phases 9 and 10); all four are in
+the suite and in this table.
 
 ### The edge-case tests and what a synthetic row may be
 

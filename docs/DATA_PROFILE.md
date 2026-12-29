@@ -2759,7 +2759,7 @@ None.
 
 Every row of `dw.fact_hrrp_penalty`, recomputed by `mart.penalty_recompute` (the definition behind `vw_penalty`, F22 and T18): sum of the six M12 contributions, capped at 3, against the published `penalty_pct`. 'Within tolerance' = |residual| ≤ `settings.penalty_recompute_tolerance_pct` = 0.0100; 'not recomputable' = an indicator row with a withheld input (D69). The published factor is the reported value; this is the check beside it.
 
-| program FY | rows | hospital-years | within tolerance | outside tolerance | not recomputable | largest abs residual (points) | cap binds | at cap (published) | no contribution |
+| program FY | part | hospital-years | within tolerance | outside tolerance | not recomputable | largest abs residual (points) | cap binds | at cap (published) | no contribution |
 |---|---|---|---|---|---|---|---|---|---|
 | 2026 | in scope (WI) | 64 | 64 | 0 | 0 | 0.0051 | 1 | 1 | 19 |
 | 2026 | other states | 2,839 | 2,839 | 0 | 0 | 0.0063 | 14 | 14 | 570 |

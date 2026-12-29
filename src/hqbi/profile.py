@@ -694,7 +694,7 @@ def penalty_recompute_section(states: list[str]) -> list[str]:
         rows = [[str(fy), part if part != "in scope" else f"in scope ({scope})", f"{n:,}", f"{ok:,}", f"{bad:,}", f"{na:,}",
                  "" if mx is None else f"{mx:.4f}", f"{cb:,}", f"{ac:,}", f"{zero:,}"]
                 for fy, part, n, ok, bad, na, mx, cb, ac, zero in cur.fetchall()]
-        L += _table(["program FY", "rows", "hospital-years", "within tolerance", "outside tolerance", "not recomputable",
+        L += _table(["program FY", "part", "hospital-years", "within tolerance", "outside tolerance", "not recomputable",
                      "largest abs residual (points)", "cap binds", "at cap (published)", "no contribution"], rows)
         L.append("")
         cur.execute("""

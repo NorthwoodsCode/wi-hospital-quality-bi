@@ -11,7 +11,8 @@
 -- Per condition (M12):
 --   contribution_pct = neutrality_modifier x drg_payment_ratio x max(ERR - CMS peer-group median ERR, 0) x 100
 --                      where CMS's penalty indicator is Y; 0 where it is N or NULL;
---                      NULL only where the indicator is Y and an input is withheld (D69)
+--                      NULL only where the indicator is Y, the ERR is above the median (or unknown) and an input is
+--                      withheld (D69); a Y row at or below the median contributes 0 even with a withheld ratio
 -- The value is left unrounded here: sums are taken first and rounded last (M12 rule 4). ERR and the median are
 -- the payment file's own (M7); excess_vs_peer_median is their difference as stored in dw (exact at four
 -- decimals). A Y indicator on a tie at four decimals (D52) contributes 0. The unit is percentage points of the
@@ -22,14 +23,14 @@ SELECT
     pm.measure_key,
     pm.program_fy,
     f.neutrality_modifier,
-    CASE WHEN pm.penalty_indicator = 1
-         THEN f.neutrality_modifier * pm.drg_payment_ratio * 100
-              * CASE WHEN pm.excess_vs_peer_median > 0  THEN pm.excess_vs_peer_median
-                     WHEN pm.excess_vs_peer_median IS NULL THEN NULL
-                     ELSE 0 END
-         ELSE 0 END                                                                           AS contribution_pct,
-    CAST(CASE WHEN pm.penalty_indicator = 1 AND (pm.drg_payment_ratio IS NULL OR pm.excess_vs_peer_median IS NULL OR f.neutrality_modifier IS NULL)
-              THEN 1 ELSE 0 END AS BIT)                                                       AS input_withheld_flag
+    CASE WHEN pm.penalty_indicator IS NULL OR pm.penalty_indicator = 0 THEN 0                -- N or NULL: no contribution
+         WHEN pm.excess_vs_peer_median <= 0 THEN 0                                            -- Y on a tie or below the median (D52): 0 whatever the ratio
+         WHEN pm.excess_vs_peer_median IS NULL OR pm.drg_payment_ratio IS NULL OR f.neutrality_modifier IS NULL THEN NULL   -- Y with a withheld input (D69)
+         ELSE f.neutrality_modifier * pm.drg_payment_ratio * 100 * pm.excess_vs_peer_median END AS contribution_pct,
+    CAST(CASE WHEN pm.penalty_indicator = 1
+               AND (pm.excess_vs_peer_median IS NULL
+                    OR (pm.excess_vs_peer_median > 0 AND (pm.drg_payment_ratio IS NULL OR f.neutrality_modifier IS NULL)))
+              THEN 1 ELSE 0 END AS BIT)                                                       AS input_withheld_flag   -- the same condition as the NULL branch above
 FROM dw.fact_hrrp_penalty_measure AS pm
 JOIN dw.fact_hrrp_penalty         AS f ON f.hospital_key = pm.hospital_key AND f.program_fy = pm.program_fy;
 GO
@@ -192,11 +193,11 @@ SELECT
     pm.drg_payment_ratio,
     pm.drg_payment_ratio_reason,
     c.neutrality_modifier,                                        -- the hospital-year's modifier, repeated on each condition row (M12)
-    CAST(c.contribution_pct AS DECIMAL(8,4))                      AS penalty_contribution_pct,   -- M12; 0 for an N or NULL indicator; NULL only when an input is withheld on a Y row
+    CAST(c.contribution_pct AS DECIMAL(8,4))                      AS penalty_contribution_pct,   -- M12; 0 for an N or NULL indicator or a Y row at or below the median; NULL only when an input is withheld on a Y row above it (D69)
     CAST(CASE WHEN rc.penalty_uncapped_pct > 0
-              THEN 100.0 * CAST(c.contribution_pct AS DECIMAL(18,8)) / CAST(rc.penalty_uncapped_pct AS DECIMAL(18,8)) END AS DECIMAL(5,1)) AS contribution_share_pct,   -- share of the uncapped sum; NULL when that sum is 0 or unknown
+              THEN 100.0 * CAST(c.contribution_pct AS DECIMAL(18,8)) / CAST(rc.penalty_uncapped_pct AS DECIMAL(18,8)) END AS DECIMAL(5,1)) AS contribution_share_pct,   -- share of the uncapped sum; NULL when that sum is 0 or the hospital-year is not recomputable (D69)
     CASE WHEN c.contribution_pct > 0 AND rc.penalty_uncapped_pct IS NOT NULL
-         THEN ROW_NUMBER() OVER (PARTITION BY pm.hospital_key, pm.program_fy ORDER BY c.contribution_pct DESC, m.condition_code) END AS contribution_rank,   -- 1 = largest; NULL where the contribution is 0
+         THEN ROW_NUMBER() OVER (PARTITION BY pm.hospital_key, pm.program_fy ORDER BY c.contribution_pct DESC, m.condition_code) END AS contribution_rank,   -- 1 = largest; NULL where the contribution is 0 or the hospital-year is not recomputable (D69: a partial ranking could name the wrong top condition)
     f.excess_readmission_ratio    AS pdc_excess_readmission_ratio, -- same hospital, measure and program FY only (M7)
     CAST(CASE WHEN rf.program_fy IS NULL THEN 0 ELSE 1 END AS BIT) AS pdc_ratio_file_loaded,
     CASE WHEN pm.err IS NOT NULL AND f.excess_readmission_ratio IS NOT NULL

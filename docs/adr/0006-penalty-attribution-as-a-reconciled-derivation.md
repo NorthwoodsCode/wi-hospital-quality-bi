@@ -32,8 +32,10 @@ only rows it cannot reproduce are a handful of indicator rows with a withheld DR
 2. **Unrounded in, rounded out.** The contributions are summed at full precision and cast only in the exported
    columns, so the sum of the displayed contributions can differ from the displayed sum by rounding, never by
    method.
-3. **Honest NULLs.** A Y row with a withheld input leaves its contribution and every recomputed column of that
-   hospital-year `NULL`. A partial sum that happens to land within the tolerance is not a match.
+3. **Honest NULLs.** A Y row above the median with a withheld input leaves its contribution and every recomputed
+   column of that hospital-year `NULL`, every condition's share and rank included. A partial sum that happens to
+   land within the tolerance is not a match, and a partial ranking never names a top condition. A Y row at or
+   below the median contributes 0 whatever its ratio: no ratio can change a 0.
 4. **The cap is a program constant,** written as 0.97 in the warehouse (`at_cap_flag`) and as 3 in the mart, each
    once and with a comment, and T18 asserts they agree. It is not a setting, because it is not the repository's
    to change.

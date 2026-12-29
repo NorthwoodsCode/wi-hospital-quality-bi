@@ -191,9 +191,10 @@ Rules that go with it:
 8. The cap is a program constant, not a setting. `at_cap_flag` writes it as the literal 0.97 in
    `sql/30_dw/80_fact_hrrp_penalty.sql`; `mart.penalty_recompute` writes it once as 3, with a comment naming M6,
    and T18 asserts the two agree.
-9. A Y indicator on a tie at four decimals (D52) contributes 0. A Y row with a withheld input (a `.` in the DRG
-   payment ratio, D69) leaves its contribution, and the whole hospital-year's recomputation, `NULL`: a partial sum
-   is never shown as a match.
+9. A Y indicator on a tie at four decimals (D52) contributes 0, whatever its DRG payment ratio. A Y row above the
+   median with a withheld input (a `.` in the DRG payment ratio, D69) leaves its contribution, and the whole
+   hospital-year's recomputation, `NULL`, including every condition's share and rank: a partial sum is never shown
+   as a match, and a partial ranking never names a top condition.
 
 The formula is written once, in `mart.penalty_contribution` and `mart.penalty_recompute`
 (`sql/40_mart/70_vw_penalty.sql`); `vw_penalty`, `vw_penalty_measure`, Q16, findings F22 and F23, the profile

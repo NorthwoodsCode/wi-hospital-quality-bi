@@ -113,7 +113,7 @@ Footer Text Penalty =
 Penalty Contribution =
 IF (
     HASONEVALUE ( vw_penalty_measure[hospital_id] ) && HASONEVALUE ( vw_penalty_measure[program_fy] ),
-    SUM ( vw_penalty_measure[penalty_contribution_pct] )   // one condition in context: its contribution; the bars of visual 16 sum to the uncapped value
+    SUM ( vw_penalty_measure[penalty_contribution_pct] )   // one condition in context: its contribution; the bars of visual 16 sum to the uncapped value within rounding
 )
 
 Penalty Uncapped % =

@@ -18,6 +18,7 @@ hospital 'Unreviewed', and a warning says so (D28).
 from __future__ import annotations
 
 import csv
+import shutil
 import re
 import sys
 from pathlib import Path
@@ -128,12 +129,14 @@ def read_csv_rows(path: Path, headers: list[str]) -> list[dict[str, str]]:
         return rows
 
 
-def validate_overrides(rows: list[dict[str, str]], path: Path) -> dict[str, dict[str, str]]:
+def validate_overrides(rows: list[dict[str, str]], path: Path, lines: list[int] | None = None) -> dict[str, dict[str, str]]:
     """Hand-maintained rows must be unambiguous: one row per hospital, a known mapping_source, an ISO date
-    for human-confirmed rows, and 'Independent' only from a human (§6.4)."""
+    for human-confirmed rows, and 'Independent' only from a human (§6.4). `lines` gives each row's line in the
+    file when the rows are a filtered subset (the worksheet); otherwise rows are numbered from line 2."""
     where = _rel(path)
     out: dict[str, dict[str, str]] = {}
-    for i, r in enumerate(rows, start=2):
+    for idx, r in enumerate(rows):
+        i = lines[idx] if lines else idx + 2
         fid = normalise_ccn(r["facility_id"])
         if len(fid) != 6:
             raise SystemExit(f"{where} line {i}: facility_id {r['facility_id']!r} is not a six-character CCN")
@@ -363,15 +366,34 @@ def build_worksheet(path: Path = DEFAULT_WORKSHEET) -> list[dict[str, str]]:
     hospitals = in_scope_hospitals(states)
     linkage_file = _find_linkage_file(linkage_dir)
     linkage = read_ahrq_linkage(linkage_file) if linkage_file else {}
+    return write_merged_worksheet(path, hospitals, current, linkage,
+                                  ahrq_note="filled" if linkage else f"blank (no linkage file under {_rel(linkage_dir)}, D11)")
+
+
+def write_merged_worksheet(path: Path, hospitals: list[tuple[str, str, str]], current: dict[str, dict[str, str]],
+                           linkage: dict[str, tuple[str, str]], ahrq_note: str = "") -> list[dict[str, str]]:
+    """The file half of `build_worksheet`, with no database: merge into an existing worksheet and write it. A row
+    that has left the scope is dropped from the new file; when it carried a decision, the previous file is kept
+    beside it as `<name>.bak` and the dropped values are printed, so checked work is never lost silently."""
     existing = read_worksheet(path) if path.exists() else []
     rows, orphans = worksheet_rows(hospitals, current, linkage, existing)
+    kept = {normalise_ccn(r["facility_id"]): r for r in existing}
+    lost = [kept[o] for o in orphans if any(kept[o][c] for c in DECISION_COLUMNS)]
+    if lost:
+        backup = path.with_name(path.name + ".bak")
+        shutil.copyfile(path, backup)
+        print(f"WARNING: {len(lost)} worksheet row(s) with a decision are not in scope any more and are not in the new file; "
+              f"the previous file is kept as {_rel(backup)}:", file=sys.stderr)
+        for r in lost:
+            print("  " + ", ".join(f"{c}={r[c]}" for c in ("facility_id", *DECISION_COLUMNS) if r[c]), file=sys.stderr)
     write_worksheet(path, rows)
     decided = sum(1 for r in rows if r["decision_system"])
     hinted = sum(1 for r in rows if r["name_group_hint"])
-    print(f"wrote {_rel(path)}: {len(rows)} in-scope hospitals, {decided} with a decision, {hinted} with a name-group hint, "
-          f"AHRQ systems {'filled' if linkage else 'blank (no linkage file under ' + str(_rel(linkage_dir)) + ', D11)'}")
-    if orphans:
-        print(f"WARNING: {len(orphans)} worksheet row(s) are not in scope any more and were dropped: {', '.join(orphans)}", file=sys.stderr)
+    print(f"wrote {_rel(path)}: {len(rows)} in-scope hospitals, {decided} with a decision, {hinted} with a name-group hint"
+          + (f", AHRQ systems {ahrq_note}" if ahrq_note else ""))
+    dropped = len(orphans) - len(lost)
+    if dropped:
+        print(f"{dropped} undecided worksheet row(s) no longer in scope were dropped: {', '.join(o for o in orphans if kept[o] not in lost)}")
     if existing:
         print("existing decisions kept; fill decision_system, decision_source, source_url and verified_date, then `make seedmap-apply`")
     else:
@@ -383,17 +405,23 @@ def worksheet_to_overrides(rows: list[dict[str, str]], path: Path) -> dict[str, 
     """Filled worksheet rows -> validated override rows. The hint column is dropped here and never travels on.
     Worksheet rows are held to one rule more than the overrides file: an owner_review decision needs a source_url
     as well as a verified_date (H2 asks for both)."""
-    decided = []
+    decided, lines = [], []
     for i, r in enumerate(rows, start=2):
         if not r["decision_system"]:
+            filled = [c for c in DECISION_COLUMNS if c != "note" and r[c]]
+            if filled:   # a half-filled row is a mistake to fix, never something to skip silently
+                raise SystemExit(f"{_rel(path)} line {i}: {r['facility_id']} has {', '.join(filled)} but no decision_system; "
+                                 "fill decision_system or clear the row")
             continue
         decided.append({"facility_id": r["facility_id"], "facility_name": r["facility_name"], "health_system_name": r["decision_system"],
                         "mapping_source": r["decision_source"], "source_url": r["source_url"], "verified_date": r["verified_date"],
                         "note": r["note"]})
-    out = validate_overrides(decided, path)
+        lines.append(i)
+    out = validate_overrides(decided, path, lines)
+    line_of = {normalise_ccn(d["facility_id"]): i for d, i in zip(decided, lines)}
     for fid, r in out.items():
         if r["mapping_source"] == SOURCE_OWNER and not r["source_url"]:
-            raise SystemExit(f"{_rel(path)}: {fid} {SOURCE_OWNER} decisions need a source_url (H2 asks where the decision was checked)")
+            raise SystemExit(f"{_rel(path)} line {line_of[fid]}: {fid} {SOURCE_OWNER} decisions need a source_url (H2 asks where the decision was checked)")
     return out
 
 
@@ -404,13 +432,15 @@ def merge_overrides(existing: list[dict[str, str]], decided: dict[str, dict[str,
     return [by_id[k] for k in sorted(by_id)]
 
 
-def apply_worksheet(path: Path = DEFAULT_WORKSHEET) -> bool:
+def apply_worksheet(path: Path = DEFAULT_WORKSHEET, overrides_path: Path | None = None, build=None) -> bool:
     """`hqbi seedmap --apply-worksheet`: merge the worksheet's decisions into the overrides file, then rebuild
-    the map as `make seedmap` does. Returns whether anything changed. Running it twice changes nothing."""
+    the map as `make seedmap` does (`build`, by default build_seed_map; a test passes a stub). Returns whether
+    anything changed. Running it twice changes nothing."""
     if not path.exists():
         raise SystemExit(f"{_rel(path)} does not exist; run `make worksheet` first")
-    cfg = datasets_config()
-    overrides_path = REPO_ROOT / cfg["seeds"]["health_system_overrides"]["file"]
+    if overrides_path is None:
+        overrides_path = REPO_ROOT / datasets_config()["seeds"]["health_system_overrides"]["file"]
+    build = build or build_seed_map
     decided = worksheet_to_overrides(read_worksheet(path), path)
     existing = read_csv_rows(overrides_path, MAP_HEADERS)
     validate_overrides(existing, overrides_path)
@@ -425,5 +455,5 @@ def apply_worksheet(path: Path = DEFAULT_WORKSHEET) -> bool:
         print(f"wrote {_rel(overrides_path)}: {len(decided)} decision(s) from {_rel(path)}, {len(merged)} override rows in all")
     else:
         print(f"{_rel(overrides_path)} already holds every decision in {_rel(path)} ({len(merged)} rows)")
-    _rows, map_changed = build_seed_map(write=True)
+    _rows, map_changed = build(write=True)
     return changed or map_changed
