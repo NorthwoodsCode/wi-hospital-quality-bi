@@ -2639,7 +2639,7 @@ Suppressed values (typed column is NULL, reason kept; R3):
 | table | rows (national) | rows (WI) |
 |---|---|---|
 | `dw.dim_footnote` | 32 |  |
-| `dw.dim_health_system` | 2 |  |
+| `dw.dim_health_system` | 27 |  |
 | `dw.dim_hospital` | 5,435 | 143 |
 | `dw.dim_measure` | 128 |  |
 | `dw.dim_period` | 8 |  |
@@ -2659,7 +2659,8 @@ Health-system mapping source on `dim_hospital` (§6.4; `none` means `Unreviewed`
 
 | mapping_source | hospitals (national) | hospitals (WI) |
 |---|---|---|
-| `none` | 5,435 | 143 |
+| `ahrq_2023` | 104 | 104 |
+| `none` | 5,331 | 39 |
 
 Rows of `stg.hcahps` not in `dw.fact_hcahps` (`dw.reject_fact_hcahps`):
 

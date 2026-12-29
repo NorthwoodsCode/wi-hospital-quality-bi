@@ -130,20 +130,224 @@ Query: `sql/findings/F10_systems.sql`
 
 | health_system | system_mapping_source | measure | program_fy | hospitals_with_rows | hospitals_reporting | hospitals_in_weighted_mean | weighted_ratio | simple_mean_ratio | count_above_1 |
 |---|---|---|---|---|---|---|---|---|---|
-| Unreviewed | none | AMI | 2026 | 64 | 35 | 20 | 0.9864 | 0.9851 | 12 |
-| Unreviewed | none | AMI | 2025 | 64 | 35 | 22 | 0.9960 | 0.9819 | 13 |
-| Unreviewed | none | CABG | 2026 | 64 | 19 | 7 | 1.0074 | 0.9854 | 9 |
-| Unreviewed | none | CABG | 2025 | 64 | 19 | 7 | 1.0089 | 0.9907 | 8 |
-| Unreviewed | none | COPD | 2025 | 64 | 49 | 17 | 0.9805 | 0.9739 | 14 |
-| Unreviewed | none | COPD | 2026 | 64 | 50 | 21 | 0.9847 | 0.9815 | 12 |
-| Unreviewed | none | HF | 2025 | 64 | 59 | 52 | 0.9691 | 0.9772 | 20 |
-| Unreviewed | none | HF | 2026 | 64 | 59 | 50 | 0.9756 | 0.9762 | 18 |
-| Unreviewed | none | HIPKNEE | 2025 | 64 | 27 | 3 | 0.8823 | 0.9687 | 10 |
-| Unreviewed | none | HIPKNEE | 2026 | 64 | 22 | 3 | 0.8926 | 0.9956 | 11 |
-| Unreviewed | none | PN | 2025 | 64 | 60 | 44 | 0.9963 | 0.9761 | 20 |
-| Unreviewed | none | PN | 2026 | 64 | 60 | 44 | 1.0004 | 0.9803 | 20 |
+| Advocate Health | ahrq_2023 | AMI | 2026 | 13 | 6 | 4 | 0.9372 | 0.9663 | 2 |
+| Advocate Health | ahrq_2023 | AMI | 2025 | 13 | 6 | 4 | 0.9430 | 0.9690 | 1 |
+| Advocate Health | ahrq_2023 | CABG | 2026 | 13 | 3 | 2 | 1.0007 | 1.0371 | 2 |
+| Advocate Health | ahrq_2023 | CABG | 2025 | 13 | 3 | 1 | 0.9992 | 1.0174 | 2 |
+| Advocate Health | ahrq_2023 | COPD | 2026 | 13 | 13 | 7 | 0.9779 | 0.9858 | 4 |
+| Advocate Health | ahrq_2023 | COPD | 2025 | 13 | 12 | 3 | 0.9492 | 0.9677 | 3 |
+| Advocate Health | ahrq_2023 | HF | 2025 | 13 | 13 | 12 | 0.9808 | 0.9874 | 2 |
+| Advocate Health | ahrq_2023 | HF | 2026 | 13 | 13 | 12 | 1.0060 | 1.0029 | 5 |
+| Advocate Health | ahrq_2023 | HIPKNEE | 2025 | 13 | 4 | 0 |  | 1.0270 | 2 |
+| Advocate Health | ahrq_2023 | HIPKNEE | 2026 | 13 | 4 | 0 |  | 1.1222 | 4 |
+| Advocate Health | ahrq_2023 | PN | 2026 | 13 | 13 | 11 | 1.0186 | 0.9934 | 5 |
+| Advocate Health | ahrq_2023 | PN | 2025 | 13 | 13 | 11 | 1.0095 | 0.9871 | 5 |
+| Ascension Health | ahrq_2023 | AMI | 2026 | 7 | 4 | 4 | 1.0496 | 1.0585 | 4 |
+| Ascension Health | ahrq_2023 | AMI | 2025 | 7 | 4 | 3 | 1.0499 | 1.0334 | 3 |
+| Ascension Health | ahrq_2023 | CABG | 2026 | 7 | 2 | 1 | 1.0747 | 1.0242 | 1 |
+| Ascension Health | ahrq_2023 | CABG | 2025 | 7 | 2 | 1 | 1.0938 | 1.0211 | 1 |
+| Ascension Health | ahrq_2023 | COPD | 2026 | 7 | 5 | 0 |  | 0.9623 | 0 |
+| Ascension Health | ahrq_2023 | COPD | 2025 | 7 | 5 | 2 | 1.0323 | 0.9942 | 2 |
+| Ascension Health | ahrq_2023 | HF | 2026 | 7 | 5 | 4 | 0.9267 | 0.9288 | 0 |
+| Ascension Health | ahrq_2023 | HF | 2025 | 7 | 5 | 4 | 0.9215 | 0.9249 | 0 |
+| Ascension Health | ahrq_2023 | HIPKNEE | 2025 | 7 | 5 | 2 | 0.9099 | 0.8968 | 1 |
+| Ascension Health | ahrq_2023 | HIPKNEE | 2026 | 7 | 5 | 2 | 0.8917 | 0.9763 | 2 |
+| Ascension Health | ahrq_2023 | PN | 2025 | 7 | 5 | 5 | 1.0063 | 0.9927 | 3 |
+| Ascension Health | ahrq_2023 | PN | 2026 | 7 | 5 | 5 | 0.9786 | 0.9830 | 3 |
+| Aspirus | ahrq_2023 | AMI | 2025 | 6 | 1 | 1 | 0.9621 | 0.9621 | 0 |
+| Aspirus | ahrq_2023 | AMI | 2026 | 6 | 1 | 1 | 0.9345 | 0.9345 | 0 |
+| Aspirus | ahrq_2023 | CABG | 2025 | 6 | 1 | 0 |  | 0.8811 | 0 |
+| Aspirus | ahrq_2023 | CABG | 2026 | 6 | 1 | 0 |  | 0.8696 | 0 |
+| Aspirus | ahrq_2023 | COPD | 2025 | 6 | 6 | 1 | 1.0117 | 0.9953 | 4 |
+| Aspirus | ahrq_2023 | COPD | 2026 | 6 | 6 | 1 | 0.9985 | 0.9880 | 1 |
+| Aspirus | ahrq_2023 | HF | 2026 | 6 | 6 | 5 | 0.9420 | 0.9669 | 0 |
+| Aspirus | ahrq_2023 | HF | 2025 | 6 | 6 | 6 | 0.9483 | 0.9860 | 4 |
+| Aspirus | ahrq_2023 | HIPKNEE | 2026 | 6 | 1 | 0 |  | 0.8655 | 0 |
+| Aspirus | ahrq_2023 | HIPKNEE | 2025 | 6 | 2 | 0 |  | 0.9623 | 0 |
+| Aspirus | ahrq_2023 | PN | 2025 | 6 | 6 | 3 | 0.9750 | 0.9527 | 1 |
+| Aspirus | ahrq_2023 | PN | 2026 | 6 | 6 | 2 | 0.9706 | 0.9525 | 0 |
+| Bellin Health Systems | ahrq_2023 | AMI | 2025 | 1 | 1 | 1 | 0.9627 | 0.9627 | 0 |
+| Bellin Health Systems | ahrq_2023 | AMI | 2026 | 1 | 1 | 1 | 0.9857 | 0.9857 | 0 |
+| Bellin Health Systems | ahrq_2023 | CABG | 2026 | 1 | 1 | 0 |  | 0.8748 | 0 |
+| Bellin Health Systems | ahrq_2023 | CABG | 2025 | 1 | 1 | 0 |  | 0.9112 | 0 |
+| Bellin Health Systems | ahrq_2023 | COPD | 2026 | 1 | 1 | 1 | 1.0150 | 1.0150 | 1 |
+| Bellin Health Systems | ahrq_2023 | COPD | 2025 | 1 | 1 | 0 |  | 0.9368 | 0 |
+| Bellin Health Systems | ahrq_2023 | HF | 2025 | 1 | 1 | 1 | 0.9008 | 0.9008 | 0 |
+| Bellin Health Systems | ahrq_2023 | HF | 2026 | 1 | 1 | 1 | 0.8864 | 0.8864 | 0 |
+| Bellin Health Systems | ahrq_2023 | HIPKNEE | 2026 | 1 | 0 | 0 |  |  | 0 |
+| Bellin Health Systems | ahrq_2023 | HIPKNEE | 2025 | 1 | 0 | 0 |  |  | 0 |
+| Bellin Health Systems | ahrq_2023 | PN | 2026 | 1 | 1 | 0 |  | 0.9168 | 0 |
+| Bellin Health Systems | ahrq_2023 | PN | 2025 | 1 | 1 | 0 |  | 0.9191 | 0 |
+| Beloit Health System | ahrq_2023 | AMI | 2026 | 1 | 1 | 0 |  | 0.9808 | 0 |
+| Beloit Health System | ahrq_2023 | AMI | 2025 | 1 | 1 | 1 | 0.9704 | 0.9704 | 0 |
+| Beloit Health System | ahrq_2023 | CABG | 2026 | 1 | 0 | 0 |  |  | 0 |
+| Beloit Health System | ahrq_2023 | CABG | 2025 | 1 | 0 | 0 |  |  | 0 |
+| Beloit Health System | ahrq_2023 | COPD | 2025 | 1 | 1 | 0 |  | 0.9174 | 0 |
+| Beloit Health System | ahrq_2023 | COPD | 2026 | 1 | 1 | 0 |  | 0.9505 | 0 |
+| Beloit Health System | ahrq_2023 | HF | 2026 | 1 | 1 | 1 | 1.0103 | 1.0103 | 1 |
+| Beloit Health System | ahrq_2023 | HF | 2025 | 1 | 1 | 1 | 0.9756 | 0.9756 | 0 |
+| Beloit Health System | ahrq_2023 | HIPKNEE | 2025 | 1 | 0 | 0 |  |  | 0 |
+| Beloit Health System | ahrq_2023 | HIPKNEE | 2026 | 1 | 0 | 0 |  |  | 0 |
+| Beloit Health System | ahrq_2023 | PN | 2026 | 1 | 1 | 1 | 1.0511 | 1.0511 | 1 |
+| Beloit Health System | ahrq_2023 | PN | 2025 | 1 | 1 | 1 | 0.9766 | 0.9766 | 0 |
+| Froedtert and the Medical College of Wisconsin | ahrq_2023 | AMI | 2026 | 5 | 2 | 1 | 1.1482 | 1.0593 | 1 |
+| Froedtert and the Medical College of Wisconsin | ahrq_2023 | AMI | 2025 | 5 | 2 | 1 | 1.2141 | 1.1154 | 2 |
+| Froedtert and the Medical College of Wisconsin | ahrq_2023 | CABG | 2025 | 5 | 1 | 1 | 1.1379 | 1.1379 | 1 |
+| Froedtert and the Medical College of Wisconsin | ahrq_2023 | CABG | 2026 | 5 | 1 | 1 | 1.1628 | 1.1628 | 1 |
+| Froedtert and the Medical College of Wisconsin | ahrq_2023 | COPD | 2026 | 5 | 3 | 2 | 1.0363 | 1.0029 | 2 |
+| Froedtert and the Medical College of Wisconsin | ahrq_2023 | COPD | 2025 | 5 | 3 | 2 | 1.0473 | 1.0017 | 1 |
+| Froedtert and the Medical College of Wisconsin | ahrq_2023 | HF | 2025 | 5 | 4 | 4 | 1.0312 | 1.0359 | 2 |
+| Froedtert and the Medical College of Wisconsin | ahrq_2023 | HF | 2026 | 5 | 4 | 4 | 0.9987 | 0.9984 | 1 |
+| Froedtert and the Medical College of Wisconsin | ahrq_2023 | HIPKNEE | 2026 | 5 | 2 | 0 |  | 1.1359 | 2 |
+| Froedtert and the Medical College of Wisconsin | ahrq_2023 | HIPKNEE | 2025 | 5 | 3 | 0 |  | 1.1104 | 3 |
+| Froedtert and the Medical College of Wisconsin | ahrq_2023 | PN | 2025 | 5 | 5 | 4 | 1.0335 | 1.0134 | 3 |
+| Froedtert and the Medical College of Wisconsin | ahrq_2023 | PN | 2026 | 5 | 5 | 4 | 1.0212 | 0.9958 | 2 |
+| Gundersen Health System | ahrq_2023 | AMI | 2025 | 1 | 1 | 1 | 0.9174 | 0.9174 | 0 |
+| Gundersen Health System | ahrq_2023 | AMI | 2026 | 1 | 1 | 1 | 0.9420 | 0.9420 | 0 |
+| Gundersen Health System | ahrq_2023 | CABG | 2025 | 1 | 1 | 0 |  | 0.9183 | 0 |
+| Gundersen Health System | ahrq_2023 | CABG | 2026 | 1 | 1 | 0 |  | 0.9499 | 0 |
+| Gundersen Health System | ahrq_2023 | COPD | 2026 | 1 | 1 | 1 | 0.9694 | 0.9694 | 0 |
+| Gundersen Health System | ahrq_2023 | COPD | 2025 | 1 | 1 | 1 | 1.0186 | 1.0186 | 1 |
+| Gundersen Health System | ahrq_2023 | HF | 2025 | 1 | 1 | 1 | 0.9592 | 0.9592 | 0 |
+| Gundersen Health System | ahrq_2023 | HF | 2026 | 1 | 1 | 1 | 0.8958 | 0.8958 | 0 |
+| Gundersen Health System | ahrq_2023 | HIPKNEE | 2025 | 1 | 1 | 0 |  | 1.0434 | 1 |
+| Gundersen Health System | ahrq_2023 | HIPKNEE | 2026 | 1 | 0 | 0 |  |  | 0 |
+| Gundersen Health System | ahrq_2023 | PN | 2026 | 1 | 1 | 1 | 0.9078 | 0.9078 | 0 |
+| Gundersen Health System | ahrq_2023 | PN | 2025 | 1 | 1 | 1 | 0.8926 | 0.8926 | 0 |
+| Hospital Sisters Health System | ahrq_2023 | AMI | 2025 | 3 | 2 | 1 | 0.9810 | 0.9452 | 0 |
+| Hospital Sisters Health System | ahrq_2023 | AMI | 2026 | 3 | 2 | 0 |  | 0.9270 | 0 |
+| Hospital Sisters Health System | ahrq_2023 | CABG | 2025 | 3 | 1 | 0 |  | 0.9084 | 0 |
+| Hospital Sisters Health System | ahrq_2023 | CABG | 2026 | 3 | 1 | 0 |  | 0.8669 | 0 |
+| Hospital Sisters Health System | ahrq_2023 | COPD | 2026 | 3 | 2 | 0 |  | 0.9864 | 0 |
+| Hospital Sisters Health System | ahrq_2023 | COPD | 2025 | 3 | 2 | 0 |  | 0.9929 | 1 |
+| Hospital Sisters Health System | ahrq_2023 | HF | 2025 | 3 | 3 | 1 | 0.8903 | 0.9299 | 0 |
+| Hospital Sisters Health System | ahrq_2023 | HF | 2026 | 3 | 3 | 2 | 0.9184 | 0.9408 | 0 |
+| Hospital Sisters Health System | ahrq_2023 | HIPKNEE | 2026 | 3 | 0 | 0 |  |  | 0 |
+| Hospital Sisters Health System | ahrq_2023 | HIPKNEE | 2025 | 3 | 0 | 0 |  |  | 0 |
+| Hospital Sisters Health System | ahrq_2023 | PN | 2025 | 3 | 3 | 1 | 0.9610 | 0.9689 | 0 |
+| Hospital Sisters Health System | ahrq_2023 | PN | 2026 | 3 | 3 | 1 | 0.9143 | 0.9541 | 1 |
+| Marshfield Clinic Health System | ahrq_2023 | AMI | 2026 | 6 | 3 | 2 | 0.9959 | 0.9641 | 0 |
+| Marshfield Clinic Health System | ahrq_2023 | AMI | 2025 | 6 | 3 | 2 | 1.0022 | 0.9717 | 1 |
+| Marshfield Clinic Health System | ahrq_2023 | CABG | 2025 | 6 | 1 | 1 | 1.1564 | 1.1564 | 1 |
+| Marshfield Clinic Health System | ahrq_2023 | CABG | 2026 | 6 | 1 | 0 |  | 1.0226 | 1 |
+| Marshfield Clinic Health System | ahrq_2023 | COPD | 2025 | 6 | 3 | 1 | 0.9698 | 0.9716 | 0 |
+| Marshfield Clinic Health System | ahrq_2023 | COPD | 2026 | 6 | 3 | 1 | 1.0492 | 0.9999 | 1 |
+| Marshfield Clinic Health System | ahrq_2023 | HF | 2026 | 6 | 6 | 5 | 1.0325 | 1.0241 | 4 |
+| Marshfield Clinic Health System | ahrq_2023 | HF | 2025 | 6 | 6 | 5 | 1.0057 | 1.0050 | 3 |
+| Marshfield Clinic Health System | ahrq_2023 | HIPKNEE | 2026 | 6 | 1 | 0 |  | 0.8468 | 0 |
+| Marshfield Clinic Health System | ahrq_2023 | HIPKNEE | 2025 | 6 | 2 | 0 |  | 0.9291 | 0 |
+| Marshfield Clinic Health System | ahrq_2023 | PN | 2025 | 6 | 6 | 4 | 0.9919 | 0.9722 | 2 |
+| Marshfield Clinic Health System | ahrq_2023 | PN | 2026 | 6 | 6 | 4 | 1.0830 | 1.0238 | 3 |
+| Mayo Clinic Health System | ahrq_2023 | AMI | 2026 | 2 | 2 | 1 | 0.9666 | 0.9320 | 0 |
+| Mayo Clinic Health System | ahrq_2023 | AMI | 2025 | 2 | 2 | 1 | 0.9510 | 0.9131 | 0 |
+| Mayo Clinic Health System | ahrq_2023 | CABG | 2025 | 2 | 1 | 1 | 1.0366 | 1.0366 | 1 |
+| Mayo Clinic Health System | ahrq_2023 | CABG | 2026 | 2 | 1 | 1 | 1.0263 | 1.0263 | 1 |
+| Mayo Clinic Health System | ahrq_2023 | COPD | 2026 | 2 | 2 | 2 | 0.9292 | 0.9462 | 0 |
+| Mayo Clinic Health System | ahrq_2023 | COPD | 2025 | 2 | 2 | 1 | 0.8803 | 0.9117 | 0 |
+| Mayo Clinic Health System | ahrq_2023 | HF | 2026 | 2 | 2 | 2 | 0.8704 | 0.8693 | 0 |
+| Mayo Clinic Health System | ahrq_2023 | HF | 2025 | 2 | 2 | 2 | 0.8575 | 0.8517 | 0 |
+| Mayo Clinic Health System | ahrq_2023 | HIPKNEE | 2025 | 2 | 1 | 0 |  | 1.0258 | 1 |
+| Mayo Clinic Health System | ahrq_2023 | HIPKNEE | 2026 | 2 | 1 | 0 |  | 1.1372 | 1 |
+| Mayo Clinic Health System | ahrq_2023 | PN | 2026 | 2 | 2 | 2 | 0.9177 | 0.9114 | 0 |
+| Mayo Clinic Health System | ahrq_2023 | PN | 2025 | 2 | 2 | 2 | 0.9588 | 0.9507 | 1 |
+| Mercyhealth | ahrq_2023 | AMI | 2025 | 1 | 1 | 1 | 1.0775 | 1.0775 | 1 |
+| Mercyhealth | ahrq_2023 | AMI | 2026 | 1 | 1 | 1 | 1.0848 | 1.0848 | 1 |
+| Mercyhealth | ahrq_2023 | CABG | 2026 | 1 | 1 | 0 |  | 1.0582 | 1 |
+| Mercyhealth | ahrq_2023 | CABG | 2025 | 1 | 1 | 0 |  | 1.0401 | 1 |
+| Mercyhealth | ahrq_2023 | COPD | 2025 | 1 | 1 | 1 | 0.9080 | 0.9080 | 0 |
+| Mercyhealth | ahrq_2023 | COPD | 2026 | 1 | 1 | 1 | 0.9389 | 0.9389 | 0 |
+| Mercyhealth | ahrq_2023 | HF | 2025 | 1 | 1 | 1 | 1.0481 | 1.0481 | 1 |
+| Mercyhealth | ahrq_2023 | HF | 2026 | 1 | 1 | 1 | 1.0429 | 1.0429 | 1 |
+| Mercyhealth | ahrq_2023 | HIPKNEE | 2025 | 1 | 1 | 0 |  | 0.9215 | 0 |
+| Mercyhealth | ahrq_2023 | HIPKNEE | 2026 | 1 | 1 | 0 |  | 1.0265 | 1 |
+| Mercyhealth | ahrq_2023 | PN | 2025 | 1 | 1 | 1 | 0.9829 | 0.9829 | 0 |
+| Mercyhealth | ahrq_2023 | PN | 2026 | 1 | 1 | 1 | 0.9597 | 0.9597 | 0 |
+| Prohealth Care | ahrq_2023 | AMI | 2026 | 2 | 2 | 1 | 1.0298 | 0.9753 | 1 |
+| Prohealth Care | ahrq_2023 | AMI | 2025 | 2 | 2 | 1 | 1.0373 | 0.9726 | 1 |
+| Prohealth Care | ahrq_2023 | CABG | 2025 | 2 | 1 | 0 |  | 0.9183 | 0 |
+| Prohealth Care | ahrq_2023 | CABG | 2026 | 2 | 1 | 0 |  | 0.8517 | 0 |
+| Prohealth Care | ahrq_2023 | COPD | 2025 | 2 | 2 | 1 | 0.9734 | 0.9491 | 0 |
+| Prohealth Care | ahrq_2023 | COPD | 2026 | 2 | 2 | 1 | 1.0226 | 0.9855 | 1 |
+| Prohealth Care | ahrq_2023 | HF | 2025 | 2 | 2 | 2 | 0.9024 | 0.9493 | 1 |
+| Prohealth Care | ahrq_2023 | HF | 2026 | 2 | 2 | 2 | 0.9638 | 1.0001 | 1 |
+| Prohealth Care | ahrq_2023 | HIPKNEE | 2025 | 2 | 1 | 0 |  | 0.9962 | 0 |
+| Prohealth Care | ahrq_2023 | HIPKNEE | 2026 | 2 | 1 | 0 |  | 0.7936 | 0 |
+| Prohealth Care | ahrq_2023 | PN | 2025 | 2 | 2 | 2 | 1.0087 | 1.0112 | 2 |
+| Prohealth Care | ahrq_2023 | PN | 2026 | 2 | 2 | 2 | 0.9934 | 1.0065 | 1 |
+| ScionHealth | ahrq_2023 | AMI | 2025 | 1 | 1 | 0 |  | 1.0430 | 1 |
+| ScionHealth | ahrq_2023 | AMI | 2026 | 1 | 1 | 0 |  | 1.0785 | 1 |
+| ScionHealth | ahrq_2023 | CABG | 2026 | 1 | 0 | 0 |  |  | 0 |
+| ScionHealth | ahrq_2023 | CABG | 2025 | 1 | 0 | 0 |  |  | 0 |
+| ScionHealth | ahrq_2023 | COPD | 2026 | 1 | 1 | 0 |  | 1.0098 | 1 |
+| ScionHealth | ahrq_2023 | COPD | 2025 | 1 | 1 | 0 |  | 1.0086 | 1 |
+| ScionHealth | ahrq_2023 | HF | 2025 | 1 | 1 | 1 | 0.9783 | 0.9783 | 0 |
+| ScionHealth | ahrq_2023 | HF | 2026 | 1 | 1 | 1 | 0.9394 | 0.9394 | 0 |
+| ScionHealth | ahrq_2023 | HIPKNEE | 2025 | 1 | 1 | 0 |  | 1.1758 | 1 |
+| ScionHealth | ahrq_2023 | HIPKNEE | 2026 | 1 | 1 | 0 |  | 1.1927 | 1 |
+| ScionHealth | ahrq_2023 | PN | 2026 | 1 | 1 | 1 | 0.9851 | 0.9851 | 0 |
+| ScionHealth | ahrq_2023 | PN | 2025 | 1 | 1 | 0 |  | 0.9550 | 0 |
+| SSM Health | ahrq_2023 | AMI | 2026 | 5 | 3 | 1 | 0.9919 | 0.9631 | 0 |
+| SSM Health | ahrq_2023 | AMI | 2025 | 5 | 3 | 1 | 1.0094 | 0.9259 | 1 |
+| SSM Health | ahrq_2023 | CABG | 2026 | 5 | 2 | 1 | 0.9856 | 1.0199 | 1 |
+| SSM Health | ahrq_2023 | CABG | 2025 | 5 | 2 | 1 | 0.8953 | 0.9772 | 1 |
+| SSM Health | ahrq_2023 | COPD | 2026 | 5 | 4 | 1 | 0.9818 | 0.9898 | 1 |
+| SSM Health | ahrq_2023 | COPD | 2025 | 5 | 5 | 1 | 1.0305 | 0.9820 | 1 |
+| SSM Health | ahrq_2023 | HF | 2025 | 5 | 5 | 5 | 0.9265 | 0.9749 | 2 |
+| SSM Health | ahrq_2023 | HF | 2026 | 5 | 5 | 5 | 0.9078 | 0.9473 | 2 |
+| SSM Health | ahrq_2023 | HIPKNEE | 2026 | 5 | 1 | 0 |  | 0.9365 | 0 |
+| SSM Health | ahrq_2023 | HIPKNEE | 2025 | 5 | 2 | 0 |  | 0.9284 | 1 |
+| SSM Health | ahrq_2023 | PN | 2025 | 5 | 5 | 4 | 0.9669 | 0.9699 | 1 |
+| SSM Health | ahrq_2023 | PN | 2026 | 5 | 5 | 5 | 0.9933 | 0.9873 | 2 |
+| ThedaCare | ahrq_2023 | AMI | 2025 | 2 | 2 | 0 |  | 0.9194 | 0 |
+| ThedaCare | ahrq_2023 | AMI | 2026 | 2 | 2 | 0 |  | 0.9479 | 1 |
+| ThedaCare | ahrq_2023 | CABG | 2026 | 2 | 1 | 0 |  | 0.8863 | 0 |
+| ThedaCare | ahrq_2023 | CABG | 2025 | 2 | 1 | 0 |  | 0.9050 | 0 |
+| ThedaCare | ahrq_2023 | COPD | 2025 | 2 | 1 | 0 |  | 0.9563 | 0 |
+| ThedaCare | ahrq_2023 | COPD | 2026 | 2 | 1 | 0 |  | 0.9856 | 0 |
+| ThedaCare | ahrq_2023 | HF | 2026 | 2 | 2 | 1 | 0.9127 | 0.9219 | 0 |
+| ThedaCare | ahrq_2023 | HF | 2025 | 2 | 2 | 2 | 0.9258 | 0.9390 | 0 |
+| ThedaCare | ahrq_2023 | HIPKNEE | 2025 | 2 | 1 | 0 |  | 0.8905 | 0 |
+| ThedaCare | ahrq_2023 | HIPKNEE | 2026 | 2 | 1 | 0 |  | 0.8588 | 0 |
+| ThedaCare | ahrq_2023 | PN | 2026 | 2 | 2 | 1 | 0.8758 | 0.8848 | 0 |
+| ThedaCare | ahrq_2023 | PN | 2025 | 2 | 2 | 1 | 0.9110 | 0.9206 | 0 |
+| Unitypoint Health | ahrq_2023 | AMI | 2026 | 1 | 1 | 0 |  | 0.9610 | 0 |
+| Unitypoint Health | ahrq_2023 | AMI | 2025 | 1 | 1 | 1 | 0.9713 | 0.9713 | 0 |
+| Unitypoint Health | ahrq_2023 | CABG | 2025 | 1 | 0 | 0 |  |  | 0 |
+| Unitypoint Health | ahrq_2023 | CABG | 2026 | 1 | 0 | 0 |  |  | 0 |
+| Unitypoint Health | ahrq_2023 | COPD | 2026 | 1 | 1 | 1 | 0.9439 | 0.9439 | 0 |
+| Unitypoint Health | ahrq_2023 | COPD | 2025 | 1 | 1 | 1 | 0.9604 | 0.9604 | 0 |
+| Unitypoint Health | ahrq_2023 | HF | 2025 | 1 | 1 | 1 | 1.0108 | 1.0108 | 1 |
+| Unitypoint Health | ahrq_2023 | HF | 2026 | 1 | 1 | 1 | 1.0138 | 1.0138 | 1 |
+| Unitypoint Health | ahrq_2023 | HIPKNEE | 2026 | 1 | 0 | 0 |  |  | 0 |
+| Unitypoint Health | ahrq_2023 | HIPKNEE | 2025 | 1 | 0 | 0 |  |  | 0 |
+| Unitypoint Health | ahrq_2023 | PN | 2026 | 1 | 1 | 1 | 1.0463 | 1.0463 | 1 |
+| Unitypoint Health | ahrq_2023 | PN | 2025 | 1 | 1 | 1 | 1.0428 | 1.0428 | 1 |
+| Unreviewed | none | AMI | 2026 | 6 | 1 | 1 | 1.0266 | 1.0266 | 1 |
+| Unreviewed | none | AMI | 2025 | 6 | 1 | 1 | 1.0524 | 1.0524 | 1 |
+| Unreviewed | none | CABG | 2025 | 6 | 1 | 0 |  | 0.9909 | 0 |
+| Unreviewed | none | CABG | 2026 | 6 | 1 | 0 |  | 1.0140 | 1 |
+| Unreviewed | none | COPD | 2026 | 6 | 2 | 1 | 0.9735 | 0.9625 | 0 |
+| Unreviewed | none | COPD | 2025 | 6 | 1 | 1 | 0.9695 | 0.9695 | 0 |
+| Unreviewed | none | HF | 2026 | 6 | 4 | 1 | 1.0523 | 0.9932 | 1 |
+| Unreviewed | none | HF | 2025 | 6 | 4 | 2 | 1.0308 | 0.9953 | 3 |
+| Unreviewed | none | HIPKNEE | 2026 | 6 | 2 | 0 |  | 0.8546 | 0 |
+| Unreviewed | none | HIPKNEE | 2025 | 6 | 2 | 1 | 0.8303 | 0.8583 | 0 |
+| Unreviewed | none | PN | 2025 | 6 | 4 | 2 | 1.0271 | 0.9744 | 1 |
+| Unreviewed | none | PN | 2026 | 6 | 4 | 1 | 1.0361 | 0.9721 | 1 |
+| UW Health | ahrq_2023 | AMI | 2026 | 1 | 1 | 1 | 0.9906 | 0.9906 | 0 |
+| UW Health | ahrq_2023 | AMI | 2025 | 1 | 1 | 1 | 1.0390 | 1.0390 | 1 |
+| UW Health | ahrq_2023 | CABG | 2025 | 1 | 1 | 1 | 0.9700 | 0.9700 | 0 |
+| UW Health | ahrq_2023 | CABG | 2026 | 1 | 1 | 1 | 0.9396 | 0.9396 | 0 |
+| UW Health | ahrq_2023 | COPD | 2025 | 1 | 1 | 1 | 0.9518 | 0.9518 | 0 |
+| UW Health | ahrq_2023 | COPD | 2026 | 1 | 1 | 1 | 0.9798 | 0.9798 | 0 |
+| UW Health | ahrq_2023 | HF | 2025 | 1 | 1 | 1 | 1.1075 | 1.1075 | 1 |
+| UW Health | ahrq_2023 | HF | 2026 | 1 | 1 | 1 | 1.0741 | 1.0741 | 1 |
+| UW Health | ahrq_2023 | HIPKNEE | 2026 | 1 | 1 | 1 | 0.8953 | 0.8953 | 0 |
+| UW Health | ahrq_2023 | HIPKNEE | 2025 | 1 | 1 | 0 |  | 0.8235 | 0 |
+| UW Health | ahrq_2023 | PN | 2026 | 1 | 1 | 1 | 0.9951 | 0.9951 | 0 |
+| UW Health | ahrq_2023 | PN | 2025 | 1 | 1 | 1 | 0.9660 | 0.9660 | 0 |
 
-*Descriptive, not a CMS measure (M9). The weighted mean uses only hospitals whose discharge count is published. Until the H2 review is complete, hospitals sit under 'Unreviewed' (DEVIATIONS D28).*
+*Descriptive, not a CMS measure (M9). The weighted mean uses only hospitals whose discharge count is published. Hospitals the AHRQ 2023 linkage file does not place in a system sit under 'Unreviewed' until the H2 review records them (DEVIATIONS D28).*
 
 ## Data quality: rows by layer and source
 

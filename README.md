@@ -162,7 +162,7 @@ Grain statements, every column and the reject rules are in [`docs/DATA_MODEL.md`
 
 ## Limitations and next steps
 
-- The health-system map is built from the AHRQ Compendium 2023 linkage file and a human review (BUILD_SPEC H2); until that review is done, hospitals sit under a single system, `Unreviewed` (one scorecard row per measure). A release build fails on this (T9).
+- The health-system map is built from the AHRQ Compendium 2023 linkage file and a human review (BUILD_SPEC H2); a hospital the linkage file does not place in a system sits under `Unreviewed` until that review records it (the system scorecard shows the `Unreviewed` row with its own `system_mapping_source`). A release build fails while any in-scope hospital is `Unreviewed` (T9).
 - Two program years of the HRRP readmission file (the current catalog file and the prior year from the Provider Data Catalog archive), the unplanned-visits file, the footnote crosswalk, two program years of payment adjustment factors (the ratio file's year and the newest, from the IPPS final rule supplemental files), the HCAHPS survey file and the Medicare Spending Per Beneficiary file are modelled (every phase of the spec). The archive is a dated snapshot of the whole hospitals theme, so a prior year is pinned by snapshot date (`docs/DEVIATIONS.md`, D58).
 - The year-over-year view holds FY 2025 and FY 2026, both before the FY 2027 method change, so no loaded pair of years crosses the break; the flag that will mark it is in place and tested (D59).
 - The HCAHPS file has no footnote column for a withheld linear mean score; the star row of the same question group carries the footnote (D60). The MSPB file lists critical access hospitals with every score withheld (D61).
