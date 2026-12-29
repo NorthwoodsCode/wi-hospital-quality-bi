@@ -4,6 +4,7 @@ environment, and the data source from HQBI_SOURCE (raw by default, fixtures in C
 from __future__ import annotations
 
 import os
+import re
 
 import pytest
 from sqlalchemy import text
@@ -76,6 +77,26 @@ def db(engine):
             return self.scalar("SELECT OBJECT_ID(:n)", n=qualified) is not None
 
     return _Db()
+
+
+PENALTY_KEY_RE = re.compile(r"^penalty_fy(\d{4})$")
+
+
+def stg_location(key: str, alias: str = "", reject_alias: str = "") -> tuple[str, str, str]:
+    """Where a raw dataset key is staged: (stg table, predicate on the stg table, predicate on its reject table).
+    Most keys stage into stg.<key>. The payment adjustment files (one raw table per program FY) share stg.penalty,
+    split by program_fy; their rejects are split by _source_file because a reject's FY may be unparsed.
+    alias / reject_alias ('s.', 'r.') qualify the column when the predicate sits in a join."""
+    m = PENALTY_KEY_RE.match(key)
+    if m:
+        return ("penalty", f"{alias}program_fy = {int(m.group(1))}",
+                f"{reject_alias}_source_file IN (SELECT _source_file FROM raw.[{key}])")
+    return key, "1 = 1", "1 = 1"
+
+
+@pytest.fixture(scope="session")
+def stg_of():
+    return stg_location
 
 
 @pytest.fixture(scope="session")

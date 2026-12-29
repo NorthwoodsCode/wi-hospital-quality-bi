@@ -5,16 +5,19 @@ from __future__ import annotations
 import pytest
 
 
-def test_t05_raw_equals_stg_plus_rejects(db, staged_keys, source_manifest):
+def test_t05_raw_equals_stg_plus_rejects(db, staged_keys, source_manifest, stg_of):
     assert staged_keys, "no staged datasets"
     for key in staged_keys:
+        table, pred, rej_pred = stg_of(key)
+        _, s_pred, r_pred = stg_of(key, "s.", "r.")
         raw = db.scalar(f"SELECT COUNT(*) FROM raw.[{key}]")
-        stg = db.scalar(f"SELECT COUNT(*) FROM stg.[{key}]")
+        stg = db.scalar(f"SELECT COUNT(*) FROM stg.[{table}] WHERE {pred}")
         assert raw > 0 and stg > 0, f"{key}: raw {raw}, stg {stg}"
-        rej = db.scalar(f"SELECT COUNT(*) FROM stg.[reject_{key}]")
+        rej = db.scalar(f"SELECT COUNT(*) FROM stg.[reject_{table}] WHERE {rej_pred}")
         assert raw == source_manifest["datasets"][key]["rows"], f"raw.{key}: {raw} rows landed, manifest says {source_manifest['datasets'][key]['rows']}"
         assert raw == stg + rej, f"{key}: raw {raw} <> stg {stg} + rejects {rej}"
-        overlap = db.scalar(f"SELECT COUNT(*) FROM stg.[{key}] s JOIN stg.[reject_{key}] r ON r._row_num = s._row_num")
+        overlap = db.scalar(f"SELECT COUNT(*) FROM stg.[{table}] s JOIN stg.[reject_{table}] r ON r._row_num = s._row_num "
+                            f"WHERE {s_pred} AND {r_pred}")
         assert overlap == 0, f"{key}: {overlap} rows are both staged and rejected"
 
 
@@ -43,3 +46,18 @@ def test_t05_stg_equals_dw_plus_rejects_phase5(db):
     stg_f = db.scalar("SELECT COUNT(*) FROM stg.footnotes")
     dim_f = db.scalar("SELECT COUNT(*) FROM dw.dim_footnote")
     assert stg_f > 0 and stg_f == dim_f, f"stg.footnotes {stg_f} <> dw.dim_footnote {dim_f}"
+
+
+def test_t05_stg_equals_dw_plus_rejects_phase6(db):
+    if not db.exists("dw.fact_hrrp_penalty"):
+        pytest.skip("Phase 6 facts not built yet")
+    stg = db.scalar("SELECT COUNT(*) FROM stg.penalty")
+    fact = db.scalar("SELECT COUNT(*) FROM dw.fact_hrrp_penalty")
+    rej = db.scalar("SELECT COUNT(*) FROM dw.reject_fact_hrrp_penalty")
+    assert stg > 0 and stg == fact + rej, f"stg.penalty {stg} <> fact_hrrp_penalty {fact} + rejects {rej}"
+    assert db.scalar("SELECT COUNT(*) FROM dw.reject_fact_hrrp_penalty WHERE reject_reason <> 'hospital_not_in_dim'") == 0
+    measure_rows = db.scalar("SELECT COUNT(*) FROM dw.fact_hrrp_penalty_measure")
+    assert measure_rows == 6 * fact, f"fact_hrrp_penalty_measure {measure_rows} <> 6 x {fact}"
+    assert db.scalar("SELECT COUNT(*) FROM stg.penalty_measure") == 6 * stg
+    # every program FY staged is present in the fact
+    assert db.rows("SELECT DISTINCT program_fy FROM stg.penalty ORDER BY 1") == db.rows("SELECT DISTINCT program_fy FROM dw.fact_hrrp_penalty ORDER BY 1")

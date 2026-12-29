@@ -1,21 +1,31 @@
 source,layer_order,layer,rows,source_file,source_modified,loaded_at
-"footnotes",1,"raw",32,"Footnote_Crosswalk.csv","2025-09-18",2026-12-29T02:18:44Z
-"footnotes",2,"stg",32,"Footnote_Crosswalk.csv","2025-09-18",2026-12-29T02:18:44Z
-"footnotes",3,"stg_reject",0,"Footnote_Crosswalk.csv","2025-09-18",2026-12-29T02:18:44Z
-"footnotes",4,"dw",32,"Footnote_Crosswalk.csv","2025-09-18",2026-12-29T02:18:44Z
-"footnotes",5,"dw_reject",0,"Footnote_Crosswalk.csv","2025-09-18",2026-12-29T02:18:44Z
-"hgi",1,"raw",5435,"Hospital_General_Information_2.csv","2026-10-26",2026-12-29T02:18:44Z
-"hgi",2,"stg",5435,"Hospital_General_Information_2.csv","2026-10-26",2026-12-29T02:18:44Z
-"hgi",3,"stg_reject",0,"Hospital_General_Information_2.csv","2026-10-26",2026-12-29T02:18:44Z
-"hgi",4,"dw",5435,"Hospital_General_Information_2.csv","2026-10-26",2026-12-29T02:18:44Z
-"hgi",5,"dw_reject",0,"Hospital_General_Information_2.csv","2026-10-26",2026-12-29T02:18:44Z
-"hrrp",1,"raw",18330,"FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv","2026-01-26",2026-12-29T02:18:44Z
-"hrrp",2,"stg",18330,"FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv","2026-01-26",2026-12-29T02:18:44Z
-"hrrp",3,"stg_reject",0,"FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv","2026-01-26",2026-12-29T02:18:44Z
-"hrrp",4,"dw",18108,"FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv","2026-01-26",2026-12-29T02:18:44Z
-"hrrp",5,"dw_reject",222,"FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv","2026-01-26",2026-12-29T02:18:44Z
-"unplanned",1,"raw",67018,"Unplanned_Hospital_Visits-Hospital.csv","2026-10-20",2026-12-29T02:18:44Z
-"unplanned",2,"stg",67018,"Unplanned_Hospital_Visits-Hospital.csv","2026-10-20",2026-12-29T02:18:44Z
-"unplanned",3,"stg_reject",0,"Unplanned_Hospital_Visits-Hospital.csv","2026-10-20",2026-12-29T02:18:44Z
-"unplanned",4,"dw",67018,"Unplanned_Hospital_Visits-Hospital.csv","2026-10-20",2026-12-29T02:18:44Z
-"unplanned",5,"dw_reject",0,"Unplanned_Hospital_Visits-Hospital.csv","2026-10-20",2026-12-29T02:18:44Z
+"footnotes",1,"raw",32,"Footnote_Crosswalk.csv","2025-09-18",2026-12-29T03:15:34Z
+"footnotes",2,"stg",32,"Footnote_Crosswalk.csv","2025-09-18",2026-12-29T03:15:34Z
+"footnotes",3,"stg_reject",0,"Footnote_Crosswalk.csv","2025-09-18",2026-12-29T03:15:34Z
+"footnotes",4,"dw",32,"Footnote_Crosswalk.csv","2025-09-18",2026-12-29T03:15:34Z
+"footnotes",5,"dw_reject",0,"Footnote_Crosswalk.csv","2025-09-18",2026-12-29T03:15:34Z
+"hgi",1,"raw",5435,"Hospital_General_Information_2.csv","2026-10-26",2026-12-29T03:15:34Z
+"hgi",2,"stg",5435,"Hospital_General_Information_2.csv","2026-10-26",2026-12-29T03:15:34Z
+"hgi",3,"stg_reject",0,"Hospital_General_Information_2.csv","2026-10-26",2026-12-29T03:15:34Z
+"hgi",4,"dw",5435,"Hospital_General_Information_2.csv","2026-10-26",2026-12-29T03:15:34Z
+"hgi",5,"dw_reject",0,"Hospital_General_Information_2.csv","2026-10-26",2026-12-29T03:15:34Z
+"hrrp",1,"raw",18330,"FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv","2026-01-26",2026-12-29T03:15:34Z
+"hrrp",2,"stg",18330,"FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv","2026-01-26",2026-12-29T03:15:34Z
+"hrrp",3,"stg_reject",0,"FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv","2026-01-26",2026-12-29T03:15:34Z
+"hrrp",4,"dw",18108,"FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv","2026-01-26",2026-12-29T03:15:34Z
+"hrrp",5,"dw_reject",222,"FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv","2026-01-26",2026-12-29T03:15:34Z
+"penalty_fy2026",1,"raw",2945,"FR FY 2026.txt","2025-09-19",2026-12-29T03:15:34Z
+"penalty_fy2026",2,"stg",2945,"FR FY 2026.txt","2025-09-19",2026-12-29T03:15:34Z
+"penalty_fy2026",3,"stg_reject",0,"FR FY 2026.txt","2025-09-19",2026-12-29T03:15:34Z
+"penalty_fy2026",4,"dw",2903,"FR FY 2026.txt","2025-09-19",2026-12-29T03:15:34Z
+"penalty_fy2026",5,"dw_reject",42,"FR FY 2026.txt","2025-09-19",2026-12-29T03:15:34Z
+"penalty_fy2027",1,"raw",2912,"FY2027_HRRP_Supplemental_File - FR FY 2027 Tab.txt","2026-10-07",2026-12-29T03:15:34Z
+"penalty_fy2027",2,"stg",2912,"FY2027_HRRP_Supplemental_File - FR FY 2027 Tab.txt","2026-10-07",2026-12-29T03:15:34Z
+"penalty_fy2027",3,"stg_reject",0,"FY2027_HRRP_Supplemental_File - FR FY 2027 Tab.txt","2026-10-07",2026-12-29T03:15:34Z
+"penalty_fy2027",4,"dw",2911,"FY2027_HRRP_Supplemental_File - FR FY 2027 Tab.txt","2026-10-07",2026-12-29T03:15:34Z
+"penalty_fy2027",5,"dw_reject",1,"FY2027_HRRP_Supplemental_File - FR FY 2027 Tab.txt","2026-10-07",2026-12-29T03:15:34Z
+"unplanned",1,"raw",67018,"Unplanned_Hospital_Visits-Hospital.csv","2026-10-20",2026-12-29T03:15:34Z
+"unplanned",2,"stg",67018,"Unplanned_Hospital_Visits-Hospital.csv","2026-10-20",2026-12-29T03:15:34Z
+"unplanned",3,"stg_reject",0,"Unplanned_Hospital_Visits-Hospital.csv","2026-10-20",2026-12-29T03:15:34Z
+"unplanned",4,"dw",67018,"Unplanned_Hospital_Visits-Hospital.csv","2026-10-20",2026-12-29T03:15:34Z
+"unplanned",5,"dw_reject",0,"Unplanned_Hospital_Visits-Hospital.csv","2026-10-20",2026-12-29T03:15:34Z

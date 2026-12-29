@@ -8,19 +8,21 @@ otherwise fail loudly. Every resolution and download is recorded in data/manifes
 
 from __future__ import annotations
 
-import csv
 import hashlib
 import json
 import re
 import sys
+import zipfile
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
 import requests
 
 from hqbi.config import MANIFEST_PATH, RAW_DIR, REPO_ROOT, datasets_config, settings
+from hqbi.reader import layout_of, read_rows
 
 # data.cms.gov answers HTTP 403 to browser-style User-Agent strings and 200 to the library default,
 # so the session keeps python-requests' own User-Agent.
@@ -123,19 +125,34 @@ def sha256_of(path: Path) -> tuple[str, int]:
     return h.hexdigest(), n
 
 
-def csv_shape(path: Path) -> tuple[list[str], int, int]:
-    """Header, data-row count and count of rows whose width differs from the header."""
-    with path.open("r", encoding="utf-8-sig", newline="") as fh:
-        reader = csv.reader(fh)
-        header = next(reader, None)
-        if not header:
-            raise SystemExit(f"{path}: empty file, no header row")
-        rows = ragged = 0
-        for row in reader:
-            rows += 1
-            if len(row) != len(header):
-                ragged += 1
+def csv_shape(path: Path, layout: dict | None = None) -> tuple[list[str], int, int]:
+    """Header, data-row count and count of rows whose width differs from the header, under the layout."""
+    it = read_rows(path, layout)
+    header = next(it)
+    rows = ragged = 0
+    for row in it:
+        rows += 1
+        if len(row) != len(header):
+            ragged += 1
     return header, rows, ragged
+
+
+def _fetch(key: str, url: str, dest: Path) -> None:
+    """Stream a URL to dest through a .part file; a short body is refused."""
+    tmp = dest.with_name(dest.name + ".part")
+    with SESSION.get(url, stream=True, timeout=TIMEOUT) as r:
+        r.raise_for_status()
+        # Content-Length is only comparable when the body is not transfer-encoded.
+        expected = int(r.headers.get("Content-Length") or 0) if not r.headers.get("Content-Encoding") else 0
+        written = 0
+        with tmp.open("wb") as fh:
+            for chunk in r.iter_content(1 << 20):
+                fh.write(chunk)
+                written += len(chunk)
+    if expected and written != expected:
+        tmp.unlink(missing_ok=True)
+        raise SystemExit(f"{key}: short download, {written} of {expected} bytes")
+    tmp.replace(dest)
 
 
 def download(res: Resolution, force: bool = False) -> tuple[Path, bool]:
@@ -149,21 +166,49 @@ def download(res: Resolution, force: bool = False) -> tuple[Path, bool]:
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists() and not force:
         return dest, False
-    tmp = dest.with_name(dest.name + ".part")
-    with SESSION.get(res.download_url, stream=True, timeout=TIMEOUT) as r:
-        r.raise_for_status()
-        # Content-Length is only comparable when the body is not transfer-encoded.
-        expected = int(r.headers.get("Content-Length") or 0) if not r.headers.get("Content-Encoding") else 0
-        written = 0
-        with tmp.open("wb") as fh:
-            for chunk in r.iter_content(1 << 20):
-                fh.write(chunk)
-                written += len(chunk)
-    if expected and written != expected:
-        tmp.unlink(missing_ok=True)
-        raise SystemExit(f"{res.key}: short download, {written} of {expected} bytes")
-    tmp.replace(dest)
+    _fetch(res.key, res.download_url, dest)
     return dest, True
+
+
+def resolve_direct(key: str, ds: dict) -> Resolution:
+    """A file published outside the catalog (BUILD_SPEC §3.2): fetched by URL, dated from Last-Modified."""
+    url = ds["url"]
+    r = SESSION.head(url, allow_redirects=True, timeout=TIMEOUT)
+    r.raise_for_status()
+    lm = r.headers.get("Last-Modified")
+    if not lm:
+        raise SystemExit(f"{key}: {url} sends no Last-Modified header, so the file cannot be dated; record the date by hand in DEVIATIONS and add 'modified' to the dataset config")
+    modified = parsedate_to_datetime(lm).astimezone(timezone.utc).strftime("%Y-%m-%d")
+    return Resolution(key, ds.get("id") or key, ds["verified_title"], modified, None, url, "direct_url")
+
+
+def download_archive(res: Resolution, member: str, force: bool = False) -> tuple[Path, Path, bool]:
+    """Fetch a ZIP to data/raw/<key>/<modified>/ and extract exactly the named member next to it.
+    Returns (zip path, member path, fetched). The member name must match one entry exactly; the member is
+    written under its own base name only (no paths from the archive are trusted)."""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", res.modified or ""):
+        raise SystemExit(f"{res.key}: unexpected 'modified' value {res.modified!r}")
+    zip_name = Path(urlparse(res.download_url).path).name
+    if not zip_name.lower().endswith(".zip"):
+        raise SystemExit(f"{res.key}: download URL does not name a ZIP file: {res.download_url}")
+    dest_dir = RAW_DIR / res.key / res.modified
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    zip_path = dest_dir / zip_name
+    member_path = dest_dir / Path(member).name
+    if zip_path.exists() and member_path.exists() and not force:
+        return zip_path, member_path, False
+    if not zip_path.exists() or force:
+        _fetch(res.key, res.download_url, zip_path)
+    with zipfile.ZipFile(zip_path) as z:
+        names = z.namelist()
+        if member not in names:
+            listing = "\n".join(f"  {n}" for n in names)
+            raise SystemExit(f"{res.key}: member {member!r} is not in {zip_name}; it holds:\n{listing}")
+        data = z.read(member)
+    tmp = member_path.with_name(member_path.name + ".part")
+    tmp.write_bytes(data)
+    tmp.replace(member_path)
+    return zip_path, member_path, True
 
 
 def load_manifest() -> dict:
@@ -205,16 +250,25 @@ def ingest(keys: list[str] | None = None, force: bool = False) -> dict:
     entries = manifest.get("datasets", {})
     for key in keys:
         ds = cfg["datasets"][key]
-        res = resolve(key, cfg)
-        path, fetched = download(res, force)
+        extra: dict = {}
+        if ds.get("source") == "cms_zip":
+            res = resolve_direct(key, ds)
+            zip_path, path, fetched = download_archive(res, ds["zip_member"], force)
+            zsha, zbytes = sha256_of(zip_path)
+            extra = {"source": "cms_zip", "source_page": ds.get("source_page"), "archive": zip_path.relative_to(REPO_ROOT).as_posix(),
+                     "archive_sha256": zsha, "archive_bytes": zbytes, "zip_member": ds["zip_member"], "layout": layout_of(ds.get("layout"))}
+        else:
+            res = resolve(key, cfg)
+            path, fetched = download(res, force)
         sha, nbytes = sha256_of(path)
         old = entries.get(key)
         if not fetched and old and old.get("modified") == res.modified and old.get("sha256") != sha:
-            print(f"WARNING {key}: {path.name} on disk differs from the hash recorded for the same catalog "
+            print(f"WARNING {key}: {path.name} on disk differs from the hash recorded for the same "
                   f"'modified' date; re-run with --force to fetch it again", file=sys.stderr)
-        header, rows, ragged = csv_shape(path)
+        header, rows, ragged = csv_shape(path, extra.get("layout"))
         entry = {
             **asdict(res),
+            **extra,
             "file": path.relative_to(REPO_ROOT).as_posix(),
             "bytes": nbytes,
             "sha256": sha,

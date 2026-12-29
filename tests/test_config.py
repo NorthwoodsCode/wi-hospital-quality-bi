@@ -18,7 +18,13 @@ def test_datasets_declare_required_keys(datasets):
     assert required <= set(datasets["datasets"])
     for key, ds in datasets["datasets"].items():
         assert ds["id"], key
-        assert ds["title_must_contain"], key
+        if ds.get("source") == "cms_zip":          # a ZIP outside the catalog: fixed URL, member and layout instead of a title filter
+            assert ds["url"].startswith("https://www.cms.gov/files/zip/"), key
+            assert ds["zip_member"] and ds["verified_title"] and ds["source_page"], key
+            assert ds["layout"]["format"] == "tsv" and ds["layout"]["stop_at_first_cell"], key
+            assert ds.get("fixture_scope") == "ccn", f"{key}: a file without a State column needs fixture_scope: ccn"
+        else:
+            assert ds["title_must_contain"], key
         headers = ds["expected_headers"]
         assert len(headers) == len(set(headers)), f"{key}: duplicate expected header"
 

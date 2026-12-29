@@ -1,288 +1,575 @@
 hospital_id,hospital_name,hospital_type,is_critical_access,dataset,present_flag,reason,measures_present,measures_reported
 "520002","ASPIRUS STEVENS POINT HOSPITAL & CLINICS, INC.","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520002","ASPIRUS STEVENS POINT HOSPITAL & CLINICS, INC.","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520002","ASPIRUS STEVENS POINT HOSPITAL & CLINICS, INC.","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520002","ASPIRUS STEVENS POINT HOSPITAL & CLINICS, INC.","Acute Care Hospitals",0,"unplanned",1,"reported",14,10
 "520004","MAYO CLINIC HEALTH SYSTEM-FRANCISCAN MEDICAL CENTER INC","Acute Care Hospitals",0,"hrrp",1,"reported",6,4
+"520004","MAYO CLINIC HEALTH SYSTEM-FRANCISCAN MEDICAL CENTER INC","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520004","MAYO CLINIC HEALTH SYSTEM-FRANCISCAN MEDICAL CENTER INC","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520004","MAYO CLINIC HEALTH SYSTEM-FRANCISCAN MEDICAL CENTER INC","Acute Care Hospitals",0,"unplanned",1,"reported",14,12
 "520008","WAUKESHA MEMORIAL HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,5
+"520008","WAUKESHA MEMORIAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520008","WAUKESHA MEMORIAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520008","WAUKESHA MEMORIAL HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,13
 "520009","ASCENSION NE WISCONSIN - ST ELIZABETH CAMPUS","Acute Care Hospitals",0,"hrrp",1,"reported",6,6
+"520009","ASCENSION NE WISCONSIN - ST ELIZABETH CAMPUS","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520009","ASCENSION NE WISCONSIN - ST ELIZABETH CAMPUS","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520009","ASCENSION NE WISCONSIN - ST ELIZABETH CAMPUS","Acute Care Hospitals",0,"unplanned",1,"reported",14,13
 "520011","MARSHFIELD MEDICAL CENTER - RICE LAKE","Acute Care Hospitals",0,"hrrp",1,"reported",6,2
+"520011","MARSHFIELD MEDICAL CENTER - RICE LAKE","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",4,4
+"520011","MARSHFIELD MEDICAL CENTER - RICE LAKE","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",4,4
 "520011","MARSHFIELD MEDICAL CENTER - RICE LAKE","Acute Care Hospitals",0,"unplanned",1,"reported",14,10
 "520019","ASPIRUS RHINELANDER HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520019","ASPIRUS RHINELANDER HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520019","ASPIRUS RHINELANDER HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520019","ASPIRUS RHINELANDER HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,10
 "520021","FROEDTERT SOUTH INC.","Acute Care Hospitals",0,"hrrp",1,"reported",6,5
+"520021","FROEDTERT SOUTH INC.","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520021","FROEDTERT SOUTH INC.","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520021","FROEDTERT SOUTH INC.","Acute Care Hospitals",0,"unplanned",1,"reported",14,13
 "520028","THE MONROE CLINIC","Acute Care Hospitals",0,"hrrp",1,"reported",6,4
+"520028","THE MONROE CLINIC","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520028","THE MONROE CLINIC","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520028","THE MONROE CLINIC","Acute Care Hospitals",0,"unplanned",1,"reported",14,12
 "52002F","TOMAH VA MEDICAL CENTER","Acute Care - Veterans Administration",0,"hrrp",0,"not_in_file",,
+"52002F","TOMAH VA MEDICAL CENTER","Acute Care - Veterans Administration",0,"penalty_fy2026",0,"not_in_file",,
+"52002F","TOMAH VA MEDICAL CENTER","Acute Care - Veterans Administration",0,"penalty_fy2027",0,"not_in_file",,
 "52002F","TOMAH VA MEDICAL CENTER","Acute Care - Veterans Administration",0,"unplanned",1,"reported",14,2
 "520030","ASPIRUS WAUSAU HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,6
+"520030","ASPIRUS WAUSAU HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520030","ASPIRUS WAUSAU HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520030","ASPIRUS WAUSAU HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,14
 "520033","ASPIRUS RIVERVIEW HOSPITAL & CLINICS INC","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520033","ASPIRUS RIVERVIEW HOSPITAL & CLINICS INC","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520033","ASPIRUS RIVERVIEW HOSPITAL & CLINICS INC","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520033","ASPIRUS RIVERVIEW HOSPITAL & CLINICS INC","Acute Care Hospitals",0,"unplanned",1,"reported",14,10
 "520034","AURORA MEDICAL CTR MANITOWOC COUNTY","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520034","AURORA MEDICAL CTR MANITOWOC COUNTY","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520034","AURORA MEDICAL CTR MANITOWOC COUNTY","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520034","AURORA MEDICAL CTR MANITOWOC COUNTY","Acute Care Hospitals",0,"unplanned",1,"reported",14,8
 "520035","AURORA MEDICAL CENTER SHEBOYGAN COUNTY","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520035","AURORA MEDICAL CENTER SHEBOYGAN COUNTY","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520035","AURORA MEDICAL CENTER SHEBOYGAN COUNTY","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520035","AURORA MEDICAL CENTER SHEBOYGAN COUNTY","Acute Care Hospitals",0,"unplanned",1,"reported",14,12
 "520037","MARSHFIELD MEDICAL CENTER","Acute Care Hospitals",0,"hrrp",1,"reported",6,6
+"520037","MARSHFIELD MEDICAL CENTER","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520037","MARSHFIELD MEDICAL CENTER","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520037","MARSHFIELD MEDICAL CENTER","Acute Care Hospitals",0,"unplanned",1,"reported",14,14
 "520038","AURORA MEDICAL CTR WASHINGTON COUNTY","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520038","AURORA MEDICAL CTR WASHINGTON COUNTY","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520038","AURORA MEDICAL CTR WASHINGTON COUNTY","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520038","AURORA MEDICAL CTR WASHINGTON COUNTY","Acute Care Hospitals",0,"unplanned",1,"reported",14,8
 "52003F","MILWAUKEE VA MEDICAL CENTER","Acute Care - Veterans Administration",0,"hrrp",0,"not_in_file",,
+"52003F","MILWAUKEE VA MEDICAL CENTER","Acute Care - Veterans Administration",0,"penalty_fy2026",0,"not_in_file",,
+"52003F","MILWAUKEE VA MEDICAL CENTER","Acute Care - Veterans Administration",0,"penalty_fy2027",0,"not_in_file",,
 "52003F","MILWAUKEE VA MEDICAL CENTER","Acute Care - Veterans Administration",0,"unplanned",1,"reported",14,9
 "520041","ASPIRUS DIVINE SAVIOR HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520041","ASPIRUS DIVINE SAVIOR HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520041","ASPIRUS DIVINE SAVIOR HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520041","ASPIRUS DIVINE SAVIOR HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,8
 "520044","ST NICHOLAS HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,2
+"520044","ST NICHOLAS HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520044","ST NICHOLAS HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520044","ST NICHOLAS HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,8
 "520045","THEDACARE REGIONAL MED CTR - NEENAH","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520045","THEDACARE REGIONAL MED CTR - NEENAH","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520045","THEDACARE REGIONAL MED CTR - NEENAH","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",4,4
 "520045","THEDACARE REGIONAL MED CTR - NEENAH","Acute Care Hospitals",0,"unplanned",1,"reported",14,11
 "520049","BELLIN MEMORIAL HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,5
+"520049","BELLIN MEMORIAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520049","BELLIN MEMORIAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520049","BELLIN MEMORIAL HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,13
 "52004F","MADISON VA MEDICAL CENTER","Acute Care - Veterans Administration",0,"hrrp",0,"not_in_file",,
+"52004F","MADISON VA MEDICAL CENTER","Acute Care - Veterans Administration",0,"penalty_fy2026",0,"not_in_file",,
+"52004F","MADISON VA MEDICAL CENTER","Acute Care - Veterans Administration",0,"penalty_fy2027",0,"not_in_file",,
 "52004F","MADISON VA MEDICAL CENTER","Acute Care - Veterans Administration",0,"unplanned",1,"reported",14,8
 "520051","ASCENSION COLUMBIA ST MARYS HOSPITAL MILWAUKEE","Acute Care Hospitals",0,"hrrp",1,"reported",6,5
+"520051","ASCENSION COLUMBIA ST MARYS HOSPITAL MILWAUKEE","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520051","ASCENSION COLUMBIA ST MARYS HOSPITAL MILWAUKEE","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520051","ASCENSION COLUMBIA ST MARYS HOSPITAL MILWAUKEE","Acute Care Hospitals",0,"unplanned",1,"reported",14,13
 "520057","SSM HEALTH ST CLARE HOSPITAL - BARABOO","Acute Care Hospitals",0,"hrrp",1,"reported",6,2
+"520057","SSM HEALTH ST CLARE HOSPITAL - BARABOO","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520057","SSM HEALTH ST CLARE HOSPITAL - BARABOO","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520057","SSM HEALTH ST CLARE HOSPITAL - BARABOO","Acute Care Hospitals",0,"unplanned",1,"reported",14,10
 "520059","AURORA MEMORIAL HOSPITAL BURLINGTON","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520059","AURORA MEMORIAL HOSPITAL BURLINGTON","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520059","AURORA MEMORIAL HOSPITAL BURLINGTON","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520059","AURORA MEMORIAL HOSPITAL BURLINGTON","Acute Care Hospitals",0,"unplanned",1,"reported",14,8
 "520062","OCONOMOWOC MEMORIAL HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,5
+"520062","OCONOMOWOC MEMORIAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520062","OCONOMOWOC MEMORIAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520062","OCONOMOWOC MEMORIAL HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,12
 "520063","ST JOSEPHS COMMUNITY HOSPITAL WEST BEND","Acute Care Hospitals",0,"hrrp",1,"reported",6,4
+"520063","ST JOSEPHS COMMUNITY HOSPITAL WEST BEND","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520063","ST JOSEPHS COMMUNITY HOSPITAL WEST BEND","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520063","ST JOSEPHS COMMUNITY HOSPITAL WEST BEND","Acute Care Hospitals",0,"unplanned",1,"reported",14,9
 "520066","MERCY HEALTH SYSTEM CORP","Acute Care Hospitals",0,"hrrp",1,"reported",6,6
+"520066","MERCY HEALTH SYSTEM CORP","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520066","MERCY HEALTH SYSTEM CORP","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520066","MERCY HEALTH SYSTEM CORP","Acute Care Hospitals",0,"unplanned",1,"reported",14,13
 "520070","MAYO CLINIC HEALTH SYSTEM EAU CLAIRE HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,6
+"520070","MAYO CLINIC HEALTH SYSTEM EAU CLAIRE HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520070","MAYO CLINIC HEALTH SYSTEM EAU CLAIRE HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520070","MAYO CLINIC HEALTH SYSTEM EAU CLAIRE HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,14
 "520071","FORT MEMORIAL HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520071","FORT MEMORIAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520071","FORT MEMORIAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520071","FORT MEMORIAL HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,8
 "520075","ST VINCENT HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,5
+"520075","ST VINCENT HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520075","ST VINCENT HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520075","ST VINCENT HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,13
 "520076","MARSHFIELD MEDICAL CENTER - BEAVER DAM (MMC-BD)","Acute Care Hospitals",0,"hrrp",1,"reported",6,2
+"520076","MARSHFIELD MEDICAL CENTER - BEAVER DAM (MMC-BD)","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520076","MARSHFIELD MEDICAL CENTER - BEAVER DAM (MMC-BD)","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520076","MARSHFIELD MEDICAL CENTER - BEAVER DAM (MMC-BD)","Acute Care Hospitals",0,"unplanned",1,"reported",14,9
 "520078","ASCENSION ST FRANCIS HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520078","ASCENSION ST FRANCIS HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520078","ASCENSION ST FRANCIS HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520078","ASCENSION ST FRANCIS HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,9
 "520083","SSM HEALTH ST MARY'S HOSPITAL - MADISON","Acute Care Hospitals",0,"hrrp",1,"reported",6,6
+"520083","SSM HEALTH ST MARY'S HOSPITAL - MADISON","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520083","SSM HEALTH ST MARY'S HOSPITAL - MADISON","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520083","SSM HEALTH ST MARY'S HOSPITAL - MADISON","Acute Care Hospitals",0,"unplanned",1,"reported",14,14
 "520087","GUNDERSEN LUTHERAN MEDICAL CENTER","Acute Care Hospitals",0,"hrrp",1,"reported",6,5
+"520087","GUNDERSEN LUTHERAN MEDICAL CENTER","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520087","GUNDERSEN LUTHERAN MEDICAL CENTER","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520087","GUNDERSEN LUTHERAN MEDICAL CENTER","Acute Care Hospitals",0,"unplanned",1,"reported",14,13
 "520088","SSM HEALTH ST AGNES HOSPITAL-FOND DU LAC","Acute Care Hospitals",0,"hrrp",1,"reported",6,5
+"520088","SSM HEALTH ST AGNES HOSPITAL-FOND DU LAC","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520088","SSM HEALTH ST AGNES HOSPITAL-FOND DU LAC","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520088","SSM HEALTH ST AGNES HOSPITAL-FOND DU LAC","Acute Care Hospitals",0,"unplanned",1,"reported",14,14
 "520089","UNITYPOINT HEALTH - MERITER","Acute Care Hospitals",0,"hrrp",1,"reported",6,4
+"520089","UNITYPOINT HEALTH - MERITER","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520089","UNITYPOINT HEALTH - MERITER","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520089","UNITYPOINT HEALTH - MERITER","Acute Care Hospitals",0,"unplanned",1,"reported",14,12
 "520091","HOWARD YOUNG MEDICAL CENTER","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520091","HOWARD YOUNG MEDICAL CENTER","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",4,4
+"520091","HOWARD YOUNG MEDICAL CENTER","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",4,4
 "520091","HOWARD YOUNG MEDICAL CENTER","Acute Care Hospitals",0,"unplanned",1,"reported",14,7
 "520095","SAUK PRAIRIE HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520095","SAUK PRAIRIE HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520095","SAUK PRAIRIE HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520095","SAUK PRAIRIE HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,7
 "520096","ASCENSION ALL SAINTS HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,5
+"520096","ASCENSION ALL SAINTS HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520096","ASCENSION ALL SAINTS HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520096","ASCENSION ALL SAINTS HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,13
 "520097","ST MARYS HOSPITAL MEDICAL CTR","Acute Care Hospitals",0,"hrrp",1,"reported",6,4
+"520097","ST MARYS HOSPITAL MEDICAL CTR","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520097","ST MARYS HOSPITAL MEDICAL CTR","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520097","ST MARYS HOSPITAL MEDICAL CTR","Acute Care Hospitals",0,"unplanned",1,"reported",14,10
 "520098","UNIVERSITY OF WI  HOSPITALS & CLINICS AUTHORITY","Acute Care Hospitals",0,"hrrp",1,"reported",6,6
+"520098","UNIVERSITY OF WI  HOSPITALS & CLINICS AUTHORITY","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520098","UNIVERSITY OF WI  HOSPITALS & CLINICS AUTHORITY","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520098","UNIVERSITY OF WI  HOSPITALS & CLINICS AUTHORITY","Acute Care Hospitals",0,"unplanned",1,"reported",14,14
 "520100","BELOIT HEALTH SYSTEM","Acute Care Hospitals",0,"hrrp",1,"reported",6,4
+"520100","BELOIT HEALTH SYSTEM","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520100","BELOIT HEALTH SYSTEM","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520100","BELOIT HEALTH SYSTEM","Acute Care Hospitals",0,"unplanned",1,"reported",14,13
 "520102","AURORA LAKELAND MEDICAL CENTER","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520102","AURORA LAKELAND MEDICAL CENTER","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520102","AURORA LAKELAND MEDICAL CENTER","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520102","AURORA LAKELAND MEDICAL CENTER","Acute Care Hospitals",0,"unplanned",1,"reported",14,8
 "520103","COMMUNITY MEMORIAL HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,5
+"520103","COMMUNITY MEMORIAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520103","COMMUNITY MEMORIAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520103","COMMUNITY MEMORIAL HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,11
 "520107","HOLY FAMILY MEMORIAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,2
+"520107","HOLY FAMILY MEMORIAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520107","HOLY FAMILY MEMORIAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520107","HOLY FAMILY MEMORIAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,10
 "520109","MILE BLUFF MEDICAL CENTER","Acute Care Hospitals",0,"hrrp",1,"reported",6,2
+"520109","MILE BLUFF MEDICAL CENTER","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520109","MILE BLUFF MEDICAL CENTER","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520109","MILE BLUFF MEDICAL CENTER","Acute Care Hospitals",0,"unplanned",1,"reported",14,7
 "520113","AURORA MEDICAL CENTER BAY AREA","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520113","AURORA MEDICAL CENTER BAY AREA","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520113","AURORA MEDICAL CENTER BAY AREA","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520113","AURORA MEDICAL CENTER BAY AREA","Acute Care Hospitals",0,"unplanned",1,"reported",14,10
 "520116","WATERTOWN MEMORIAL HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,5
+"520116","WATERTOWN MEMORIAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520116","WATERTOWN MEMORIAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520116","WATERTOWN MEMORIAL HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,10
 "520136","ASCENSION SE WISCONSIN HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,5
+"520136","ASCENSION SE WISCONSIN HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520136","ASCENSION SE WISCONSIN HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520136","ASCENSION SE WISCONSIN HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,13
 "520138","AURORA ST LUKES MEDICAL CENTER","Acute Care Hospitals",0,"hrrp",1,"reported",6,6
+"520138","AURORA ST LUKES MEDICAL CENTER","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520138","AURORA ST LUKES MEDICAL CENTER","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520138","AURORA ST LUKES MEDICAL CENTER","Acute Care Hospitals",0,"unplanned",1,"reported",14,14
 "520139","WEST ALLIS MEMORIAL HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,4
+"520139","WEST ALLIS MEMORIAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520139","WEST ALLIS MEMORIAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520139","WEST ALLIS MEMORIAL HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,10
 "520160","THEDACARE REGIONAL MEDICAL CENTER - APPLETON INC","Acute Care Hospitals",0,"hrrp",1,"reported",6,6
+"520160","THEDACARE REGIONAL MEDICAL CENTER - APPLETON INC","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520160","THEDACARE REGIONAL MEDICAL CENTER - APPLETON INC","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520160","THEDACARE REGIONAL MEDICAL CENTER - APPLETON INC","Acute Care Hospitals",0,"unplanned",1,"reported",14,14
 "520177","FROEDTERT MEMORIAL LUTHERAN HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,5
+"520177","FROEDTERT MEMORIAL LUTHERAN HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520177","FROEDTERT MEMORIAL LUTHERAN HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520177","FROEDTERT MEMORIAL LUTHERAN HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,14
 "520189","AURORA MEDICAL CENTER KENOSHA","Acute Care Hospitals",0,"hrrp",1,"reported",6,4
+"520189","AURORA MEDICAL CENTER KENOSHA","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520189","AURORA MEDICAL CENTER KENOSHA","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520189","AURORA MEDICAL CENTER KENOSHA","Acute Care Hospitals",0,"unplanned",1,"reported",14,12
 "520193","AURORA BAYCARE MEDICAL CTR","Acute Care Hospitals",0,"hrrp",1,"reported",6,6
+"520193","AURORA BAYCARE MEDICAL CTR","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520193","AURORA BAYCARE MEDICAL CTR","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520193","AURORA BAYCARE MEDICAL CTR","Acute Care Hospitals",0,"unplanned",1,"reported",14,14
 "520194","ORTHOPAEDIC HOSPITAL OF WISCONSIN","Acute Care Hospitals",0,"hrrp",1,"reported",6,1
+"520194","ORTHOPAEDIC HOSPITAL OF WISCONSIN","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",1,1
+"520194","ORTHOPAEDIC HOSPITAL OF WISCONSIN","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",1,1
 "520194","ORTHOPAEDIC HOSPITAL OF WISCONSIN","Acute Care Hospitals",0,"unplanned",1,"reported",14,3
 "520196","OAKLEAF SURGICAL HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,1
+"520196","OAKLEAF SURGICAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",1,1
+"520196","OAKLEAF SURGICAL HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",1,1
 "520196","OAKLEAF SURGICAL HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,4
 "520198","AURORA MEDICAL CTR OSHKOSH","Acute Care Hospitals",0,"hrrp",1,"reported",6,4
+"520198","AURORA MEDICAL CTR OSHKOSH","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520198","AURORA MEDICAL CTR OSHKOSH","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520198","AURORA MEDICAL CTR OSHKOSH","Acute Care Hospitals",0,"unplanned",1,"reported",14,11
 "520202","MARSHFIELD MEDICAL CENTER - WESTON","Acute Care Hospitals",0,"hrrp",1,"reported",6,4
+"520202","MARSHFIELD MEDICAL CENTER - WESTON","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520202","MARSHFIELD MEDICAL CENTER - WESTON","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520202","MARSHFIELD MEDICAL CENTER - WESTON","Acute Care Hospitals",0,"unplanned",1,"reported",14,13
 "520205","MIDWEST ORTHOPEDIC SPECIALTY HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,1
+"520205","MIDWEST ORTHOPEDIC SPECIALTY HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",1,1
+"520205","MIDWEST ORTHOPEDIC SPECIALTY HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",1,1
 "520205","MIDWEST ORTHOPEDIC SPECIALTY HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,3
 "520206","AURORA MEDICAL CENTER - SUMMIT","Acute Care Hospitals",0,"hrrp",1,"reported",6,4
+"520206","AURORA MEDICAL CENTER - SUMMIT","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520206","AURORA MEDICAL CENTER - SUMMIT","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520206","AURORA MEDICAL CENTER - SUMMIT","Acute Care Hospitals",0,"unplanned",1,"reported",14,11
 "520207","AURORA MEDICAL CENTER","Acute Care Hospitals",0,"hrrp",1,"reported",6,6
+"520207","AURORA MEDICAL CENTER","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",6,6
+"520207","AURORA MEDICAL CENTER","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",6,6
 "520207","AURORA MEDICAL CENTER","Acute Care Hospitals",0,"unplanned",1,"reported",14,12
 "520208","SSM HEALTH ST MARY'S HOSPITAL - JANESVILLE","Acute Care Hospitals",0,"hrrp",1,"reported",6,3
+"520208","SSM HEALTH ST MARY'S HOSPITAL - JANESVILLE","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520208","SSM HEALTH ST MARY'S HOSPITAL - JANESVILLE","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520208","SSM HEALTH ST MARY'S HOSPITAL - JANESVILLE","Acute Care Hospitals",0,"unplanned",1,"reported",14,8
 "520210","MARSHFIELD MEDICAL CENTER - EAU CLAIRE","Acute Care Hospitals",0,"hrrp",1,"reported",6,4
+"520210","MARSHFIELD MEDICAL CENTER - EAU CLAIRE","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",5,5
+"520210","MARSHFIELD MEDICAL CENTER - EAU CLAIRE","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",5,5
 "520210","MARSHFIELD MEDICAL CENTER - EAU CLAIRE","Acute Care Hospitals",0,"unplanned",1,"reported",14,11
 "520212","MARSHFIELD MEDICAL CENTER - MINOCQUA","Acute Care Hospitals",0,"hrrp",1,"reported",6,2
+"520212","MARSHFIELD MEDICAL CENTER - MINOCQUA","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",4,4
+"520212","MARSHFIELD MEDICAL CENTER - MINOCQUA","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",4,4
 "520212","MARSHFIELD MEDICAL CENTER - MINOCQUA","Acute Care Hospitals",0,"unplanned",1,"reported",14,10
 "520213","FROEDTERT COMMUNITY HOSPITAL","Acute Care Hospitals",0,"hrrp",1,"reported",6,1
+"520213","FROEDTERT COMMUNITY HOSPITAL","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",3,3
+"520213","FROEDTERT COMMUNITY HOSPITAL","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",3,3
 "520213","FROEDTERT COMMUNITY HOSPITAL","Acute Care Hospitals",0,"unplanned",1,"reported",14,5
 "520214","ASCENSION WISCONSIN HOSP MENOMONEE FALLS CAMPUS","Acute Care Hospitals",0,"hrrp",1,"present_all_suppressed",6,0
+"520214","ASCENSION WISCONSIN HOSP MENOMONEE FALLS CAMPUS","Acute Care Hospitals",0,"penalty_fy2026",1,"reported",3,3
+"520214","ASCENSION WISCONSIN HOSP MENOMONEE FALLS CAMPUS","Acute Care Hospitals",0,"penalty_fy2027",1,"reported",3,3
 "520214","ASCENSION WISCONSIN HOSP MENOMONEE FALLS CAMPUS","Acute Care Hospitals",0,"unplanned",1,"present_all_suppressed",14,0
+"520215",,,,"penalty_fy2026",1,"not_in_hospital_file",3,3
 "520215","MARSHFIELD MEDICAL CENTER - RIVER REGION",,,"hrrp",1,"not_in_hospital_file",6,0
 "521300","ASPIRUS EAGLE RIVER HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521300","ASPIRUS EAGLE RIVER HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521300","ASPIRUS EAGLE RIVER HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521300","ASPIRUS EAGLE RIVER HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,5
 "521302","MAYO CLINIC HEALTH SYSTEM OAKRIDGE","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521302","MAYO CLINIC HEALTH SYSTEM OAKRIDGE","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521302","MAYO CLINIC HEALTH SYSTEM OAKRIDGE","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521302","MAYO CLINIC HEALTH SYSTEM OAKRIDGE","Critical Access Hospitals",1,"unplanned",1,"reported",14,5
 "521303","THEDACARE MEDICAL CENTER - WILD ROSE","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521303","THEDACARE MEDICAL CENTER - WILD ROSE","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521303","THEDACARE MEDICAL CENTER - WILD ROSE","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521303","THEDACARE MEDICAL CENTER - WILD ROSE","Critical Access Hospitals",1,"unplanned",1,"reported",14,2
 "521304","GUNDERSEN ST JOSEPHS HOSPITAL AND CLINICS","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521304","GUNDERSEN ST JOSEPHS HOSPITAL AND CLINICS","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521304","GUNDERSEN ST JOSEPHS HOSPITAL AND CLINICS","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521304","GUNDERSEN ST JOSEPHS HOSPITAL AND CLINICS","Critical Access Hospitals",1,"unplanned",1,"reported",14,1
 "521305","MAYO CLINIC HLTH SYSTM FRANCISCAN HLTHCARE SPARTA","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521305","MAYO CLINIC HLTH SYSTM FRANCISCAN HLTHCARE SPARTA","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521305","MAYO CLINIC HLTH SYSTM FRANCISCAN HLTHCARE SPARTA","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521305","MAYO CLINIC HLTH SYSTM FRANCISCAN HLTHCARE SPARTA","Critical Access Hospitals",1,"unplanned",1,"reported",14,2
 "521307","CHIPPEWA VALLEY HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521307","CHIPPEWA VALLEY HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521307","CHIPPEWA VALLEY HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521307","CHIPPEWA VALLEY HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,1
 "521308","AMERY HOSPITAL & CLINIC","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521308","AMERY HOSPITAL & CLINIC","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521308","AMERY HOSPITAL & CLINIC","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521308","AMERY HOSPITAL & CLINIC","Critical Access Hospitals",1,"unplanned",1,"reported",14,6
 "521309","GUNDERSEN MOUNDVIEW HOSPITAL AND CLINICS","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521309","GUNDERSEN MOUNDVIEW HOSPITAL AND CLINICS","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521309","GUNDERSEN MOUNDVIEW HOSPITAL AND CLINICS","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521309","GUNDERSEN MOUNDVIEW HOSPITAL AND CLINICS","Critical Access Hospitals",1,"unplanned",1,"reported",14,1
 "521310","HSHS ST CLARE MEMORIAL HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521310","HSHS ST CLARE MEMORIAL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521310","HSHS ST CLARE MEMORIAL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521310","HSHS ST CLARE MEMORIAL HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,2
 "521311","ASPIRUS STANLEY HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521311","ASPIRUS STANLEY HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521311","ASPIRUS STANLEY HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521311","ASPIRUS STANLEY HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,5
 "521312","LAFAYETTE HOSPITAL AND CLINICS","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521312","LAFAYETTE HOSPITAL AND CLINICS","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521312","LAFAYETTE HOSPITAL AND CLINICS","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521312","LAFAYETTE HOSPITAL AND CLINICS","Critical Access Hospitals",1,"unplanned",1,"reported",14,2
 "521313","ASPIRUS TOMAHAWK HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521313","ASPIRUS TOMAHAWK HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521313","ASPIRUS TOMAHAWK HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521313","ASPIRUS TOMAHAWK HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,4
 "521314","MAYO CLINIC HEALTH SYSTEM CHIPPEWA VALLEY","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521314","MAYO CLINIC HEALTH SYSTEM CHIPPEWA VALLEY","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521314","MAYO CLINIC HEALTH SYSTEM CHIPPEWA VALLEY","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521314","MAYO CLINIC HEALTH SYSTEM CHIPPEWA VALLEY","Critical Access Hospitals",1,"unplanned",1,"reported",14,5
 "521315","MAYO CLINIC HEALTH SYSTEM-NORTHLAND","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521315","MAYO CLINIC HEALTH SYSTEM-NORTHLAND","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521315","MAYO CLINIC HEALTH SYSTEM-NORTHLAND","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521315","MAYO CLINIC HEALTH SYSTEM-NORTHLAND","Critical Access Hospitals",1,"unplanned",1,"reported",14,8
 "521316","GUNDERSEN TRI-COUNTY HOSPITAL & CLINICS","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521316","GUNDERSEN TRI-COUNTY HOSPITAL & CLINICS","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521316","GUNDERSEN TRI-COUNTY HOSPITAL & CLINICS","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521316","GUNDERSEN TRI-COUNTY HOSPITAL & CLINICS","Critical Access Hospitals",1,"unplanned",1,"reported",14,3
 "521317","ASCENSION CALUMET HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521317","ASCENSION CALUMET HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521317","ASCENSION CALUMET HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521317","ASCENSION CALUMET HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,1
 "521318","LADD MEMORIAL HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521318","LADD MEMORIAL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521318","LADD MEMORIAL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521318","LADD MEMORIAL HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,1
 "521319","EDGERTON HOSPITAL AND HEALTH SERVICES","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521319","EDGERTON HOSPITAL AND HEALTH SERVICES","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521319","EDGERTON HOSPITAL AND HEALTH SERVICES","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521319","EDGERTON HOSPITAL AND HEALTH SERVICES","Critical Access Hospitals",1,"unplanned",1,"reported",14,1
 "521320","TOMAH MEMORIAL HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521320","TOMAH MEMORIAL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521320","TOMAH MEMORIAL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521320","TOMAH MEMORIAL HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,10
 "521321","RIPON MEDICAL CENTER","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521321","RIPON MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521321","RIPON MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521321","RIPON MEDICAL CENTER","Critical Access Hospitals",1,"unplanned",1,"reported",14,5
 "521322","GRANT REGIONAL HEALTH CENTER","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521322","GRANT REGIONAL HEALTH CENTER","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521322","GRANT REGIONAL HEALTH CENTER","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521322","GRANT REGIONAL HEALTH CENTER","Critical Access Hospitals",1,"unplanned",1,"reported",14,5
 "521323","MARSHFIELD MEDICAL CENTER - NEILLSVILLE","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521323","MARSHFIELD MEDICAL CENTER - NEILLSVILLE","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521323","MARSHFIELD MEDICAL CENTER - NEILLSVILLE","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521323","MARSHFIELD MEDICAL CENTER - NEILLSVILLE","Critical Access Hospitals",1,"unplanned",1,"reported",14,1
 "521324","ASPIRUS MEDFORD HOSPITAL & CLINICS, INC","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521324","ASPIRUS MEDFORD HOSPITAL & CLINICS, INC","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521324","ASPIRUS MEDFORD HOSPITAL & CLINICS, INC","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521324","ASPIRUS MEDFORD HOSPITAL & CLINICS, INC","Critical Access Hospitals",1,"unplanned",1,"reported",14,6
 "521325","FLAMBEAU HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521325","FLAMBEAU HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521325","FLAMBEAU HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521325","FLAMBEAU HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,5
 "521326","THEDACARE MEDICAL CENTER - NEW LONDON","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521326","THEDACARE MEDICAL CENTER - NEW LONDON","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521326","THEDACARE MEDICAL CENTER - NEW LONDON","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521326","THEDACARE MEDICAL CENTER - NEW LONDON","Critical Access Hospitals",1,"unplanned",1,"reported",14,4
 "521327","WAUPUN MEMORIAL HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521327","WAUPUN MEMORIAL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521327","WAUPUN MEMORIAL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521327","WAUPUN MEMORIAL HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,8
 "521328","MARSHFIELD MEDICAL CENTER - LADYSMITH","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521328","MARSHFIELD MEDICAL CENTER - LADYSMITH","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521328","MARSHFIELD MEDICAL CENTER - LADYSMITH","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521328","MARSHFIELD MEDICAL CENTER - LADYSMITH","Critical Access Hospitals",1,"unplanned",1,"reported",14,3
 "521329","ST MARYS HOSPITAL SUPERIOR","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521329","ST MARYS HOSPITAL SUPERIOR","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521329","ST MARYS HOSPITAL SUPERIOR","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521329","ST MARYS HOSPITAL SUPERIOR","Critical Access Hospitals",1,"unplanned",1,"reported",14,4
 "521330","CROSSING RIVERS HEALTH MEDICAL CENTER","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521330","CROSSING RIVERS HEALTH MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521330","CROSSING RIVERS HEALTH MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521330","CROSSING RIVERS HEALTH MEDICAL CENTER","Critical Access Hospitals",1,"unplanned",1,"reported",14,6
 "521331","BURNETT MEDICAL CENTER","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521331","BURNETT MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521331","BURNETT MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521331","BURNETT MEDICAL CENTER","Critical Access Hospitals",1,"unplanned",1,"reported",14,1
 "521332","SPOONER HEALTH SYSTEM","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521332","SPOONER HEALTH SYSTEM","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521332","SPOONER HEALTH SYSTEM","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521332","SPOONER HEALTH SYSTEM","Critical Access Hospitals",1,"unplanned",1,"reported",14,7
 "521333","BLACK RIVER MEMORIAL HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521333","BLACK RIVER MEMORIAL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521333","BLACK RIVER MEMORIAL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521333","BLACK RIVER MEMORIAL HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,5
 "521334","THEDACARE MEDICAL CENTER-WAUPACA","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521334","THEDACARE MEDICAL CENTER-WAUPACA","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521334","THEDACARE MEDICAL CENTER-WAUPACA","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521334","THEDACARE MEDICAL CENTER-WAUPACA","Critical Access Hospitals",1,"unplanned",1,"reported",14,9
 "521335","HUDSON HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521335","HUDSON HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521335","HUDSON HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521335","HUDSON HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,10
 "521336","TAMARACK HEALTH HAYWARD MEDICAL CENTER","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521336","TAMARACK HEALTH HAYWARD MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521336","TAMARACK HEALTH HAYWARD MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521336","TAMARACK HEALTH HAYWARD MEDICAL CENTER","Critical Access Hospitals",1,"unplanned",1,"reported",14,9
 "521337","ST CROIX REGIONAL MEDICAL CENTER","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521337","ST CROIX REGIONAL MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521337","ST CROIX REGIONAL MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521337","ST CROIX REGIONAL MEDICAL CENTER","Critical Access Hospitals",1,"unplanned",1,"reported",14,9
 "521338","COLUMBUS COMMUNITY HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521338","COLUMBUS COMMUNITY HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521338","COLUMBUS COMMUNITY HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521338","COLUMBUS COMMUNITY HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,9
 "521339","ASPIRUS MERRILL HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521339","ASPIRUS MERRILL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521339","ASPIRUS MERRILL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521339","ASPIRUS MERRILL HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,5
 "521340","MAYO CLINIC HEALTH SYSTEM-RED CEDAR INC","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521340","MAYO CLINIC HEALTH SYSTEM-RED CEDAR INC","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521340","MAYO CLINIC HEALTH SYSTEM-RED CEDAR INC","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521340","MAYO CLINIC HEALTH SYSTEM-RED CEDAR INC","Critical Access Hospitals",1,"unplanned",1,"reported",14,8
 "521341","RICHLAND HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521341","RICHLAND HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521341","RICHLAND HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521341","RICHLAND HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,6
 "521342","INDIANHEAD MEDICAL CTR","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521342","INDIANHEAD MEDICAL CTR","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521342","INDIANHEAD MEDICAL CTR","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521342","INDIANHEAD MEDICAL CTR","Critical Access Hospitals",1,"unplanned",1,"reported",14,1
 "521343","STOUGHTON HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521343","STOUGHTON HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521343","STOUGHTON HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521343","STOUGHTON HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,7
 "521344","GUNDERSEN BOSCOBEL AREA HOSPITAL AND CLINICS","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521344","GUNDERSEN BOSCOBEL AREA HOSPITAL AND CLINICS","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521344","GUNDERSEN BOSCOBEL AREA HOSPITAL AND CLINICS","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521344","GUNDERSEN BOSCOBEL AREA HOSPITAL AND CLINICS","Critical Access Hospitals",1,"unplanned",1,"reported",14,1
 "521345","WESTFIELDS HOSPITAL AND CLINIC","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521345","WESTFIELDS HOSPITAL AND CLINIC","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521345","WESTFIELDS HOSPITAL AND CLINIC","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521345","WESTFIELDS HOSPITAL AND CLINIC","Critical Access Hospitals",1,"unplanned",1,"reported",14,8
 "521346","THEDACARE MEDICAL CENTER - SHAWANO","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521346","THEDACARE MEDICAL CENTER - SHAWANO","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521346","THEDACARE MEDICAL CENTER - SHAWANO","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521346","THEDACARE MEDICAL CENTER - SHAWANO","Critical Access Hospitals",1,"unplanned",1,"reported",14,9
 "521347","WESTERN WISCONSIN HEALTH","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521347","WESTERN WISCONSIN HEALTH","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521347","WESTERN WISCONSIN HEALTH","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521347","WESTERN WISCONSIN HEALTH","Critical Access Hospitals",1,"unplanned",1,"reported",14,6
 "521348","VERNON MEMORIAL HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521348","VERNON MEMORIAL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521348","VERNON MEMORIAL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521348","VERNON MEMORIAL HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,7
 "521349","RIVER FALLS AREA HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521349","RIVER FALLS AREA HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521349","RIVER FALLS AREA HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521349","RIVER FALLS AREA HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,7
 "521350","LANGLADE HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521350","LANGLADE HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521350","LANGLADE HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521350","LANGLADE HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,9
 "521351","REEDSBURG AREA MEDICAL CENTER","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521351","REEDSBURG AREA MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521351","REEDSBURG AREA MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521351","REEDSBURG AREA MEDICAL CENTER","Critical Access Hospitals",1,"unplanned",1,"reported",14,6
 "521352","UPLAND HILLS HEALTH","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521352","UPLAND HILLS HEALTH","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521352","UPLAND HILLS HEALTH","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521352","UPLAND HILLS HEALTH","Critical Access Hospitals",1,"unplanned",1,"reported",14,6
 "521353","CUMBERLAND MEMORIAL HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521353","CUMBERLAND MEMORIAL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521353","CUMBERLAND MEMORIAL HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521353","CUMBERLAND MEMORIAL HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,1
 "521354","SOUTHWEST HEALTH CENTER","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521354","SOUTHWEST HEALTH CENTER","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521354","SOUTHWEST HEALTH CENTER","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521354","SOUTHWEST HEALTH CENTER","Critical Access Hospitals",1,"unplanned",1,"reported",14,4
 "521355","THEDACARE MEDICAL CENTER - BERLIN INC","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521355","THEDACARE MEDICAL CENTER - BERLIN INC","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521355","THEDACARE MEDICAL CENTER - BERLIN INC","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521355","THEDACARE MEDICAL CENTER - BERLIN INC","Critical Access Hospitals",1,"unplanned",1,"reported",14,7
 "521356","BELLIN HEALTH OCONTO HOSPITAL","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521356","BELLIN HEALTH OCONTO HOSPITAL","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521356","BELLIN HEALTH OCONTO HOSPITAL","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521356","BELLIN HEALTH OCONTO HOSPITAL","Critical Access Hospitals",1,"unplanned",1,"reported",14,2
 "521357","MERCY WALWORTH HOSPITAL & MEDICAL CENTER","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521357","MERCY WALWORTH HOSPITAL & MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521357","MERCY WALWORTH HOSPITAL & MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521357","MERCY WALWORTH HOSPITAL & MEDICAL CENTER","Critical Access Hospitals",1,"unplanned",1,"reported",14,8
 "521358","DOOR COUNTY MEDICAL CENTER","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521358","DOOR COUNTY MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521358","DOOR COUNTY MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521358","DOOR COUNTY MEDICAL CENTER","Critical Access Hospitals",1,"unplanned",1,"reported",14,6
 "521359","TAMARACK HEALTH ASHLAND MEDICAL CENTER","Critical Access Hospitals",1,"hrrp",0,"critical_access_exempt",,
+"521359","TAMARACK HEALTH ASHLAND MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2026",0,"critical_access_exempt",,
+"521359","TAMARACK HEALTH ASHLAND MEDICAL CENTER","Critical Access Hospitals",1,"penalty_fy2027",0,"critical_access_exempt",,
 "521359","TAMARACK HEALTH ASHLAND MEDICAL CENTER","Critical Access Hospitals",1,"unplanned",1,"reported",14,9
 "523300","CHILDRENS HOSPITAL OF WISCONSIN","Childrens",0,"hrrp",0,"not_in_file",,
+"523300","CHILDRENS HOSPITAL OF WISCONSIN","Childrens",0,"penalty_fy2026",0,"not_in_file",,
+"523300","CHILDRENS HOSPITAL OF WISCONSIN","Childrens",0,"penalty_fy2027",0,"not_in_file",,
 "523300","CHILDRENS HOSPITAL OF WISCONSIN","Childrens",0,"unplanned",1,"present_all_suppressed",14,0
 "523302","CHILDRENS HOSPITAL OF WISCONSIN FOX VALLEY","Childrens",0,"hrrp",0,"not_in_file",,
+"523302","CHILDRENS HOSPITAL OF WISCONSIN FOX VALLEY","Childrens",0,"penalty_fy2026",0,"not_in_file",,
+"523302","CHILDRENS HOSPITAL OF WISCONSIN FOX VALLEY","Childrens",0,"penalty_fy2027",0,"not_in_file",,
 "523302","CHILDRENS HOSPITAL OF WISCONSIN FOX VALLEY","Childrens",0,"unplanned",1,"present_all_suppressed",14,0
 "524000","AURORA PSYCHIATRIC HOSPITAL","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524000","AURORA PSYCHIATRIC HOSPITAL","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524000","AURORA PSYCHIATRIC HOSPITAL","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524000","AURORA PSYCHIATRIC HOSPITAL","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524002","WINNEBAGO MENTAL HEALTH INSTITUTE","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524002","WINNEBAGO MENTAL HEALTH INSTITUTE","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524002","WINNEBAGO MENTAL HEALTH INSTITUTE","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524002","WINNEBAGO MENTAL HEALTH INSTITUTE","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524008","MENDOTA MENTAL HEALTH INSTITUTE","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524008","MENDOTA MENTAL HEALTH INSTITUTE","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524008","MENDOTA MENTAL HEALTH INSTITUTE","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524008","MENDOTA MENTAL HEALTH INSTITUTE","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524014","BROWN COUNTY COMMUNITY TREATMENT CTR","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524014","BROWN COUNTY COMMUNITY TREATMENT CTR","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524014","BROWN COUNTY COMMUNITY TREATMENT CTR","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524014","BROWN COUNTY COMMUNITY TREATMENT CTR","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524017","NORTH CENTRAL HEALTH CARE","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524017","NORTH CENTRAL HEALTH CARE","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524017","NORTH CENTRAL HEALTH CARE","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524017","NORTH CENTRAL HEALTH CARE","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524018","ROGERS MEMORIAL HOSPITAL","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524018","ROGERS MEMORIAL HOSPITAL","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524018","ROGERS MEMORIAL HOSPITAL","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524018","ROGERS MEMORIAL HOSPITAL","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524019","NORWOOD HEALTH CENTER","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524019","NORWOOD HEALTH CENTER","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524019","NORWOOD HEALTH CENTER","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524019","NORWOOD HEALTH CENTER","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524025","FOND DU LAC COUNTY ACUTE PSYCH UNIT","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524025","FOND DU LAC COUNTY ACUTE PSYCH UNIT","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524025","FOND DU LAC COUNTY ACUTE PSYCH UNIT","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524025","FOND DU LAC COUNTY ACUTE PSYCH UNIT","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524026","WAUKESHA COUNTY MENTAL HEALTH CTR","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524026","WAUKESHA COUNTY MENTAL HEALTH CTR","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524026","WAUKESHA COUNTY MENTAL HEALTH CTR","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524026","WAUKESHA COUNTY MENTAL HEALTH CTR","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524041","SBH Green Bay, LLC d/b/a WILLOW CREEK BEHAVIORAL HEALTH","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524041","SBH Green Bay, LLC d/b/a WILLOW CREEK BEHAVIORAL HEALTH","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524041","SBH Green Bay, LLC d/b/a WILLOW CREEK BEHAVIORAL HEALTH","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524041","SBH Green Bay, LLC d/b/a WILLOW CREEK BEHAVIORAL HEALTH","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524042","MIRAMONT BEHAVIORAL HEALTH","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524042","MIRAMONT BEHAVIORAL HEALTH","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524042","MIRAMONT BEHAVIORAL HEALTH","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524042","MIRAMONT BEHAVIORAL HEALTH","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524043","GRANITE HILLS HOSPITAL","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524043","GRANITE HILLS HOSPITAL","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524043","GRANITE HILLS HOSPITAL","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524043","GRANITE HILLS HOSPITAL","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524044","MENTAL HEALTH EMERGENCY CENTER, INC","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524044","MENTAL HEALTH EMERGENCY CENTER, INC","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524044","MENTAL HEALTH EMERGENCY CENTER, INC","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524044","MENTAL HEALTH EMERGENCY CENTER, INC","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524045","SHOREWOOD BEHAVIORAL HEALTH","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524045","SHOREWOOD BEHAVIORAL HEALTH","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524045","SHOREWOOD BEHAVIORAL HEALTH","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524045","SHOREWOOD BEHAVIORAL HEALTH","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524046","ROGERS MEMORIAL HOSPITAL INC","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524046","ROGERS MEMORIAL HOSPITAL INC","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524046","ROGERS MEMORIAL HOSPITAL INC","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524046","ROGERS MEMORIAL HOSPITAL INC","Psychiatric",0,"unplanned",0,"not_in_file",,
 "524047","ROGERS MEMORIAL HOSPITAL INC","Psychiatric",0,"hrrp",0,"not_in_file",,
+"524047","ROGERS MEMORIAL HOSPITAL INC","Psychiatric",0,"penalty_fy2026",0,"not_in_file",,
+"524047","ROGERS MEMORIAL HOSPITAL INC","Psychiatric",0,"penalty_fy2027",0,"not_in_file",,
 "524047","ROGERS MEMORIAL HOSPITAL INC","Psychiatric",0,"unplanned",0,"not_in_file",,

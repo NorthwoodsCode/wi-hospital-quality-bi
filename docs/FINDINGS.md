@@ -160,6 +160,16 @@ Query: `sql/findings/F11_data_quality.sql`
 | hrrp | stg_reject | 0 | FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv | 2026-01-26 |
 | hrrp | dw | 18,108 | FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv | 2026-01-26 |
 | hrrp | dw_reject | 222 | FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv | 2026-01-26 |
+| penalty_fy2026 | raw | 2,945 | FR FY 2026.txt | 2025-09-19 |
+| penalty_fy2026 | stg | 2,945 | FR FY 2026.txt | 2025-09-19 |
+| penalty_fy2026 | stg_reject | 0 | FR FY 2026.txt | 2025-09-19 |
+| penalty_fy2026 | dw | 2,903 | FR FY 2026.txt | 2025-09-19 |
+| penalty_fy2026 | dw_reject | 42 | FR FY 2026.txt | 2025-09-19 |
+| penalty_fy2027 | raw | 2,912 | FY2027_HRRP_Supplemental_File - FR FY 2027 Tab.txt | 2026-10-07 |
+| penalty_fy2027 | stg | 2,912 | FY2027_HRRP_Supplemental_File - FR FY 2027 Tab.txt | 2026-10-07 |
+| penalty_fy2027 | stg_reject | 0 | FY2027_HRRP_Supplemental_File - FR FY 2027 Tab.txt | 2026-10-07 |
+| penalty_fy2027 | dw | 2,911 | FY2027_HRRP_Supplemental_File - FR FY 2027 Tab.txt | 2026-10-07 |
+| penalty_fy2027 | dw_reject | 1 | FY2027_HRRP_Supplemental_File - FR FY 2027 Tab.txt | 2026-10-07 |
 | unplanned | raw | 67,018 | Unplanned_Hospital_Visits-Hospital.csv | 2026-10-20 |
 | unplanned | stg | 67,018 | Unplanned_Hospital_Visits-Hospital.csv | 2026-10-20 |
 | unplanned | stg_reject | 0 | Unplanned_Hospital_Visits-Hospital.csv | 2026-10-20 |
@@ -223,6 +233,45 @@ Query: `sql/findings/F14_footnotes.sql`
 
 *One row per dataset x footnote code over the in-scope hospitals' fact rows; a row with several codes counts once per code (R7, Q10). 'Not reported' means the ratio or score is NULL.*
 
+## Payment reductions under HRRP, by program fiscal year
+
+Query: `sql/findings/F15_penalty_by_fy.sql`
+
+- For program FY 2027, 64 WI hospitals are in the CMS payment adjustment file; 45 of them carry a payment reduction (factor below 1.0), 1 at the 3% maximum, and the median reduction is 0.08% of base operating DRG payments (mean 0.23%). Nationally 80.1% of the 2,911 hospitals in the file carry a reduction. No hospital-level ratio file for FY 2027 is loaded, so these factors are shown apart from the FY 2026 ratios and never joined to them (M7).
+- For program FY 2026, 64 WI hospitals are in the CMS payment adjustment file; 43 of them carry a payment reduction (factor below 1.0), 1 at the 3% maximum, and the median reduction is 0.09% of base operating DRG payments (mean 0.23%). Nationally 78.5% of the 2,903 hospitals in the file carry a reduction. This is the program FY of the loaded hospital-level ratio file.
+
+*Penalty percentage = (1 - payment adjustment factor) x 100 (M6); the files carry no payments, so no dollar figure is computed. One sentence per program FY, newest first; the newer year's factors are shown apart from the ratio file's year, never joined to it (M7). Source: CMS IPPS final rule, HRRP supplemental data files (see Data sources).*
+
+## The payment file's excess readmission ratios against the PDC ratio file, same program FY
+
+Query: `sql/findings/F16_payment_file_vs_pdc_ratios.sql`
+
+- In WI, 245 hospital x condition rows carry an excess readmission ratio in both the program FY 2026 payment adjustment file and the FY 2026 PDC file; 245 are identical to four decimals and 0 differ. 79 rows have a ratio only in the payment file, which reports it from the first eligible discharge while the PDC file withholds it below 25 discharges; 0 have one only in the PDC file. 0 hospitals with FY 2026 rows in the PDC file are absent from the payment file.
+- Nationally, 11,447 hospital x condition rows carry an excess readmission ratio in both the program FY 2026 payment adjustment file and the FY 2026 PDC file; 11,447 are identical to four decimals and 0 differ. 3,056 rows have a ratio only in the payment file, which reports it from the first eligible discharge while the PDC file withholds it below 25 discharges; 197 have one only in the PDC file. 115 hospitals with FY 2026 rows in the PDC file are absent from the payment file (43 of them in MD).
+
+*Only the program FY the two files share is compared (M7); the newer payment file has no ratio file to compare with. The payment file's ERR is CMS's input to the factor and the PDC file's ERR is the published hospital-level ratio; agreement is a consistency check, not a finding about hospitals. State first, then all states.*
+
+## Conditions behind the payment reductions: eligible discharges and CMS's penalty indicator
+
+Query: `sql/findings/F17_penalty_indicators.sql`
+
+| state | program_fy | condition_code | hospitals_in_file | hospitals_with_discharges | hospitals_eligible | hospitals_with_penalty_indicator | pct_of_eligible_with_indicator | mean_excess_vs_cms_peer_median | cms_peer_group_median_spread |
+|---|---|---|---|---|---|---|---|---|---|
+| WI | 2027 | COPD | 64 | 61 | 57 | 24 | 42.1 | -0.0062 | 0.0084 |
+| WI | 2027 | PN | 64 | 61 | 60 | 19 | 31.7 | -0.0223 | 0.0184 |
+| WI | 2027 | HF | 64 | 61 | 60 | 17 | 28.3 | -0.0136 | 0.0215 |
+| WI | 2027 | AMI | 64 | 59 | 37 | 12 | 32.4 | -0.0163 | 0.0087 |
+| WI | 2027 | HIPKNEE | 64 | 58 | 23 | 10 | 43.5 | 0.0023 | 0.0074 |
+| WI | 2027 | CABG | 64 | 21 | 21 | 7 | 33.3 | -0.0380 | 0.0219 |
+| WI | 2026 | PN | 64 | 61 | 60 | 24 | 40.0 | -0.0147 | 0.0209 |
+| WI | 2026 | HF | 64 | 61 | 59 | 19 | 32.2 | -0.0226 | 0.0242 |
+| WI | 2026 | COPD | 64 | 61 | 50 | 13 | 26.0 | -0.0143 | 0.0085 |
+| WI | 2026 | AMI | 64 | 59 | 35 | 12 | 34.3 | -0.0091 | 0.0065 |
+| WI | 2026 | HIPKNEE | 64 | 59 | 22 | 11 | 50.0 | 0.0152 | 0.0049 |
+| WI | 2026 | CABG | 64 | 23 | 19 | 9 | 47.4 | -0.0151 | 0.0157 |
+
+*One row per program FY x HRRP condition over in-scope hospitals in the payment adjustment file. 'Eligible' = 25 or more eligible discharges, CMS's minimum for a condition to count; the penalty indicator is CMS's own Y/N for an ERR above the peer-group median ERR, reproduced as published, not recomputed (D52: a few indicators sit on a tie at four decimals). The ERRs are the payment file's own values (M7); mean_excess_vs_cms_peer_median averages ERR minus the CMS peer-group median ERR over hospitals with an ERR.*
+
 ## Data sources
 
 | Source | Dataset | Refreshed by CMS | Downloaded | Rows |
@@ -230,5 +279,7 @@ Query: `sql/findings/F14_footnotes.sql`
 | CMS Provider Data Catalog | [Footnote Crosswalk](https://data.cms.gov/provider-data/dataset/y9us-9xdf) (`footnotes`) | 2025-09-18 | 2026-12-29 | 32 |
 | CMS Provider Data Catalog | [Hospital General Information](https://data.cms.gov/provider-data/dataset/xubh-q36u) (`hgi`) | 2026-10-26 | 2026-12-29 | 5,435 |
 | CMS Provider Data Catalog | [Hospital Readmissions Reduction Program](https://data.cms.gov/provider-data/dataset/9n3s-kdb3) (`hrrp`) | 2026-01-26 | 2026-12-29 | 18,330 |
+| CMS.gov, IPPS final rule | [FY 2026 IPPS Final Rule: Hospital Readmissions Reduction Program Supplemental Data File](https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2026-ipps-final-rule-home-page) (`penalty_fy2026`) | 2025-09-19 | 2026-12-29 | 2,945 |
+| CMS.gov, IPPS final rule | [FY 2027 IPPS Final Rule: Hospital Readmissions Reduction Program Supplemental Data File](https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2027-ipps-final-rule-home-page) (`penalty_fy2027`) | 2026-10-07 | 2026-12-29 | 2,912 |
 | CMS Provider Data Catalog | [Unplanned Hospital Visits - Hospital](https://data.cms.gov/provider-data/dataset/632h-zaca) (`unplanned`) | 2026-10-20 | 2026-12-29 | 67,018 |
 | AHRQ | [Compendium of U.S. Health Systems, hospital linkage file](https://www.ahrq.gov/chsp/data-resources/compendium-2023.html) | 2023 compendium | owner download (DEVIATIONS D11) | seed map, see `data/seed/` |

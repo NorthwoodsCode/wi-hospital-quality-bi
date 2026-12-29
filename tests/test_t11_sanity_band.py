@@ -26,3 +26,6 @@ def test_t11_penalty_factor_band(db):
     bad = db.scalar("SELECT COUNT(*) FROM dw.fact_hrrp_penalty WHERE payment_adjustment_factor NOT BETWEEN 0.97 AND 1.0")
     if bad:
         warnings.warn(f"T11: {bad} payment adjustment factor(s) outside 0.97..1.0", stacklevel=1)
+    # hard floor: a factor above 1.0 (a bonus) or at or below zero is not an HRRP payment adjustment factor (M6)
+    assert db.scalar("SELECT COUNT(*) FROM dw.fact_hrrp_penalty WHERE payment_adjustment_factor > 1.0 OR payment_adjustment_factor <= 0") == 0
+    assert db.scalar("SELECT COUNT(*) FROM dw.fact_hrrp_penalty WHERE penalty_pct <> CAST((1 - payment_adjustment_factor) * 100 AS DECIMAL(5,3))") == 0

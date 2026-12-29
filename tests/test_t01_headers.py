@@ -2,17 +2,16 @@
 
 from __future__ import annotations
 
-import csv
-
 from hqbi.catalog import header_diff
 from hqbi.config import REPO_ROOT
+from hqbi.reader import read_header
 
 
 def test_t01_source_headers_match_config(datasets, source_manifest, staged_keys):
     assert staged_keys, "no staged datasets in the source manifest"
     for key in staged_keys:
-        path = REPO_ROOT / source_manifest["datasets"][key]["file"]
-        with path.open("r", encoding="utf-8-sig", newline="") as fh:
-            header = next(csv.reader(fh))
+        entry = source_manifest["datasets"][key]
+        path = REPO_ROOT / entry["file"]
+        header = read_header(path, entry.get("layout"))
         diff = header_diff(header, datasets["datasets"][key]["expected_headers"])
         assert not diff, f"{key} ({path.name}): " + "; ".join(diff)

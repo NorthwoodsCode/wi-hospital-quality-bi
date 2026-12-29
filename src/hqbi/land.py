@@ -8,7 +8,6 @@ that is executed is also written to sql/10_raw/<key>.sql so the raw schema is re
 
 from __future__ import annotations
 
-import csv
 import json
 import os
 import sys
@@ -19,6 +18,7 @@ from hqbi import db
 from hqbi.catalog import header_diff
 from hqbi.config import FIXTURES_DIR, MANIFEST_PATH, REPO_ROOT, SQL_DIR, datasets_config, settings
 from hqbi.naming import snake
+from hqbi.reader import read_rows
 from hqbi.run_sql import run_file
 
 RAW_COLUMN_TYPE = "NVARCHAR(1000)"
@@ -74,10 +74,9 @@ def phase_keys(cfg: dict, st: dict, manifest: dict, keys: list[str] | None) -> l
     return [k for k in manifest["datasets"] if k in cfg["datasets"] and int(cfg["datasets"][k].get("phase", 99)) <= phase]
 
 
-def validate_header(key: str, path: Path, expected: list[str]) -> None:
+def validate_header(key: str, path: Path, expected: list[str], layout: dict | None = None) -> None:
     """T1 at load time: the live header must equal the configured one, or the load stops before any DROP."""
-    with path.open("r", encoding="utf-8-sig", newline="") as fh:
-        header = next(csv.reader(fh), None)
+    header = next(read_rows(path, layout), None)
     if not header:
         raise SystemExit(f"{key}: {path} is empty")
     diff = header_diff(header, expected)
@@ -88,9 +87,10 @@ def validate_header(key: str, path: Path, expected: list[str]) -> None:
 def load_dataset(conn, key: str, entry: dict, ds_cfg: dict, loaded_at: datetime) -> int:
     path = REPO_ROOT / entry["file"]
     expected = list(ds_cfg["expected_headers"])
-    validate_header(key, path, expected)
-    with path.open("r", encoding="utf-8-sig", newline="") as fh:
-        reader = csv.reader(fh)
+    layout = entry.get("layout")   # fixtures are plain CSV and carry no layout
+    validate_header(key, path, expected, layout)
+    if True:
+        reader = read_rows(path, layout)
         header = next(reader, None)
         if not header:
             raise SystemExit(f"{key}: {path} is empty")
@@ -159,7 +159,8 @@ def load(keys: list[str] | None = None) -> dict[str, int]:
     if not selected:
         raise SystemExit("nothing to load: no dataset in the manifest is within settings.pipeline_phase")
     for key in selected:   # every header checked before the first table is dropped
-        validate_header(key, REPO_ROOT / manifest["datasets"][key]["file"], list(cfg["datasets"][key]["expected_headers"]))
+        validate_header(key, REPO_ROOT / manifest["datasets"][key]["file"], list(cfg["datasets"][key]["expected_headers"]),
+                        manifest["datasets"][key].get("layout"))
     if not keys:           # the seed files too: missing or malformed seeds must not leave raw rebuilt and stg/dw stale
         for name, seed_cfg in cfg.get("seeds", {}).items():
             path = REPO_ROOT / seed_cfg["file"]

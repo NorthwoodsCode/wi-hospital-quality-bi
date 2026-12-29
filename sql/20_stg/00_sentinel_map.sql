@@ -11,4 +11,8 @@ INSERT INTO stg.sentinel_map (sentinel, reason) VALUES
     (N'N/A',               N'not_available'),
     (N'Not Available',     N'not_available'),
     (N'Too Few to Report', N'too_few_to_report'),
-    (N'Not Applicable',    N'not_applicable');
+    (N'Not Applicable',    N'not_applicable'),
+    -- IPPS supplemental files (Phase 6): CMS writes '.' where a hospital has no eligible discharges for a
+    -- measure (variable description tab); the FY 2026 file leaves some cells blank instead (D46).
+    (N'.',                 N'no_eligible_discharges'),
+    (N'',                  N'blank');

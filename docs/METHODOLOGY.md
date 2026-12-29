@@ -29,9 +29,12 @@ rows carry a ratio at all (CMS applies its own minimum case count before computi
 
 **The peer groups here are not CMS's peer groups.** State peers are the hospitals in the same state that report
 the measure for the same program fiscal year; national peers are all reporting hospitals. CMS's payment
-calculation groups hospitals into five peer groups by their share of dual-eligible patients, which these public
-files do not carry. Every rank, z-score and percentile in the views and queries carries a `rank_basis` column or
-a header caveat saying so, and the dashboard footer repeats it.
+calculation groups hospitals into five peer groups by their share of dual-eligible patients. The hospital-level
+ratio files do not carry that grouping; the IPPS supplemental file loaded in Phase 6 does (D51), so `vw_penalty`
+passes CMS's dual proportion and peer group assignment through as published and `vw_penalty_measure` carries
+the CMS peer-group median ERR per condition. The two kinds of peer are never mixed: every rank, z-score and
+percentile on a ratio uses state or national peers and carries a `rank_basis` column or a header caveat saying
+so, the dashboard footer repeats it, and nothing recomputes CMS's grouping.
 
 ## Statistics (M4)
 
@@ -51,17 +54,41 @@ All peer statistics use the same peer set: reporting hospitals not flagged low-v
 From program FY 2027 CMS computes the ratios from Medicare Advantage plus fee-for-service claims; earlier years
 used fee-for-service only. Any view that places two program years side by side must carry a visible break
 marker between FY 2026 and FY 2027, and no trend line may cross it unflagged. The current build holds one
-program year of HRRP ratios; the rule is stated as a note on build-sheet page 3, and the break marker itself is
-specified when a second program year is loaded (Phase 6 brings the FY 2027 payment factors, which are shown
-labelled and apart, never in one row with FY 2026 ratios, M7).
+program year of hospital-level ratios (FY 2026) and two program years of payment adjustment factors (FY 2026
+and FY 2027). The factors are listed per year and labelled (`vw_penalty.fy_label`, finding F15), and the
+FY 2027 factors are never joined to the FY 2026 ratios (M7, T14), so no view crosses the break. The rule is
+stated as a note on build-sheet page 3; the break marker on a ratio trend is specified when a second program
+year of ratios is loaded (Phase 7).
 
-## Penalty (M6, M7) — Phase 6
+## Penalty (M6)
 
-`penalty_pct = (1 − payment_adjustment_factor) × 100`, capped at 3% (factor 0.97), applied to base operating
-DRG payments that these files do not contain. The repository reports the penalty **percentage** as fact and
-shows dollars only as a user-entered what-if (assumed base operating DRG payments × penalty) in the dashboard,
-never derived from other revenue fields. Penalty factors join to ratios only on a matching program FY; when the
-newest factor file is a year ahead of the ratio file, both are shown, labelled, and never in one row (T14).
+The penalty is the **payment adjustment factor** CMS publishes per hospital and program fiscal year in the IPPS
+final rule's HRRP supplemental data file (D45). `penalty_pct = (1 − payment_adjustment_factor) × 100` is the
+percentage by which that hospital's base operating DRG payments are reduced in that year. The factor runs from
+0.97, the 3% maximum reduction (`at_cap_flag`), to 1.0, no reduction (`reduction_flag = 0`). CMS publishes the
+same number as a 'Payment reduction percentage'; the repository keeps it beside the computed value
+(`penalty_pct_published`) and rejects a row where the two disagree by more than rounding (`stg.reject_penalty`,
+reason `reduction_pct_disagrees`; a test states that no row does). The files carry no payments, so **no dollar
+amount is computed anywhere in this repository**: the dashboard's 'What-if Penalty $' multiplies a number the
+user types (assumed base operating DRG payments) by the hospital's penalty percentage and says so on the page;
+it is never derived from revenue, cost-report or discharge fields. The supplemental file also carries the
+per-condition inputs to the factor (eligible discharges, the payment file's own ERR, the CMS peer-group median
+ERR, a Y/N penalty indicator and the DRG payment ratio); `fact_hrrp_penalty_measure` and `vw_penalty_measure`
+reproduce them as published (D47, D52), and the factor itself is never recomputed from them.
+
+## Program years and the ratio join (M7)
+
+Two program years of factors are loaded: the year of the hospital-level ratio file and the newest year (§13).
+A factor joins to a ratio **only on the same program FY**. `vw_penalty_measure` is the only view that carries
+both: its PDC ratio column is filled only where `program_fy` matches, and `pdc_ratio_file_loaded` says whether a
+ratio file for that year exists at all. `vw_penalty` carries no ratio column and labels every row (`fy_label`,
+`ratio_file_fy_matches`) with whether the loaded ratio file is of the same year. The newest factor file is a
+year ahead of the ratio file, so its factors are shown apart, in their own rows and their own sentence (F15),
+never beside the older ratios in one row. T14 fails the build if any view breaks this, structurally (a mart view
+with both kinds of column must carry `program_fy` and be named in the test) and on the data (every PDC ratio on
+a row is the same-year ratio of that hospital and measure). Where the two files share a year, the payment
+file's ERR and the PDC ratio are compared as a consistency check (F16, D53); agreement is a property of the
+files, not a finding about hospitals.
 
 ## Critical access hospitals (M8)
 
@@ -97,12 +124,15 @@ by it.
 The rules above come from `BUILD_SPEC.md` §8, which states them as the contract for this repository; the
 program mechanics (the six measures, the three-year performance period, the dual-eligible peer groups, the
 3% cap, the FY 2027 change in the data used) are CMS program facts as described on CMS's Hospital Readmissions
-Reduction Program page (cms.gov, Acute Inpatient PPS, HRRP). Nothing in this file is derived from this
+Reduction Program page (cms.gov, Acute Inpatient PPS, HRRP) and in the variable-description tab of the
+supplemental data files (the `.` convention, the 25-discharge minimum for a condition to count). Nothing in this file is derived from this
 repository's data; the data facts are in `docs/FINDINGS.md`.
 
 ## Suppression
 
 Sentinel strings in the source (`N/A`, `Not Available`, `Too Few to Report`, `Not Applicable`) become `NULL`
 plus a `*_reason` column (`stg.sentinel_map`); an unknown sentinel fails the transform rather than passing
-silently. `not_reported_reason` on the fact is `NULL` whenever the ratio is present. Finding F09 counts each
-reason by measure.
+silently. The payment adjustment file writes `.` where a hospital has no eligible discharges for a condition
+(`no_eligible_discharges`) and, in the FY 2026 file, leaves some pneumonia cells blank instead (`blank`, D46);
+a `.` in a DRG payment ratio where discharges exist is `not_available`. `not_reported_reason` on the ratio fact
+is `NULL` whenever the ratio is present. Finding F09 counts each reason by measure.

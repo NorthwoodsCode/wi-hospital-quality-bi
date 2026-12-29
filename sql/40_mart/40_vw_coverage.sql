@@ -6,7 +6,10 @@
 --   not_in_file             : no rows, any other hospital type
 --   not_in_hospital_file    : the measure file carries the CCN but the general-information file does not (D30)
 -- The unplanned-visit dataset (Phase 5) has no exemption rule: a hospital is 'reported', 'present_all_suppressed'
--- or 'not_in_file'. Phase 6 adds the penalty dataset.
+-- or 'not_in_file'. The payment adjustment file (Phase 6) gives one dataset per program FY, 'penalty_fy<nnnn>':
+-- every hospital in it carries a factor, so present means 'reported'; measures_present counts conditions with any
+-- eligible discharges and measures_reported those with an ERR. That file has no State column, so a CCN it carries
+-- that the general-information file lacks is placed in a state through the HRRP or unplanned-visit file (D50).
 CREATE OR ALTER VIEW mart.vw_coverage AS
 SELECT
     h.facility_id        AS hospital_id,
@@ -68,5 +71,34 @@ FROM dw.reject_fact_unplanned_visit AS r
 JOIN stg.unplanned AS s ON s._row_num = r._row_num
 JOIN mart.scope_states AS sc ON sc.state = s.state
 WHERE r.reject_reason = 'hospital_not_in_dim'
-GROUP BY r.facility_id;
+GROUP BY r.facility_id
+UNION ALL
+SELECT
+    h.facility_id, h.facility_name, h.hospital_type, h.is_critical_access,
+    CAST(CONCAT('penalty_fy', fy.program_fy) AS NVARCHAR(20)),
+    CAST(CASE WHEN p.hospital_key IS NULL THEN 0 ELSE 1 END AS BIT),
+    CAST(CASE WHEN p.hospital_key IS NOT NULL THEN 'reported'
+              WHEN h.is_critical_access = 1   THEN 'critical_access_exempt'
+              ELSE 'not_in_file' END AS NVARCHAR(40)),
+    x.measures_present, x.reported
+FROM dw.dim_hospital AS h
+JOIN mart.scope_states AS sc ON sc.state = h.state
+CROSS JOIN (SELECT DISTINCT program_fy FROM dw.fact_hrrp_penalty) AS fy
+LEFT JOIN dw.fact_hrrp_penalty AS p ON p.hospital_key = h.hospital_key AND p.program_fy = fy.program_fy
+LEFT JOIN (
+    SELECT hospital_key, program_fy,
+           SUM(CASE WHEN eligible_discharges IS NOT NULL THEN 1 ELSE 0 END) AS measures_present,
+           SUM(CASE WHEN err IS NOT NULL THEN 1 ELSE 0 END)                 AS reported
+    FROM dw.fact_hrrp_penalty_measure
+    GROUP BY hospital_key, program_fy
+) AS x ON x.hospital_key = h.hospital_key AND x.program_fy = fy.program_fy
+UNION ALL
+SELECT r.facility_id, NULL, NULL, NULL, CAST(CONCAT('penalty_fy', r.program_fy) AS NVARCHAR(20)), CAST(1 AS BIT), 'not_in_hospital_file',
+       (SELECT SUM(CASE WHEN eligible_discharges IS NOT NULL THEN 1 ELSE 0 END) FROM stg.penalty_measure pm WHERE pm.facility_id = r.facility_id AND pm.program_fy = r.program_fy),
+       (SELECT SUM(CASE WHEN err IS NOT NULL THEN 1 ELSE 0 END)                 FROM stg.penalty_measure pm WHERE pm.facility_id = r.facility_id AND pm.program_fy = r.program_fy)
+FROM dw.reject_fact_hrrp_penalty AS r
+WHERE r.reject_reason = 'hospital_not_in_dim'
+  AND EXISTS (SELECT 1 FROM stg.hrrp      AS s JOIN mart.scope_states AS sc ON sc.state = s.state WHERE s.facility_id = r.facility_id
+              UNION ALL
+              SELECT 1 FROM stg.unplanned AS u JOIN mart.scope_states AS sc ON sc.state = u.state WHERE u.facility_id = r.facility_id);
 GO

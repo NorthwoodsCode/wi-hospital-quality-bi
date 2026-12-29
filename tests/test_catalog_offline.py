@@ -63,6 +63,12 @@ class FakeSession:
             return self.routes[url]
         return FakeResponse(status=404)
 
+    def head(self, url, **_kw):
+        self.calls.append("HEAD " + url)
+        if url in self.routes:
+            return self.routes[url]
+        return FakeResponse(status=404)
+
 
 def item(identifier, title, url="https://example.invalid/files/Demo_File.csv"):
     return {"identifier": identifier, "title": title, "modified": "2026-01-01",
@@ -152,6 +158,49 @@ def test_download_rejects_odd_modified_or_non_csv(monkeypatch, tmp_path):
     bad_name = catalog.Resolution("demo", "x", "t", "2026-01-01", None, "https://example.invalid/download/", "id")
     with pytest.raises(SystemExit, match="CSV"):
         catalog.download(bad_name)
+
+
+def _zip_bytes(members: dict[str, bytes]) -> bytes:
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name, data in members.items():
+            z.writestr(name, data)
+    return buf.getvalue()
+
+
+def test_resolve_direct_dates_from_last_modified(monkeypatch):
+    url = "https://example.invalid/files/zip/demo.zip"
+    session = FakeSession({url: FakeResponse(headers={"Last-Modified": "Wed, 07 Oct 2026 16:15:28 GMT"})})
+    monkeypatch.setattr(catalog, "SESSION", session)
+    res = catalog.resolve_direct("demo_zip", {"url": url, "verified_title": "Demo ZIP", "id": "demo-zip"})
+    assert (res.modified, res.resolved_by, res.id, res.download_url) == ("2026-10-07", "direct_url", "demo-zip", url)
+
+
+def test_resolve_direct_refuses_undated_file(monkeypatch):
+    url = "https://example.invalid/files/zip/demo.zip"
+    monkeypatch.setattr(catalog, "SESSION", FakeSession({url: FakeResponse(headers={})}))
+    with pytest.raises(SystemExit, match="Last-Modified"):
+        catalog.resolve_direct("demo_zip", {"url": url, "verified_title": "Demo ZIP"})
+
+
+def test_download_archive_extracts_exact_member_then_reuses(monkeypatch, tmp_path):
+    url = "https://example.invalid/files/zip/demo.zip"
+    body = _zip_bytes({"Demo - FR Tab.txt": b"title\t\nHospital CCN\tX\t\n010001\t1\t\nEnd of worksheet\t\t\n", "other.xlsx": b"xx"})
+    session = FakeSession({url: FakeResponse(body=body, headers={"Content-Length": str(len(body))})})
+    monkeypatch.setattr(catalog, "SESSION", session)
+    monkeypatch.setattr(catalog, "RAW_DIR", tmp_path)
+    res = catalog.Resolution("demo_zip", "demo-zip", "Demo ZIP", "2026-10-07", None, url, "direct_url")
+    zip_path, member, fetched = catalog.download_archive(res, "Demo - FR Tab.txt")
+    assert fetched and zip_path.name == "demo.zip" and member.name == "Demo - FR Tab.txt"
+    assert member.parent == tmp_path / "demo_zip" / "2026-10-07"
+    assert member.read_bytes().startswith(b"title")
+    _, _, fetched2 = catalog.download_archive(res, "Demo - FR Tab.txt")
+    assert not fetched2 and len([c for c in session.calls if not c.startswith("HEAD")]) == 1
+    with pytest.raises(SystemExit, match="is not in"):
+        catalog.download_archive(res, "missing.txt", force=True)
 
 
 def test_manifest_round_trip_is_sorted_json(monkeypatch, tmp_path):

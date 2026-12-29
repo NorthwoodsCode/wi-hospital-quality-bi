@@ -20,8 +20,11 @@ Definitions for the dashboard, in the order the build sheet uses them. Power BI 
 | State Outliers (z) | Rows with \|`state_z`\| ≥ 2 | `vw_hrrp_scorecard.state_z` | z is NULL below the minimum peer count (M4) |
 | State Outliers (Tukey) | Rows with `state_tukey_outlier = 1` | `vw_hrrp_scorecard.state_tukey_outlier` | Fences from `PERCENTILE_CONT` (M4) |
 | Rows Raw / Staged / Rejected / Warehouse | Row counts by layer | `vw_data_quality.rows` filtered on `layer` | raw = stg + stg rejects; stg = dw + dw rejects (Q12) |
-| Penalty % | (1 − payment adjustment factor) × 100 | `vw_penalty` (Phase 6) | Hospital-level only; capped at 3% (M6) |
-| What-if Penalty $ | Assumed base operating DRG payments × (1 − factor) | what-if parameter × `vw_penalty.factor` (Phase 6) | Dollars only from the user's own input, never from revenue fields (M6) |
+| Penalty Factor | The hospital's payment adjustment factor for the selected program FY | `vw_penalty.payment_adjustment_factor` | Blank unless exactly one hospital and one program FY are selected, so factors are never summed or averaged |
+| Penalty % | (1 − Penalty Factor) × 100 | `vw_penalty.payment_adjustment_factor` | Hospital-level only; 3.000 at the cap (factor 0.97), 0 for no reduction (M6); the view also carries `penalty_pct` and CMS's `penalty_pct_published`, which agree |
+| Penalty At Cap | "at the 3% maximum", "reduction" or "no reduction" from the factor | `vw_penalty.payment_adjustment_factor` | Text companion to the card; the view's `at_cap_flag` and `reduction_flag` say the same |
+| What-if Penalty $ | Assumed base operating DRG payments × (1 − Penalty Factor) | what-if parameter × `vw_penalty.payment_adjustment_factor` | Dollars only from the user's own input, never from revenue fields (M6); blank until a hospital and a year are chosen |
+| Penalty Title, Footer Text Penalty | Card title naming the selected program FY; the footer for the penalty visuals listing the loaded factor years | `vw_penalty.program_fy` | Nothing in them is typed; the FY 2027 factors are shown apart from the FY 2026 ratios (M7) |
 
 | Program FY, Period Label, Footer Text | Program FY and performance period read from the scorecard; the footer sentence built from them | `vw_hrrp_scorecard.program_fy`, `period_label` | Nothing in the footer is typed |
 | Footer Text Unplanned | Source line for the unplanned-visits visuals on page 2 | constant text; periods are per row in `vw_unplanned_visits.period_label` | The file has one period per measure, so no single period is named |

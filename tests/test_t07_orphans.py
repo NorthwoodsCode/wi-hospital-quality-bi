@@ -8,6 +8,8 @@ FACT_DIMS = {
     "dw.fact_hrrp": [("hospital_key", "dw.dim_hospital"), ("measure_key", "dw.dim_measure"), ("period_key", "dw.dim_period")],
     "dw.dim_hospital": [("health_system_key", "dw.dim_health_system")],
     "dw.fact_unplanned_visit": [("hospital_key", "dw.dim_hospital"), ("measure_key", "dw.dim_measure"), ("period_key", "dw.dim_period")],
+    "dw.fact_hrrp_penalty": [("hospital_key", "dw.dim_hospital")],
+    "dw.fact_hrrp_penalty_measure": [("hospital_key", "dw.dim_hospital"), ("measure_key", "dw.dim_measure")],
 }
 
 

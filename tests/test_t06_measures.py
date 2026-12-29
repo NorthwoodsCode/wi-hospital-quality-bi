@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from datetime import date
 
 EXPECTED = {"READM-30-AMI-HRRP", "READM-30-CABG-HRRP", "READM-30-COPD-HRRP",
@@ -25,3 +27,13 @@ def test_t06_program_fy_parsed_and_plausible(db, source_manifest):
     assert manifest_fy in fys, f"manifest says FY {manifest_fy}, stg has {fys}"
     unparsed = db.scalar("SELECT COUNT(*) FROM stg.reject_hrrp WHERE reject_reason LIKE '%program_fy_unparsed%'")
     assert unparsed == 0
+
+
+def test_t06_penalty_measures_cover_the_six_conditions(db):
+    if not db.exists("stg.penalty_measure"):
+        pytest.skip("Phase 6 staging not built yet")
+    codes = {r[0] for r in db.rows("SELECT DISTINCT condition_code FROM stg.penalty_measure")}
+    assert codes == {"AMI", "CABG", "COPD", "HF", "HIPKNEE", "PN"}, codes
+    unmapped = db.scalar("SELECT COUNT(*) FROM (SELECT DISTINCT condition_code FROM stg.penalty_measure) c "
+                         "WHERE NOT EXISTS (SELECT 1 FROM dw.dim_measure m WHERE m.measure_family = 'HRRP' AND m.condition_code = c.condition_code)")
+    assert unmapped == 0, "a payment-file condition has no HRRP measure in dim_measure"

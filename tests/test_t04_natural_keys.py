@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-STG_KEYS = {
+STG_KEYS = {   # by stg table (the two payment adjustment files share stg.penalty, see conftest.stg_location)
     "hgi": ["facility_id"],
     "hrrp": ["facility_id", "measure_id", "program_fy"],
     "unplanned": ["facility_id", "measure_id"],
     "footnotes": ["footnote_code"],
+    "penalty": ["facility_id", "program_fy"],
 }
 DW_KEYS = {
     "dw.dim_hospital": ["facility_id"],
@@ -18,24 +19,28 @@ DW_KEYS = {
     "dw.fact_hrrp": ["hospital_key", "measure_key", "program_fy"],
     "dw.fact_unplanned_visit": ["hospital_key", "measure_key", "period_key"],
     "dw.dim_footnote": ["footnote_code"],
+    "dw.fact_hrrp_penalty": ["hospital_key", "program_fy"],
+    "dw.fact_hrrp_penalty_measure": ["hospital_key", "measure_key", "program_fy"],
 }
 
 
-def _dupes(db, table: str, cols: list[str]) -> int:
-    return db.scalar(f"SELECT COUNT(*) FROM (SELECT {', '.join(cols)} FROM {table} GROUP BY {', '.join(cols)} HAVING COUNT(*) > 1) d")
+def _dupes(db, table: str, cols: list[str], where: str = "1 = 1") -> int:
+    return db.scalar(f"SELECT COUNT(*) FROM (SELECT {', '.join(cols)} FROM {table} WHERE {where} GROUP BY {', '.join(cols)} HAVING COUNT(*) > 1) d")
 
 
-def test_t04_stg_natural_keys_unique(db, staged_keys):
+def test_t04_stg_natural_keys_unique(db, staged_keys, stg_of):
     assert staged_keys, "no staged datasets"
     for key in staged_keys:
-        assert db.scalar(f"SELECT COUNT(*) FROM stg.[{key}]") > 0, f"stg.{key} is empty"
-        dupes = _dupes(db, f"stg.[{key}]", STG_KEYS[key])
-        assert dupes == 0, f"stg.{key}: {dupes} duplicated natural keys ({STG_KEYS[key]})"
+        table, pred, _ = stg_of(key)
+        assert db.scalar(f"SELECT COUNT(*) FROM stg.[{table}] WHERE {pred}") > 0, f"stg.{table} ({key}) is empty"
+        dupes = _dupes(db, f"stg.[{table}]", STG_KEYS[table], pred)
+        assert dupes == 0, f"stg.{table} ({key}): {dupes} duplicated natural keys ({STG_KEYS[table]})"
 
 
-def test_t04_stg_reject_row_numbers_unique(db, staged_keys):
+def test_t04_stg_reject_row_numbers_unique(db, staged_keys, stg_of):
     for key in staged_keys:
-        assert _dupes(db, f"stg.[reject_{key}]", ["_row_num"]) == 0
+        table, _, rej_pred = stg_of(key)
+        assert _dupes(db, f"stg.[reject_{table}]", ["_row_num"], rej_pred) == 0
 
 
 @pytest.mark.parametrize("table", sorted(DW_KEYS))

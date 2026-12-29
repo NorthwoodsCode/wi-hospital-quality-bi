@@ -6,7 +6,6 @@ deterministic for a given set of files so the committed profile only changes whe
 
 from __future__ import annotations
 
-import csv
 import re
 import sys
 from collections import Counter
@@ -14,6 +13,7 @@ from pathlib import Path
 
 from hqbi.catalog import header_diff, load_manifest
 from hqbi.config import DOCS_DIR, REPO_ROOT, datasets_config, settings
+from hqbi.reader import read_rows
 
 # Numeric grammar: optional minus, digits, optional decimal part. Anything else ('+5', '1,234', '.5',
 # '1e3', padded spaces) is listed as a non-numeric value on purpose, so nothing is silently accepted.
@@ -108,7 +108,27 @@ def _fmt_num(v: str) -> str:
     return v
 
 
-def profile_file(path: Path, natural_key: list[str], states: list[str], pairs: list[list[str]] | None = None) -> dict:
+HOSPITAL_CCN = "Hospital CCN"   # the CCN column of the IPPS supplemental files (no State column there)
+
+
+def scope_ccns_from_hgi(entries: dict, states: list[str]) -> set[str]:
+    """CCNs of the in-scope hospitals in the general-information file, for files that carry no State column."""
+    entry = entries.get("hgi")
+    if not entry:
+        return set()
+    path = REPO_ROOT / entry["file"]
+    if not path.exists():
+        return set()
+    it = read_rows(path, entry.get("layout"))
+    header = next(it)
+    idx = {h: i for i, h in enumerate(header)}
+    if FACILITY_ID not in idx or STATE not in idx:
+        return set()
+    return {row[idx[FACILITY_ID]].strip() for row in it if len(row) > max(idx[FACILITY_ID], idx[STATE]) and row[idx[STATE]].strip() in states}
+
+
+def profile_file(path: Path, natural_key: list[str], states: list[str], pairs: list[list[str]] | None = None,
+                 layout: dict | None = None, scope_ccns: set[str] | None = None) -> dict:
     cols: list[ColumnProfile] = []
     key_counter: Counter[tuple] = Counter()
     pair_counts: dict[tuple[str, str], Counter[tuple[str, str]]] = {}
@@ -117,8 +137,8 @@ def profile_file(path: Path, natural_key: list[str], states: list[str], pairs: l
     scope_cah_ccn_34: Counter[str] = Counter()
     scope_facilities: set[str] = set()
     ragged = 0
-    with path.open("r", encoding="utf-8-sig", newline="") as fh:
-        reader = csv.reader(fh)
+    if True:
+        reader = read_rows(path, layout)
         header = next(reader, None)
         if not header:
             raise SystemExit(f"{path}: empty file, no header row")
@@ -127,7 +147,7 @@ def profile_file(path: Path, natural_key: list[str], states: list[str], pairs: l
         idx = {h: i for i, h in enumerate(header)}
         key_idx = [idx[k] for k in natural_key if k in idx]
         state_idx = idx.get(STATE)
-        fid_idx = idx.get(FACILITY_ID)
+        fid_idx = idx.get(FACILITY_ID) if FACILITY_ID in idx else idx.get(HOSPITAL_CCN)
         type_idx = idx.get(HOSPITAL_TYPE)
         pair_idx = [(a, b, idx[a], idx[b]) for a, b in (pairs or []) if a in idx and b in idx]
         for a, b, _, _ in pair_idx:
@@ -139,7 +159,10 @@ def profile_file(path: Path, natural_key: list[str], states: list[str], pairs: l
                 row = (row + [""] * width)[:width]
             for a, b, ia, ib in pair_idx:
                 pair_counts[(a, b)][(_num_state(row[ia]), _num_state(row[ib]))] += 1
-            in_scope = state_idx is not None and row[state_idx].strip() in states
+            if state_idx is not None:
+                in_scope = row[state_idx].strip() in states
+            else:   # no State column: scope by CCN membership when the caller supplied the in-scope CCNs
+                in_scope = bool(scope_ccns) and fid_idx is not None and row[fid_idx].strip() in scope_ccns
             if in_scope:
                 scope_rows += 1
                 if fid_idx is not None:
@@ -166,6 +189,7 @@ def profile_file(path: Path, natural_key: list[str], states: list[str], pairs: l
         "cah_ccn_34": cah_ccn_34,
         "scope_cah_ccn_34": scope_cah_ccn_34,
         "pair_counts": pair_counts,
+        "scope_by": "state" if state_idx is not None else ("ccn" if scope_ccns else None),
     }
 
 
@@ -198,12 +222,21 @@ def render_dataset(key: str, entry: dict, ds_cfg: dict, prof: dict, states: list
     L: list[str] = []
     L.append(f"## `{key}`: {entry['title']}")
     L.append("")
+    direct = entry.get("source") == "cms_zip"
     meta = [
         ["dataset id", entry["id"]],
         ["resolved by", entry["resolved_by"]],
-        ["modified (catalog)", entry["modified"]],
-        ["released (catalog)", entry.get("released") or ""],
-        ["download URL", entry["download_url"]],
+        ["modified (HTTP Last-Modified of the ZIP)" if direct else "modified (catalog)", entry["modified"]],
+    ]
+    if not direct:
+        meta.append(["released (catalog)", entry.get("released") or ""])
+    meta.append(["download URL", entry["download_url"]])
+    if direct:
+        meta += [["source page", entry.get("source_page") or ""],
+                 ["archive", f"`{entry['archive']}` ({entry['archive_bytes']:,} bytes, sha256 `{entry['archive_sha256']}`)"],
+                 ["member loaded", f"`{entry['zip_member']}`"],
+                 ["layout", "; ".join(f"{k}={v!r}" for k, v in entry["layout"].items() if v not in (None, False, 0, "csv"))]]
+    meta += [
         ["file", f"`{entry['file']}`"],
         ["bytes", f"{entry['bytes']:,}"],
         ["sha256", f"`{entry['sha256']}`"],
@@ -241,8 +274,9 @@ def render_dataset(key: str, entry: dict, ds_cfg: dict, prof: dict, states: list
     L.append("")
 
     cols = {c.name: c for c in prof["columns"]}
-    if FACILITY_ID in cols:
-        c = cols[FACILITY_ID]
+    ccn_col = FACILITY_ID if FACILITY_ID in cols else (HOSPITAL_CCN if HOSPITAL_CCN in cols else None)
+    if ccn_col:
+        c = cols[ccn_col]
         lengths = Counter()
         letters = leading_zero = 0
         for v, n in c.values.items():
@@ -251,7 +285,7 @@ def render_dataset(key: str, entry: dict, ds_cfg: dict, prof: dict, states: list
                 letters += n
             if v.startswith("0"):
                 leading_zero += n
-        L.append(f"### `{FACILITY_ID}` (CCN)")
+        L.append(f"### `{ccn_col}` (CCN)")
         L.append("")
         L += _table(["length", "rows"], [[str(k), f"{v:,}"] for k, v in sorted(lengths.items())])
         L.append("")
@@ -272,6 +306,13 @@ def render_dataset(key: str, entry: dict, ds_cfg: dict, prof: dict, states: list
         if FACILITY_ID in cols:
             L.append(f"- distinct `{FACILITY_ID}`: {prof['scope_facilities']:,}")
         L.append(f"- distinct `{STATE}` values in the file: {cols[STATE].distinct}")
+        L.append("")
+    elif prof.get("scope_by") == "ccn" and ccn_col:
+        L.append(f"### Scope: `{ccn_col}` among the in-scope hospitals of the general-information file ({scope})")
+        L.append("")
+        L.append("The file has no State column; a row is in scope when its CCN belongs to an in-scope hospital in `hgi`.")
+        L.append(f"- rows: {prof['scope_rows']:,} of {prof['rows']:,}")
+        L.append(f"- distinct `{ccn_col}`: {prof['scope_facilities']:,}")
         L.append("")
 
     L.append("### Columns")
@@ -376,6 +417,13 @@ REJECT_REASONS = {
     "start_date_invalid": "Start Date does not parse as MM/DD/YYYY (R4).",
     "end_date_missing": "End Date is blank.",
     "end_date_invalid": "End Date does not parse as MM/DD/YYYY (R4).",
+    "program_fy_unparsed": "No FY nnnn token in the source file name (§6.3).",
+    "factor_missing": "Payment adjustment factor is blank; every hospital in the supplemental file carries one.",
+    "factor_unparseable": "Payment adjustment factor is neither a number nor a known sentinel.",
+    "reduction_pct_unparseable": "Payment reduction percentage is not a percentage string such as 0.04%.",
+    "reduction_pct_disagrees": "Published payment reduction percentage differs from (1 - factor) x 100 by more than rounding.",
+    "peer_group_invalid": "Peer group assignment is not 1 to 5.",
+    "penalty_indicator_invalid": "A penalty indicator is neither Y nor N (one reason per condition, suffixed with the condition).",
 }
 UNPARSEABLE_NOTE = "Value is neither a number nor a known sentinel and holds no letters, so it could not be typed (R5)."
 MAX_LISTED_REJECTS = 25
@@ -405,22 +453,26 @@ def staging_section(entries: dict, states: list[str]) -> list[str]:
     scope = "/".join(states)
     with conn:
         cur = conn.cursor()
-        for key in entries:
-            cur.execute("SELECT OBJECT_ID(%s), OBJECT_ID(%s), OBJECT_ID(%s)", (f"raw.{key}", f"stg.{key}", f"stg.reject_{key}"))
+        for key, entry in entries.items():
+            stg_table, fy_filter, rej_filter = STG_TABLE_OVERRIDE.get(key, key), "", ""
+            if key in STG_TABLE_OVERRIDE:          # several raw tables feed one stg table, split by program FY;
+                fy_filter = f" WHERE program_fy = {int(entry['program_fy'])}"   # rejects by file, their FY may be unparsed
+                rej_filter = " WHERE _source_file = N'" + Path(entry["file"]).name.replace("'", "''") + "'"
+            cur.execute("SELECT OBJECT_ID(%s), OBJECT_ID(%s), OBJECT_ID(%s)", (f"raw.{key}", f"stg.{stg_table}", f"stg.reject_{stg_table}"))
             raw_id, stg_id, rej_id = cur.fetchone()
-            L.append(f"### `{key}`")
+            L.append(f"### `{key}`" + (f" (staged into `stg.{stg_table}`, program FY {entry['program_fy']})" if fy_filter else ""))
             L.append("")
             if not (raw_id and stg_id and rej_id):
                 L.append("Not loaded or not staged in the database yet (`make load`, `make transform`).")
                 L.append("")
                 continue
-            cur.execute(f"SELECT (SELECT COUNT(*) FROM raw.[{key}]), (SELECT COUNT(*) FROM stg.[{key}]), (SELECT COUNT(*) FROM stg.[reject_{key}])")
+            cur.execute(f"SELECT (SELECT COUNT(*) FROM raw.[{key}]), (SELECT COUNT(*) FROM stg.[{stg_table}]{fy_filter}), (SELECT COUNT(*) FROM stg.[reject_{stg_table}]{rej_filter})")
             raw_n, stg_n, rej_n = cur.fetchone()
             L += _table(["layer", "rows"], [["raw", f"{raw_n:,}"], ["stg", f"{stg_n:,}"], ["rejects", f"{rej_n:,}"],
                                             ["raw - (stg + rejects)", f"{raw_n - stg_n - rej_n:,}"]])
             L.append("")
-            cur.execute(f"SELECT LTRIM(RTRIM(value)) AS reason, COUNT(*) FROM stg.[reject_{key}] "
-                        f"CROSS APPLY STRING_SPLIT(reject_reason, ';') GROUP BY LTRIM(RTRIM(value)) ORDER BY COUNT(*) DESC, 1")
+            cur.execute(f"SELECT LTRIM(RTRIM(value)) AS reason, COUNT(*) FROM stg.[reject_{stg_table}] "
+                        f"CROSS APPLY STRING_SPLIT(reject_reason, ';'){rej_filter} GROUP BY LTRIM(RTRIM(value)) ORDER BY COUNT(*) DESC, 1")
             reasons = cur.fetchall()
             if reasons:
                 L.append("Reject reasons (a row can carry several):")
@@ -428,7 +480,7 @@ def staging_section(entries: dict, states: list[str]) -> list[str]:
                 L += _table(["reason", "rows", "meaning"], [[f"`{r}`", f"{n:,}", _explain(r)] for r, n in reasons])
                 L.append("")
                 if rej_n <= MAX_LISTED_REJECTS:
-                    cur.execute(f"SELECT * FROM stg.[reject_{key}] ORDER BY _row_num")
+                    cur.execute(f"SELECT * FROM stg.[reject_{stg_table}]{rej_filter} ORDER BY _row_num")
                     names = [d[0] for d in cur.description]
                     L.append("Rejected rows:")
                     L.append("")
@@ -438,16 +490,30 @@ def staging_section(entries: dict, states: list[str]) -> list[str]:
             else:
                 L.append("No rejected rows.")
                 L.append("")
-            cur.execute("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'stg' AND TABLE_NAME = %s "
-                        "AND COLUMN_NAME LIKE '%%[_]reason' ORDER BY ORDINAL_POSITION", (key,))
-            reason_cols = [r[0] for r in cur.fetchall()]
             rows = []
-            has_state = key in ("hgi", "hrrp", "unplanned")
-            for col in reason_cols:
-                scope_sql = f"SUM(CASE WHEN state IN ({', '.join(repr(s) for s in states)}) THEN 1 ELSE 0 END)" if has_state else "NULL"
-                cur.execute(f"SELECT [{col}], COUNT(*), {scope_sql} FROM stg.[{key}] WHERE [{col}] IS NOT NULL GROUP BY [{col}] ORDER BY 1")
-                for reason, n, n_scope in cur.fetchall():
-                    rows.append([f"`{col}`", f"`{reason}`", f"{n:,}", "" if n_scope is None else f"{n_scope:,}"])
+            for table in [stg_table] + STG_COMPANION_TABLES.get(stg_table, []):
+                cur.execute("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'stg' AND TABLE_NAME = %s "
+                            "AND COLUMN_NAME LIKE '%%[_]reason' ORDER BY ORDINAL_POSITION", (table,))
+                reason_cols = [r[0] for r in cur.fetchall()]
+                cur.execute("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'stg' AND TABLE_NAME = %s AND COLUMN_NAME IN ('state', 'facility_id')", (table,))
+                scope_cols = cur.fetchone()[0]
+                cur.execute("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'stg' AND TABLE_NAME = %s AND COLUMN_NAME = 'state'", (table,))
+                has_state = cur.fetchone()[0] > 0
+                state_list = ", ".join(repr(s) for s in states)
+                for col in reason_cols:
+                    from_sql = f"FROM stg.[{table}] AS t"
+                    if has_state:
+                        scope_sql = f"SUM(CASE WHEN t.state IN ({state_list}) THEN 1 ELSE 0 END)"
+                    elif scope_cols:   # no State column: scope through the hospital file's CCNs (a join, not a subquery in the aggregate)
+                        scope_sql = "SUM(CASE WHEN sc.facility_id IS NOT NULL THEN 1 ELSE 0 END)"
+                        from_sql += f" LEFT JOIN (SELECT DISTINCT facility_id FROM stg.hgi WHERE state IN ({state_list})) AS sc ON sc.facility_id = t.facility_id"
+                    else:
+                        scope_sql = "NULL"
+                    where = (fy_filter.replace(" WHERE ", " WHERE t.") + " AND" if fy_filter else " WHERE") + f" t.[{col}] IS NOT NULL"
+                    cur.execute(f"SELECT t.[{col}], COUNT(*), {scope_sql} {from_sql}{where} GROUP BY t.[{col}] ORDER BY 1")
+                    for reason, n, n_scope in cur.fetchall():
+                        label = f"`{col}`" if table == stg_table else f"`{table}.{col}`"
+                        rows.append([label, f"`{reason}`", f"{n:,}", "" if n_scope is None else f"{n_scope:,}"])
             if rows:
                 L.append("Suppressed values (typed column is NULL, reason kept; R3):")
                 L.append("")
@@ -468,6 +534,16 @@ def staging_section(entries: dict, states: list[str]) -> list[str]:
 
 DW_REJECT_REASONS = {
     "hospital_not_in_dim": "The fact's CCN is not in the general-information file, so there is no dim_hospital row; no placeholder is created (§7).",
+}
+# raw dataset key -> stg table, where several raw tables (one per program FY) feed one stg table
+STG_TABLE_OVERRIDE = {"penalty_fy2027": "penalty", "penalty_fy2026": "penalty"}
+# stg table -> further stg tables built from the same rows, whose *_reason columns belong in the same section
+STG_COMPANION_TABLES = {"penalty": ["penalty_measure"]}
+# dw reject table -> (stg source table, the column that says whether the row reported a value, stg has a state column)
+REJECT_FACT_SOURCES = {
+    "reject_fact_hrrp": ("hrrp", "excess_readmission_ratio", True),
+    "reject_fact_unplanned_visit": ("unplanned", "score", True),
+    "reject_fact_hrrp_penalty": ("penalty", "payment_adjustment_factor", False),
 }
 
 
@@ -515,7 +591,13 @@ def dw_section(states: list[str]) -> list[str]:
             L.append("")
         for t in [t for t in tables if t.startswith("reject_fact_")]:
             fact = t[len("reject_"):]
-            stg_key = fact[len("fact_"):]
+            if t not in REJECT_FACT_SOURCES:
+                L.append(f"`dw.{t}`: no source mapping registered in profile.py (REJECT_FACT_SOURCES); counts only.")
+                cur.execute(f"SELECT COUNT(*) FROM dw.[{t}]")
+                L.append(f"Rows: {cur.fetchone()[0]:,}")
+                L.append("")
+                continue
+            stg_key, value_col, has_state = REJECT_FACT_SOURCES[t]
             cur.execute(f"SELECT reject_reason, COUNT(*), COUNT(DISTINCT facility_id) FROM dw.[{t}] GROUP BY reject_reason ORDER BY 2 DESC")
             reasons = cur.fetchall()
             L.append(f"Rows of `stg.{stg_key}` not in `dw.{fact}` (`dw.{t}`):")
@@ -526,14 +608,23 @@ def dw_section(states: list[str]) -> list[str]:
                 continue
             L += _table(["reason", "rows", "hospitals", "meaning"], [[f"`{r}`", f"{n:,}", f"{h:,}", DW_REJECT_REASONS.get(r, "")] for r, n, h in reasons])
             L.append("")
-            cur.execute(f"SELECT s.state, COUNT(DISTINCT s.facility_id), COUNT(*) FROM dw.[{t}] r JOIN stg.[{stg_key}] s ON s._row_num = r._row_num "
+            if not has_state:
+                cur.execute(f"SELECT r.facility_id, COUNT(*) FROM dw.[{t}] r GROUP BY r.facility_id ORDER BY 1")
+                L.append("The source carries no State column; `mart.vw_coverage` places such a CCN in a state through the HRRP or "
+                         "unplanned-visit file where one carries it (D50). CCNs absent from the hospital file:")
+                L.append("")
+                L += _table(["facility id", "rows"], [[f"`{a}`", f"{b:,}"] for a, b in cur.fetchall()][:MAX_LISTED_REJECTS])
+                L.append("")
+                continue
+            join_cols = "s._row_num = r._row_num" if stg_key != "penalty" else "s._row_num = r._row_num AND s.program_fy = r.program_fy"
+            cur.execute(f"SELECT s.state, COUNT(DISTINCT s.facility_id), COUNT(*) FROM dw.[{t}] r JOIN stg.[{stg_key}] s ON {join_cols} "
                         "GROUP BY s.state ORDER BY 2 DESC, 1")
             by_state = cur.fetchall()
             L.append("By state (the state is the one the measure file carries):")
             L.append("")
             L += _table(["state", "hospitals", "rows"], [[a, f"{b:,}", f"{c:,}"] for a, b, c in by_state])
             L.append("")
-            cur.execute(f"SELECT s.facility_id, MIN(s.facility_name), COUNT(*), SUM(CASE WHEN s.excess_readmission_ratio IS NOT NULL THEN 1 ELSE 0 END) "
+            cur.execute(f"SELECT s.facility_id, MIN(s.facility_name), COUNT(*), SUM(CASE WHEN s.[{value_col}] IS NOT NULL THEN 1 ELSE 0 END) "
                         f"FROM dw.[{t}] r JOIN stg.[{stg_key}] s ON s._row_num = r._row_num WHERE s.state IN ({scope_sql}) GROUP BY s.facility_id ORDER BY 1")
             in_scope_rej = cur.fetchall()
             L.append(f"In {scope}:")
@@ -565,6 +656,7 @@ def write_profile() -> Path:
     out.append("")
     summary_rows = []
     sections: list[str] = []
+    scope_ccns = scope_ccns_from_hgi(entries, states)
     for key, entry in entries.items():
         ds_cfg = cfg["datasets"].get(key)
         if ds_cfg is None:
@@ -573,7 +665,8 @@ def write_profile() -> Path:
         path = REPO_ROOT / entry["file"]
         if not path.exists():
             raise SystemExit(f"{key}: {entry['file']} is missing; run `make ingest`")
-        prof = profile_file(path, ds_cfg.get("natural_key", []), states, ds_cfg.get("profile_pairs"))
+        prof = profile_file(path, ds_cfg.get("natural_key", []), states, ds_cfg.get("profile_pairs"),
+                            layout=entry.get("layout"), scope_ccns=scope_ccns)
         diff = header_diff(prof["header"], ds_cfg["expected_headers"])
         summary_rows.append([f"`{key}`", entry["title"], entry["id"], entry["modified"],
                              str(entry.get("program_fy", "")), f"{prof['rows']:,}", str(len(prof["header"])),

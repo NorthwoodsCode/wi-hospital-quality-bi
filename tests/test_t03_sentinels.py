@@ -27,6 +27,20 @@ TYPED = {
     ("unplanned", "number_of_patients"): ("patients", "patients_reason"),
     ("unplanned", "number_of_patients_returned"): ("patients_returned", "patients_returned_reason"),
 }
+# payment adjustment file (Phase 6): hospital-level columns in stg.penalty, per-condition columns in stg.penalty_measure
+PENALTY_TYPED = {
+    "payment_adjustment_factor": ("payment_adjustment_factor", "factor_reason"),
+    "dual_proportion": ("dual_proportion", "dual_proportion_reason"),
+    "peer_group_assignment": ("cms_peer_group", "cms_peer_group_reason"),
+    "neutrality_modifier": ("neutrality_modifier", "neutrality_modifier_reason"),
+}
+PENALTY_CONDITIONS = {"AMI": "ami", "COPD": "copd", "HF": "hf", "PN": "pneumonia", "CABG": "cabg", "HIPKNEE": "tha_tka"}
+PENALTY_MEASURE_TYPED = {   # raw column stem -> (stg.penalty_measure typed column, reason column)
+    "number_of_eligible_discharges_for_": ("eligible_discharges", "eligible_discharges_reason"),
+    "err_for_": ("err", "err_reason"),
+    "peer_group_median_err_for_": ("peer_group_median_err", "peer_group_median_err_reason"),
+    "drg_payment_ratio_for_": ("drg_payment_ratio", "drg_payment_ratio_reason"),
+}
 NUMERIC_TYPES = {"int", "tinyint", "smallint", "bigint", "decimal", "numeric"}
 
 
@@ -39,20 +53,25 @@ def test_t03_no_unmapped_non_numeric_in_raw(db, datasets, staged_keys):
             continue   # a lookup file with no numeric column
         assert cols, f"{key}: numeric_columns not configured"
         for col in cols:
+            # a count written with thousands separators ('1,110', supplemental files) is a number, not a sentinel
             rows = db.rows(
                 f"SELECT TOP 5 LTRIM(RTRIM([{col}])), COUNT(*) FROM raw.[{key}] "
                 f"WHERE NULLIF(LTRIM(RTRIM([{col}])), '') IS NOT NULL "
-                f"  AND TRY_CONVERT(DECIMAL(18,6), LTRIM(RTRIM([{col}]))) IS NULL "
+                f"  AND TRY_CONVERT(DECIMAL(18,6), REPLACE(LTRIM(RTRIM([{col}])), ',', '')) IS NULL "
                 f"  AND LTRIM(RTRIM([{col}])) NOT IN (SELECT sentinel FROM stg.sentinel_map) "
                 f"GROUP BY LTRIM(RTRIM([{col}]))")
             problems += [f"raw.{key}.{col} = {v!r} ({n} rows)" for v, n in rows]
     assert not problems, "unmapped non-numeric values: " + "; ".join(problems)
 
 
-def test_t03_typed_columns_are_numeric_types(db, staged_keys):
+def test_t03_typed_columns_are_numeric_types(db, staged_keys, stg_of):
     expected = {(t, typed) for (t, _), (typed, _) in TYPED.items() if t in staged_keys}
+    if any(stg_of(k)[0] == "penalty" for k in staged_keys):
+        expected |= {("penalty", typed) for typed, _ in PENALTY_TYPED.values()}
+        expected |= {("penalty_measure", typed) for typed, _ in PENALTY_MEASURE_TYPED.values()}
     found = {(t, c): dt for t, c, dt in db.rows(
-        "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'stg' AND TABLE_NAME IN ('hgi', 'hrrp', 'unplanned')")}
+        "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'stg' "
+        "AND TABLE_NAME IN ('hgi', 'hrrp', 'unplanned', 'penalty', 'penalty_measure')")}
     missing = [c for c in expected if c not in found]
     assert not missing, f"typed columns missing from stg: {missing}"
     not_numeric = [(c, found[c]) for c in expected if found[c] not in NUMERIC_TYPES]
@@ -79,3 +98,32 @@ def test_t03_value_and_reason_are_consistent(db, staged_keys):
             f"SELECT COUNT(*) FROM stg.[{key}] s JOIN raw.[{key}] r ON r._row_num = s._row_num "
             f"WHERE NULLIF(LTRIM(RTRIM(r.[{raw_col}])), '') IS NOT NULL AND s.[{typed}] IS NULL AND s.[{reason}] IS NULL")
         assert silent == 0, f"stg.{key}.{typed}: {silent} rows became NULL without a reason (silent NULL, R5)"
+
+
+def test_t03_penalty_value_and_reason_are_consistent(db, staged_keys, stg_of):
+    """The same two checks for the payment adjustment files, which share stg.penalty / stg.penalty_measure across
+    program FYs: rows are matched to their raw table by _row_num within the FY the table carries."""
+    keys = [k for k in staged_keys if stg_of(k)[0] == "penalty"]
+    if not keys:
+        pytest.skip("no payment adjustment file staged")
+    for key in keys:
+        _, fy_pred, _ = stg_of(key)
+        _, s_pred, _ = stg_of(key, "s.")
+        for raw_col, (typed, reason) in PENALTY_TYPED.items():
+            both = db.scalar(f"SELECT COUNT(*) FROM stg.penalty WHERE {fy_pred} AND [{reason}] IS NOT NULL AND [{typed}] IS NOT NULL")
+            assert both == 0, f"stg.penalty ({key}): {both} rows have both {typed} and {reason}"
+            silent = db.scalar(
+                f"SELECT COUNT(*) FROM stg.penalty s JOIN raw.[{key}] r ON r._row_num = s._row_num WHERE {s_pred} "
+                f"AND NULLIF(LTRIM(RTRIM(r.[{raw_col}])), '') IS NOT NULL AND s.[{typed}] IS NULL AND s.[{reason}] IS NULL")
+            assert silent == 0, f"stg.penalty.{typed} ({key}): {silent} silent NULLs (R5)"
+        for code, suffix in PENALTY_CONDITIONS.items():
+            for stem, (typed, reason) in PENALTY_MEASURE_TYPED.items():
+                raw_col = stem + suffix
+                both = db.scalar(f"SELECT COUNT(*) FROM stg.penalty_measure WHERE {fy_pred} AND condition_code = '{code}' "
+                                 f"AND [{reason}] IS NOT NULL AND [{typed}] IS NOT NULL")
+                assert both == 0, f"stg.penalty_measure.{typed} ({key}, {code}): {both} rows have both value and reason"
+                silent = db.scalar(
+                    f"SELECT COUNT(*) FROM stg.penalty_measure s JOIN raw.[{key}] r ON r._row_num = s._row_num "
+                    f"WHERE {s_pred} AND s.condition_code = '{code}' "
+                    f"AND NULLIF(LTRIM(RTRIM(r.[{raw_col}])), '') IS NOT NULL AND s.[{typed}] IS NULL AND s.[{reason}] IS NULL")
+                assert silent == 0, f"stg.penalty_measure.{typed} ({key}, {code}): {silent} silent NULLs (R5)"

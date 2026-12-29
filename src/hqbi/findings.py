@@ -103,8 +103,11 @@ def sources_block(manifest: dict, cfg: dict) -> list[str]:
     out = ["| Source | Dataset | Refreshed by CMS | Downloaded | Rows |", "|---|---|---|---|---|"]
     for key, entry in sorted(manifest["datasets"].items()):
         ds = cfg["datasets"][key]
-        link = f"{manifest['api_base'].rsplit('/api/', 1)[0]}/dataset/{entry['id']}"
-        out.append(f"| CMS Provider Data Catalog | [{ds['verified_title']}]({link}) (`{key}`) | {entry['modified']} | {str(entry['downloaded_at'])[:10]} | {entry['rows']:,} |")
+        if entry.get("source") == "cms_zip":
+            source, link = "CMS.gov, IPPS final rule", entry.get("source_page") or entry["download_url"]
+        else:
+            source, link = "CMS Provider Data Catalog", f"{manifest['api_base'].rsplit('/api/', 1)[0]}/dataset/{entry['id']}"
+        out.append(f"| {source} | [{ds['verified_title']}]({link}) (`{key}`) | {entry['modified']} | {str(entry['downloaded_at'])[:10]} | {entry['rows']:,} |")
     st = settings()
     out.append(f"| AHRQ | [Compendium of U.S. Health Systems, hospital linkage file]({st.get('ahrq_source_url', '')}) | 2023 compendium | owner download (DEVIATIONS D11) | seed map, see `data/seed/` |")
     return out

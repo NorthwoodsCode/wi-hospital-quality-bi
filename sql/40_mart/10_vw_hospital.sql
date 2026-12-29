@@ -15,10 +15,12 @@ SELECT
     hs.health_system_name    AS health_system,
     h.system_mapping_source,
     CAST(CASE WHEN x.hospital_key IS NULL THEN 0 ELSE 1 END AS BIT) AS has_hrrp_rows,
-    CAST(CASE WHEN u.hospital_key IS NULL THEN 0 ELSE 1 END AS BIT) AS has_unplanned_rows
+    CAST(CASE WHEN u.hospital_key IS NULL THEN 0 ELSE 1 END AS BIT) AS has_unplanned_rows,
+    CAST(CASE WHEN pn.hospital_key IS NULL THEN 0 ELSE 1 END AS BIT) AS has_penalty_rows
 FROM dw.dim_hospital AS h
 JOIN dw.dim_health_system AS hs ON hs.health_system_key = h.health_system_key
 JOIN mart.scope_states    AS sc ON sc.state = h.state
 LEFT JOIN (SELECT DISTINCT hospital_key FROM dw.fact_hrrp)            AS x ON x.hospital_key = h.hospital_key
-LEFT JOIN (SELECT DISTINCT hospital_key FROM dw.fact_unplanned_visit) AS u ON u.hospital_key = h.hospital_key;
+LEFT JOIN (SELECT DISTINCT hospital_key FROM dw.fact_unplanned_visit) AS u ON u.hospital_key = h.hospital_key
+LEFT JOIN (SELECT DISTINCT hospital_key FROM dw.fact_hrrp_penalty)     AS pn ON pn.hospital_key = h.hospital_key;
 GO

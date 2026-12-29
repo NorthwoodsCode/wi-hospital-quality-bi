@@ -2,6 +2,9 @@
 -- No date dimension: measures are reported over multi-year windows (ADR 0002). No SCD, no incremental load.
 DROP TABLE IF EXISTS dw.reject_fact_hrrp;
 DROP TABLE IF EXISTS dw.fact_hrrp;
+DROP TABLE IF EXISTS dw.reject_fact_hrrp_penalty;
+DROP TABLE IF EXISTS dw.fact_hrrp_penalty_measure;
+DROP TABLE IF EXISTS dw.fact_hrrp_penalty;
 DROP TABLE IF EXISTS dw.reject_fact_unplanned_visit;
 DROP TABLE IF EXISTS dw.fact_unplanned_visit;
 DROP TABLE IF EXISTS dw.dim_hospital;
@@ -104,6 +107,51 @@ CREATE TABLE dw.fact_unplanned_visit (
     footnote_codes      NVARCHAR(40) NULL,
     not_reported_reason NVARCHAR(40) NULL,       -- NULL when the score is present
     CONSTRAINT pk_fact_unplanned_visit PRIMARY KEY (hospital_key, measure_key, period_key)
+);
+
+-- Hospital x program FY from the IPPS supplemental file (BUILD_SPEC §7, §3.2). penalty_pct = (1 - factor) x 100
+-- (M6); the published 'Payment reduction percentage' is kept beside it and must agree. The file also carries
+-- CMS's own peer grouping (dual proportion, peer group 1-5) and the neutrality modifier (D47).
+CREATE TABLE dw.fact_hrrp_penalty (
+    hospital_key                  INT          NOT NULL CONSTRAINT fk_fact_penalty_hospital REFERENCES dw.dim_hospital (hospital_key),
+    program_fy                    SMALLINT     NOT NULL,
+    payment_adjustment_factor     DECIMAL(6,4) NOT NULL,
+    penalty_pct                   DECIMAL(5,3) NOT NULL,      -- (1 - factor) x 100
+    penalty_pct_published         DECIMAL(5,2) NULL,          -- CMS's 'Payment reduction percentage' as published
+    at_cap_flag                   BIT          NOT NULL,      -- factor = 0.97, the 3% maximum (M6)
+    reduction_flag                BIT          NOT NULL,      -- factor < 1.0
+    dual_proportion               DECIMAL(5,4) NULL,
+    cms_peer_group                TINYINT      NULL,          -- 1 (lowest dual proportion) to 5
+    neutrality_modifier           DECIMAL(6,4) NULL,
+    measures_eligible             TINYINT      NOT NULL,      -- conditions with 25 or more eligible discharges
+    measures_with_penalty_indicator TINYINT    NOT NULL,      -- conditions CMS marks Y
+    CONSTRAINT pk_fact_hrrp_penalty PRIMARY KEY (hospital_key, program_fy)
+);
+
+-- Hospital x HRRP condition x program FY: the per-measure inputs CMS publishes with the factor (D47). The ERR
+-- here is CMS's own value from the supplemental file; it is joined to the PDC ratio only on the same program FY (M7).
+CREATE TABLE dw.fact_hrrp_penalty_measure (
+    hospital_key                INT          NOT NULL CONSTRAINT fk_fact_penalty_measure_hospital REFERENCES dw.dim_hospital (hospital_key),
+    measure_key                 INT          NOT NULL CONSTRAINT fk_fact_penalty_measure_measure  REFERENCES dw.dim_measure (measure_key),
+    program_fy                  SMALLINT     NOT NULL,
+    eligible_discharges         INT          NULL,
+    eligible_discharges_reason  NVARCHAR(40) NULL,
+    err                         DECIMAL(6,4) NULL,
+    err_reason                  NVARCHAR(40) NULL,
+    peer_group_median_err       DECIMAL(6,4) NULL,
+    excess_vs_peer_median       DECIMAL(6,4) NULL,          -- err - peer group median err, the quantity CMS weights
+    penalty_indicator           BIT          NULL,          -- CMS's Y/N
+    drg_payment_ratio           DECIMAL(6,4) NULL,
+    drg_payment_ratio_reason    NVARCHAR(40) NULL,
+    CONSTRAINT pk_fact_hrrp_penalty_measure PRIMARY KEY (hospital_key, measure_key, program_fy)
+);
+
+CREATE TABLE dw.reject_fact_hrrp_penalty (
+    program_fy    SMALLINT      NOT NULL,
+    _row_num      INT           NOT NULL,
+    facility_id   CHAR(6)       NOT NULL,
+    reject_reason NVARCHAR(100) NOT NULL,
+    CONSTRAINT pk_reject_fact_hrrp_penalty PRIMARY KEY (program_fy, _row_num)
 );
 
 CREATE TABLE dw.reject_fact_unplanned_visit (

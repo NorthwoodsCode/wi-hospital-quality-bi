@@ -213,3 +213,111 @@ datasets:
       - Footnote
       - Start Date
       - End Date
+
+  # HRRP payment adjustment factors (BUILD_SPEC §3.2): the "Supplemental Data File" ZIP published with each
+  # fiscal year's IPPS final rule on cms.gov. Not in the Provider Data Catalog, so `source: cms_zip` fetches the
+  # ZIP by URL, dates it from the HTTP Last-Modified header, and lands the tab-delimited export of the "FR FY"
+  # workbook tab that CMS ships inside the ZIP next to the .xlsx (same content; the raw layer stays text, D45).
+  # Settings.penalty_years = ratio_fy_plus_newest: the FY of the PDC ratio file (2026) and the newest FY (2027),
+  # each its own dataset key so the two are never mixed in one raw table (M7). A new FY is a new key.
+  penalty_fy2027:
+    source: cms_zip
+    id: "fy-2027-hrrp-supplemental-data-file"
+    verified_title: "FY 2027 IPPS Final Rule: Hospital Readmissions Reduction Program Supplemental Data File"
+    title_must_contain: []
+    url: "https://www.cms.gov/files/zip/fy-2027-hospital-readmissions-reduction-program-supplemental-data-file.zip"
+    source_page: "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2027-ipps-final-rule-home-page"
+    zip_member: "FY2027_HRRP_Supplemental_File - FR FY 2027 Tab.txt"
+    layout: &penalty_layout
+      format: tsv
+      header_row: 1                      # row 0 is the title line
+      stop_at_first_cell: "End of worksheet"
+      strip_headers: true                # '  Payment adjustment factor ' -> 'Payment adjustment factor'
+      drop_blank_columns: true           # a trailing tab gives an empty 37th column
+    natural_key: [Hospital CCN]
+    phase: 6
+    required: true
+    program_fy_regex: "FY ?(\\d{4})"    # applied to the member file name
+    fixture_scope: ccn                   # no State column: in-scope rows are the CCNs of in-scope hospitals
+    numeric_columns: &penalty_numeric
+      - payment_adjustment_factor
+      - dual_proportion
+      - peer_group_assignment
+      - neutrality_modifier
+      - number_of_eligible_discharges_for_ami
+      - err_for_ami
+      - peer_group_median_err_for_ami
+      - drg_payment_ratio_for_ami
+      - number_of_eligible_discharges_for_copd
+      - err_for_copd
+      - peer_group_median_err_for_copd
+      - drg_payment_ratio_for_copd
+      - number_of_eligible_discharges_for_hf
+      - err_for_hf
+      - peer_group_median_err_for_hf
+      - drg_payment_ratio_for_hf
+      - number_of_eligible_discharges_for_pneumonia
+      - err_for_pneumonia
+      - peer_group_median_err_for_pneumonia
+      - drg_payment_ratio_for_pneumonia
+      - number_of_eligible_discharges_for_cabg
+      - err_for_cabg
+      - peer_group_median_err_for_cabg
+      - drg_payment_ratio_for_cabg
+      - number_of_eligible_discharges_for_tha_tka
+      - err_for_tha_tka
+      - peer_group_median_err_for_tha_tka
+      - drg_payment_ratio_for_tha_tka
+    expected_headers: &penalty_headers
+      - Hospital CCN
+      - Payment adjustment factor
+      - Payment reduction percentage
+      - Dual proportion
+      - Peer group assignment
+      - Neutrality modifier
+      - Number of eligible discharges for AMI
+      - ERR for AMI
+      - Peer group median ERR for AMI
+      - Penalty indicator for AMI
+      - DRG payment ratio for AMI
+      - Number of eligible discharges for COPD
+      - ERR for COPD
+      - Peer group median ERR for COPD
+      - Penalty indicator for COPD
+      - DRG payment ratio for COPD
+      - Number of eligible discharges for HF
+      - ERR for HF
+      - Peer group median ERR for HF
+      - Penalty indicator for HF
+      - DRG payment ratio for HF
+      - Number of eligible discharges for pneumonia
+      - ERR for pneumonia
+      - Peer group median ERR for pneumonia
+      - Penalty indicator for pneumonia
+      - DRG payment ratio for pneumonia
+      - Number of eligible discharges for CABG
+      - ERR for CABG
+      - Peer group median ERR for CABG
+      - Penalty indicator for CABG
+      - DRG payment ratio for CABG
+      - Number of eligible discharges for THA/TKA
+      - ERR for THA/TKA
+      - Peer group median ERR for THA/TKA
+      - Penalty indicator for THA/TKA
+      - DRG payment ratio for THA/TKA
+  penalty_fy2026:
+    source: cms_zip
+    id: "fy2026-hrrp-supplemental-data-file"
+    verified_title: "FY 2026 IPPS Final Rule: Hospital Readmissions Reduction Program Supplemental Data File"
+    title_must_contain: []
+    url: "https://www.cms.gov/files/zip/fy2026-hospital-readmissions-reduction-program-supplemental-data-file.zip"
+    source_page: "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2026-ipps-final-rule-home-page"
+    zip_member: "FR FY 2026.txt"
+    layout: *penalty_layout
+    natural_key: [Hospital CCN]
+    phase: 6
+    required: true
+    program_fy_regex: "FY ?(\\d{4})"
+    fixture_scope: ccn
+    numeric_columns: *penalty_numeric
+    expected_headers: *penalty_headers

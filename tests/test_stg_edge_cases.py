@@ -8,6 +8,7 @@ rolled back. SQL Server rolls back DDL too, so the database is byte-for-byte as 
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from decimal import Decimal
 
 import pytest
 
@@ -24,6 +25,9 @@ HGI_COLS = ["Facility ID", "Facility Name", "Address", "City/Town", "State", "ZI
             "Hospital Type", "Hospital Ownership", "Emergency Services", "Meets criteria for birthing friendly designation",
             "Hospital overall rating", "Hospital overall rating footnote"]
 BASE_ROW = 9_000_000   # far above any real _row_num
+PENALTY_STG_FILES = ["00_sentinel_map.sql", "50_stg_penalty.sql"]
+PENALTY_SOURCE = "FY2027_HRRP_Supplemental_File - FR FY 2027 Tab.txt"   # the FY is parsed from this name (§6.3)
+PENALTY_CONDS = ["AMI", "COPD", "HF", "pneumonia", "CABG", "THA/TKA"]
 
 
 def _insert(cur, table: str, header: list[str], rows: list[dict[str, str]], source_file: str) -> None:
@@ -164,3 +168,106 @@ def test_no_synthetic_row_survives(db):
     assert db.scalar("SELECT COUNT(*) FROM stg.reject_hrrp WHERE _row_num >= 9000000") == 0
     assert db.scalar("SELECT COUNT(*) FROM raw.hrrp WHERE _row_num >= 9000000") == 0
     assert db.scalar("SELECT COUNT(*) FROM stg.hrrp") == db.scalar("SELECT COUNT(*) FROM raw.hrrp") - db.scalar("SELECT COUNT(*) FROM stg.reject_hrrp")
+
+
+# ---- payment adjustment file (Phase 6): the same approach on raw.penalty_fy2027 ----------------------------------
+
+def _penalty_cols() -> list[str]:
+    from hqbi.config import datasets_config
+
+    return datasets_config()["datasets"]["penalty_fy2027"]["expected_headers"]
+
+
+def _penalty(ccn: str, **over: str) -> dict[str, str]:
+    row = {"Hospital CCN": ccn, "Payment adjustment factor": "0.9950", "Payment reduction percentage": "0.50%",
+           "Dual proportion": "0.1234", "Peer group assignment": "3", "Neutrality modifier": "0.9628"}
+    for c in PENALTY_CONDS:
+        row.update({f"Number of eligible discharges for {c}": "100", f"ERR for {c}": "1.0100", f"Peer group median ERR for {c}": "1.0000",
+                    f"Penalty indicator for {c}": "Y", f"DRG payment ratio for {c}": "0.0500"})
+    row.update(over)
+    return row
+
+
+def _rerun_penalty_staging(conn) -> None:
+    for name in PENALTY_STG_FILES:
+        run_file(conn, SQL_DIR / "20_stg" / name, verbose=False)
+
+
+def test_penalty_sentinels_thousands_and_rejects_on_synthetic_rows(txn):
+    cur = txn.cursor()
+    cur.execute("SELECT COUNT(*) FROM stg.penalty")
+    before = cur.fetchone()[0]
+    _insert(cur, "penalty_fy2027", _penalty_cols(), [
+        _penalty("9Z991", **{                                                  # 5 chars -> padded to 09Z991 (R2)
+            "Number of eligible discharges for AMI": "1,110",                  # thousands separator is a number (D49)
+            "Number of eligible discharges for CABG": ".", "ERR for CABG": ".", "DRG payment ratio for CABG": ".",   # '.' -> no_eligible_discharges (D46)
+            "DRG payment ratio for HF": ".",                                   # '.' with discharges present -> not_available
+            "Number of eligible discharges for pneumonia": "", "ERR for pneumonia": "",   # blank cells (FY 2026 style) -> 'blank'
+            "Penalty indicator for COPD": "n"}),                               # lower-case n -> 0
+        _penalty("9Z9902", **{"Payment reduction percentage": "0.40%"}),      # disagrees with (1 - 0.9950) x 100 -> reject
+        _penalty("9Z9903", **{"Peer group assignment": "7"}),                  # -> peer_group_invalid
+        _penalty("9Z9904", **{"Payment adjustment factor": ""}),               # -> factor_missing
+        _penalty("9Z9905", **{"Number of eligible discharges for AMI": "1.2.3"}),   # malformed number -> unparseable (R5)
+        _penalty("9Z9906", **{"Payment adjustment factor": "0.99501"}),        # more decimals than DECIMAL(6,4) -> precision_exceeds
+        _penalty("9Z9907", **{"Payment adjustment factor": "N/A"}),            # a mapped sentinel, but the factor is mandatory -> factor_missing
+    ], PENALTY_SOURCE)
+    _rerun_penalty_staging(txn)
+
+    cur.execute("SELECT facility_id, program_fy, payment_adjustment_factor, penalty_pct_published, cms_peer_group FROM stg.penalty WHERE facility_id LIKE '%9Z99%' ORDER BY 1")
+    staged = cur.fetchall()
+    assert [(r[0], r[1]) for r in staged] == [("09Z991", 2027)], staged
+    assert staged[0][2:] == (Decimal("0.9950"), Decimal("0.50"), 3)
+    cur.execute("SELECT condition_code, eligible_discharges, eligible_discharges_reason, err, err_reason, drg_payment_ratio, drg_payment_ratio_reason, penalty_indicator "
+                "FROM stg.penalty_measure WHERE facility_id = '09Z991' ORDER BY condition_code")
+    m = {r[0]: r[1:] for r in cur.fetchall()}
+    assert set(m) == {"AMI", "CABG", "COPD", "HF", "HIPKNEE", "PN"}
+    assert m["AMI"][:2] == (1110, None)
+    assert m["CABG"] == (None, "no_eligible_discharges", None, "no_eligible_discharges", None, "no_eligible_discharges", True)
+    assert m["HF"][4:6] == (None, "not_available")
+    assert m["PN"][:4] == (None, "blank", None, "blank") and m["PN"][5] is None
+    assert m["COPD"][6] is False
+    cur.execute("SELECT facility_id_raw, reject_reason FROM stg.reject_penalty WHERE _row_num >= %s ORDER BY _row_num", (BASE_ROW,))
+    assert dict(cur.fetchall()) == {
+        "9Z9902": "reduction_pct_disagrees",
+        "9Z9903": "peer_group_invalid",
+        "9Z9904": "factor_missing",
+        "9Z9905": "unparseable:number_of_eligible_discharges_for_ami",
+        "9Z9906": "precision_exceeds:payment_adjustment_factor",
+        "9Z9907": "factor_missing",
+    }
+    cur.execute("SELECT (SELECT COUNT(*) FROM stg.penalty) + (SELECT COUNT(*) FROM stg.reject_penalty), "
+                "(SELECT COUNT(*) FROM raw.penalty_fy2027) + (SELECT COUNT(*) FROM raw.penalty_fy2026)")
+    total, raw_n = cur.fetchone()
+    assert total == raw_n and total == before + 7          # R12 still reconciles with the synthetic rows in
+
+
+def test_penalty_unknown_indicator_fails_the_transform(txn):
+    cur = txn.cursor()
+    _insert(cur, "penalty_fy2027", _penalty_cols(), [_penalty("9Z9910", **{"Penalty indicator for HF": "X"})], PENALTY_SOURCE)
+    with pytest.raises(SystemExit) as exc:
+        _rerun_penalty_staging(txn)
+    assert "penalty indicator" in str(exc.value) and "'X'" in str(exc.value)
+
+
+def test_penalty_unknown_sentinel_fails_the_transform(txn):
+    cur = txn.cursor()
+    _insert(cur, "penalty_fy2027", _penalty_cols(), [_penalty("9Z9911", **{"ERR for HF": "Pending"})], PENALTY_SOURCE)
+    with pytest.raises(SystemExit) as exc:
+        _rerun_penalty_staging(txn)
+    assert "sentinel_map" in str(exc.value) and "Pending" in str(exc.value)
+
+
+def test_penalty_duplicate_ccn_in_one_fy_fails_readably(txn):
+    cur = txn.cursor()
+    _insert(cur, "penalty_fy2027", _penalty_cols(), [_penalty("9Z9912"), _penalty("9Z9912")], PENALTY_SOURCE)
+    with pytest.raises(SystemExit) as exc:
+        _rerun_penalty_staging(txn)
+    assert "duplicate natural key (R9)" in str(exc.value) and "9Z9912/2027" in str(exc.value)
+
+
+def test_penalty_unparsed_fy_is_a_reject_not_a_guess(txn):
+    cur = txn.cursor()
+    _insert(cur, "penalty_fy2027", _penalty_cols(), [_penalty("9Z9913")], "supplemental_without_a_year.txt")
+    _rerun_penalty_staging(txn)
+    cur.execute("SELECT program_fy, reject_reason FROM stg.reject_penalty WHERE _row_num >= %s", (BASE_ROW,))
+    assert cur.fetchall() == [(None, "program_fy_unparsed")]
