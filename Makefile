@@ -1,6 +1,7 @@
 # wi-hospital-quality-bi task runner. One target per pipeline stage (BUILD_SPEC.md §12).
 # Python runs from the project venv (.venv, created by `make venv`). SQL Server runs in Docker (`make up`).
 SHELL := /bin/bash
+.SHELLFLAGS := -o pipefail -ec
 .DEFAULT_GOAL := help
 
 VENV    ?= .venv
@@ -65,5 +66,5 @@ clean: ## remove caches (keeps data/raw/ and the venv)
 	rm -rf .pytest_cache
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
 
-lint-ci: venv ## parse the compose file, the CI workflow and the config files as YAML
-	$(PY) -c "import yaml; [yaml.safe_load(open(f)) for f in ('docker-compose.yml', 'docker-compose.override.example.yml', '.github/workflows/ci.yml', 'config/settings.yml', 'config/datasets.yml')]; print('yaml ok')"
+lint-ci: venv ## parse the compose files, the CI workflow and the config files as YAML
+	$(PY) -m pytest -q tests/test_yaml_lint.py
