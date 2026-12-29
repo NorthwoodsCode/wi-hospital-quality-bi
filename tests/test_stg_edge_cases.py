@@ -30,12 +30,12 @@ PENALTY_SOURCE = "FY2027_HRRP_Supplemental_File - FR FY 2027 Tab.txt"   # the FY
 PENALTY_CONDS = ["AMI", "COPD", "HF", "pneumonia", "CABG", "THA/TKA"]
 
 
-def _insert(cur, table: str, header: list[str], rows: list[dict[str, str]], source_file: str) -> None:
+def _insert(cur, table: str, header: list[str], rows: list[dict[str, str]], source_file: str, base: int = BASE_ROW) -> None:
     cols = [snake(h) for h in header] + ["_dataset_id", "_source_file", "_source_modified", "_loaded_at", "_row_num"]
     sql = f"INSERT INTO raw.[{table}] ({', '.join(f'[{c}]' for c in cols)}) VALUES ({', '.join(['%s'] * len(cols))})"
     now = datetime.now(timezone.utc).replace(microsecond=0)
     for i, row in enumerate(rows):
-        values = [row.get(h, "") for h in header] + ["synthetic-test", source_file, "test", now, BASE_ROW + i]
+        values = [row.get(h, "") for h in header] + ["synthetic-test", source_file, "test", now, base + i]
         cur.execute(sql, tuple(values))
 
 
@@ -96,8 +96,8 @@ def _rerun_staging(conn) -> None:
 
 def test_rejects_and_padding_on_synthetic_rows(txn):
     cur = txn.cursor()
-    cur.execute("SELECT COUNT(*) FROM stg.hrrp")
-    before = cur.fetchone()[0]
+    cur.execute("SELECT (SELECT COUNT(*) FROM stg.hrrp) + (SELECT COUNT(*) FROM stg.reject_hrrp)")
+    before = cur.fetchone()[0]                             # staged plus rejected, whatever the real files reject
     _insert(cur, "hrrp", HRRP_COLS, [
         _hrrp("9Z991"),                                            # 5 chars -> padded to 09Z991 (R2)
         _hrrp("9Z99002"),                                          # 7 chars -> facility_id_too_long
@@ -136,7 +136,7 @@ def test_rejects_and_padding_on_synthetic_rows(txn):
         "9Z9908": "precision_exceeds:excess_readmission_ratio",
         "9Z9920": "unparseable:excess_readmission_ratio",
     }, rejects
-    cur.execute("SELECT COUNT(*) FROM raw.hrrp")
+    cur.execute("SELECT (SELECT COUNT(*) FROM raw.hrrp) + (SELECT COUNT(*) FROM raw.hrrp_fy2025)")   # stg.hrrp is fed by both files (D58)
     raw_n = cur.fetchone()[0]
     cur.execute("SELECT (SELECT COUNT(*) FROM stg.hrrp) + (SELECT COUNT(*) FROM stg.reject_hrrp)")
     assert cur.fetchone()[0] == raw_n == before + 10  # R12 still reconciles with the synthetic rows in
@@ -169,7 +169,158 @@ def test_no_synthetic_row_survives(db):
     """Runs after the tests above in file order; the module fixture also compares every table's row count."""
     assert db.scalar("SELECT COUNT(*) FROM stg.reject_hrrp WHERE _row_num >= 9000000") == 0
     assert db.scalar("SELECT COUNT(*) FROM raw.hrrp WHERE _row_num >= 9000000") == 0
-    assert db.scalar("SELECT COUNT(*) FROM stg.hrrp") == db.scalar("SELECT COUNT(*) FROM raw.hrrp") - db.scalar("SELECT COUNT(*) FROM stg.reject_hrrp")
+    assert db.scalar("SELECT COUNT(*) FROM stg.hrrp") == db.scalar("SELECT (SELECT COUNT(*) FROM raw.hrrp) + (SELECT COUNT(*) FROM raw.hrrp_fy2025)") - db.scalar("SELECT COUNT(*) FROM stg.reject_hrrp")
+
+
+def test_prior_year_file_shares_the_table_and_splits_by_fy(txn):
+    """A synthetic hospital with the same measure in both files stages twice, once per program FY (D58); the
+    same hospital twice within the prior-year file is a duplicate natural key."""
+    cur = txn.cursor()
+    _insert(cur, "hrrp", HRRP_COLS, [_hrrp("9Z9930")], "FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv")
+    _insert(cur, "hrrp_fy2025", HRRP_COLS, [_hrrp("9Z9930", **{"Start Date": "07/01/2020", "End Date": "06/30/2023",
+                                                                "Excess Readmission Ratio": "0.9800"})],
+            "FY_2025_Hospital_Readmissions_Reduction_Program_Hospital.csv")
+    _rerun_staging(txn)
+    cur.execute("SELECT program_fy, excess_readmission_ratio, _source_file FROM stg.hrrp WHERE facility_id = '9Z9930' ORDER BY program_fy")
+    rows = cur.fetchall()
+    assert [(r[0], r[1]) for r in rows] == [(2025, Decimal("0.9800")), (2026, Decimal("1.0500"))], rows
+    assert rows[0][2].startswith("FY_2025") and rows[1][2].startswith("FY_2026")
+    _insert(cur, "hrrp_fy2025", HRRP_COLS, [_hrrp("9Z9931"), _hrrp("9Z9931")], "FY_2025_Hospital_Readmissions_Reduction_Program_Hospital.csv",
+            base=BASE_ROW + 100)
+    with pytest.raises(SystemExit) as exc:
+        _rerun_staging(txn)
+    assert "duplicate natural key (R9)" in str(exc.value) and "9Z9931" in str(exc.value)
+
+
+def test_same_file_in_both_hrrp_tables_fails(txn):
+    """Each raw HRRP table holds one file (D63), and the two tables never hold the same file: loading one file under
+    both raw keys would double every row, and the staging refuses it before R9 would (D58). The transaction rolls
+    the emptied prior-year table back."""
+    cur = txn.cursor()
+    _insert(cur, "hrrp_fy2025", HRRP_COLS, [_hrrp("9Z9932")], "FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv")
+    with pytest.raises(SystemExit) as exc:          # the prior-year table now holds two file names
+        _rerun_staging(txn)
+    assert "other than one source file" in str(exc.value)
+    cur.execute("DELETE FROM raw.hrrp_fy2025 WHERE _source_file <> 'FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv'")
+    with pytest.raises(SystemExit) as exc:          # one file name, but it is the current file's
+        _rerun_staging(txn)
+    assert "file of the same name" in str(exc.value)
+
+
+# ---- HCAHPS and MSPB (Phase 7): synthetic rows through 60_stg_hcahps.sql and 70_stg_mspb.sql ---------------------
+
+def _headers(key: str) -> list[str]:
+    from hqbi.config import datasets_config
+
+    return datasets_config()["datasets"][key]["expected_headers"]
+
+
+def _hcahps(fid: str, measure_id: str, **over: str) -> dict[str, str]:
+    """A row of the survey file; the value sits in the column its id suffix names and 'Not Applicable' in the others."""
+    kind = "star" if measure_id.endswith("_STAR_RATING") else "linear" if measure_id.endswith("_LINEAR_SCORE") else "percent"
+    row = {"Facility ID": fid, "Facility Name": "SYNTHETIC TEST HOSPITAL", "Address": "1 TEST ST", "City/Town": "TESTVILLE", "State": "ZZ",
+           "ZIP Code": "54401", "County/Parish": "TEST", "Telephone Number": "(000) 000-0000", "HCAHPS Measure ID": measure_id,
+           "HCAHPS Question": "Synthetic question", "HCAHPS Answer Description": "Synthetic answer",
+           "Patient Survey Star Rating": "4" if kind == "star" else "Not Applicable", "Patient Survey Star Rating Footnote": "",
+           "HCAHPS Answer Percent": "75" if kind == "percent" else "Not Applicable", "HCAHPS Answer Percent Footnote": "",
+           "HCAHPS Linear Mean Value": "90" if kind == "linear" else "Not Applicable",
+           "Number of Completed Surveys": "300", "Number of Completed Surveys Footnote": "",
+           "Survey Response Rate Percent": "25", "Survey Response Rate Percent Footnote": "",
+           "Start Date": "01/01/2025", "End Date": "12/31/2025"}
+    row.update(over)
+    return row
+
+
+def _rerun_hcahps_staging(conn) -> None:
+    for name in ["00_sentinel_map.sql", "60_stg_hcahps.sql"]:
+        run_file(conn, SQL_DIR / "20_stg" / name, verbose=False)
+
+
+def test_hcahps_types_ranges_and_rejects_on_synthetic_rows(txn):
+    cur = txn.cursor()
+    cur.execute("SELECT (SELECT COUNT(*) FROM stg.hcahps) + (SELECT COUNT(*) FROM stg.reject_hcahps)")
+    before = cur.fetchone()[0]
+    _insert(cur, "hcahps", _headers("hcahps"), [
+        _hcahps("9Z991", "H_COMP_1_STAR_RATING"),                                            # padded; star 4 -> value 4.0
+        _hcahps("9Z9941", "H_COMP_1_A_P"),                                                   # percent 75 -> value 75, direction higher
+        _hcahps("9Z9941", "H_COMP_1_SN_P", **{"HCAHPS Answer Percent": "Not Available", "HCAHPS Answer Percent Footnote": "1"}),   # withheld -> NULL + reason
+        _hcahps("9Z9941", "H_COMP_1_U_P"),                                                   # middle answer -> direction none
+        _hcahps("9Z9941", "H_COMP_1_LINEAR_SCORE"),                                          # linear 90 -> value 90
+        _hcahps("9Z9941", "H_STAR_RATING"),                                                  # the summary star is its own group
+        _hcahps("9Z9942", "H_COMP_1_STAR_RATING", **{"Patient Survey Star Rating": "7"}),    # -> star_rating_out_of_range
+        _hcahps("9Z9943", "H_COMP_1_A_P", **{"HCAHPS Answer Percent": "101"}),               # -> answer_percent_out_of_range
+        _hcahps("9Z9944", "H_COMP_1_A_P", **{"HCAHPS Answer Percent": "12.34"}),             # -> precision_exceeds
+        _hcahps("9Z9945", "H_COMP_1_STAR_RATING", **{"HCAHPS Answer Percent": "55"}),        # a number in another type's column -> value_in_unexpected_column
+        _hcahps("9Z9946", "H_SOMETHING_X_Q"),                                                # unknown suffix -> measure_type_unrecognised
+        _hcahps("9Z9947", "H_COMP_1_A_P", **{"Number of Completed Surveys": "1.2.3"}),       # malformed count -> unparseable
+    ], "HCAHPS-Hospital.csv")
+    _rerun_hcahps_staging(txn)
+
+    cur.execute("SELECT facility_id, measure_id, measure_type, question_group, better_direction, value, value_reason, star_rating, answer_percent, linear_mean "
+                "FROM stg.hcahps WHERE facility_id LIKE '%9Z99%' ORDER BY facility_id, measure_id")
+    staged = {(r[0], r[1]): r[2:] for r in cur.fetchall()}
+    assert set(staged) == {("09Z991", "H_COMP_1_STAR_RATING"), ("9Z9941", "H_COMP_1_A_P"), ("9Z9941", "H_COMP_1_SN_P"), ("9Z9941", "H_COMP_1_U_P"),
+                           ("9Z9941", "H_COMP_1_LINEAR_SCORE"), ("9Z9941", "H_STAR_RATING")}, sorted(staged)
+    assert staged[("09Z991", "H_COMP_1_STAR_RATING")] == ("star", "H_COMP_1", "higher", Decimal("4.0"), None, 4, None, None)
+    assert staged[("9Z9941", "H_COMP_1_A_P")] == ("percent", "H_COMP_1", "higher", Decimal("75.0"), None, None, Decimal("75.0"), None)
+    assert staged[("9Z9941", "H_COMP_1_SN_P")][:2] == ("percent", "H_COMP_1") and staged[("9Z9941", "H_COMP_1_SN_P")][2:5] == ("lower", None, "not_available")
+    assert staged[("9Z9941", "H_COMP_1_U_P")][2] == "none"
+    assert staged[("9Z9941", "H_COMP_1_LINEAR_SCORE")][:4] == ("linear", "H_COMP_1", "higher", Decimal("90.0"))
+    assert staged[("9Z9941", "H_STAR_RATING")][:3] == ("star", "H_STAR_RATING", "higher")
+    cur.execute("SELECT facility_id_raw, reject_reason FROM stg.reject_hcahps WHERE _row_num >= %s ORDER BY _row_num", (BASE_ROW,))
+    assert dict(cur.fetchall()) == {
+        "9Z9942": "star_rating_out_of_range",
+        "9Z9943": "answer_percent_out_of_range",
+        "9Z9944": "precision_exceeds:hcahps_answer_percent",
+        "9Z9945": "value_in_unexpected_column:hcahps_answer_percent",
+        "9Z9946": "measure_type_unrecognised",
+        "9Z9947": "unparseable:number_of_completed_surveys",
+    }
+    cur.execute("SELECT (SELECT COUNT(*) FROM stg.hcahps) + (SELECT COUNT(*) FROM stg.reject_hcahps), (SELECT COUNT(*) FROM raw.hcahps)")
+    total, raw_n = cur.fetchone()
+    assert total == raw_n == before + 12
+
+
+def test_hcahps_unknown_sentinel_fails_the_transform(txn):
+    cur = txn.cursor()
+    _insert(cur, "hcahps", _headers("hcahps"), [_hcahps("9Z9948", "H_COMP_1_A_P", **{"HCAHPS Answer Percent": "Suppressed"})], "HCAHPS-Hospital.csv")
+    with pytest.raises(SystemExit) as exc:
+        _rerun_hcahps_staging(txn)
+    assert "sentinel_map" in str(exc.value) and "Suppressed" in str(exc.value)
+
+
+def _mspb(fid: str, **over: str) -> dict[str, str]:
+    row = {"Facility ID": fid, "Facility Name": "SYNTHETIC TEST HOSPITAL", "Address": "1 TEST ST", "City/Town": "TESTVILLE", "State": "ZZ",
+           "ZIP Code": "54401", "County/Parish": "TEST", "Telephone Number": "(000) 000-0000", "Measure ID": "MSPB-1",
+           "Measure Name": "Synthetic spending measure", "Score": "0.98", "Footnote": "", "Start Date": "01/01/2024", "End Date": "12/31/2024"}
+    row.update(over)
+    return row
+
+
+def _rerun_mspb_staging(conn) -> None:
+    for name in ["00_sentinel_map.sql", "70_stg_mspb.sql"]:
+        run_file(conn, SQL_DIR / "20_stg" / name, verbose=False)
+
+
+def test_mspb_rejects_on_synthetic_rows(txn):
+    cur = txn.cursor()
+    cur.execute("SELECT (SELECT COUNT(*) FROM stg.mspb) + (SELECT COUNT(*) FROM stg.reject_mspb)")
+    before = cur.fetchone()[0]
+    _insert(cur, "mspb", _headers("mspb"), [
+        _mspb("9Z991"),                                                    # padded; 0.98 -> 0.980
+        _mspb("9Z9951", **{"Score": "Not Available", "Footnote": "5"}),    # withheld -> NULL + reason
+        _mspb("9Z9952", **{"Score": "0.98765"}),                           # more decimals than DECIMAL(6,3) -> precision_exceeds
+        _mspb("9Z9953", **{"Score": "-1"}),                                # -> score_not_positive
+        _mspb("9Z9954", **{"Score": "1.0.2"}),                             # -> unparseable
+    ], "Medicare_Hospital_Spending_Per_Patient-Hospital.csv")
+    _rerun_mspb_staging(txn)
+    cur.execute("SELECT facility_id, score, score_reason FROM stg.mspb WHERE facility_id LIKE '%9Z99%' ORDER BY 1")
+    assert cur.fetchall() == [("09Z991", Decimal("0.980"), None), ("9Z9951", None, "not_available")]
+    cur.execute("SELECT facility_id_raw, reject_reason FROM stg.reject_mspb WHERE _row_num >= %s ORDER BY _row_num", (BASE_ROW,))
+    assert dict(cur.fetchall()) == {"9Z9952": "precision_exceeds:score", "9Z9953": "score_not_positive", "9Z9954": "unparseable:score"}
+    cur.execute("SELECT (SELECT COUNT(*) FROM stg.mspb) + (SELECT COUNT(*) FROM stg.reject_mspb), (SELECT COUNT(*) FROM raw.mspb)")
+    total, raw_n = cur.fetchone()
+    assert total == raw_n == before + 5
 
 
 # ---- payment adjustment file (Phase 6): the same approach on raw.penalty_fy2027 ----------------------------------

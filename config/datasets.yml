@@ -95,12 +95,12 @@ datasets:
     required: true
     program_fy_regex: "FY_(\\d{4})"   # program fiscal year is in the file name, not a column
     fixture_group_by_facility: true   # fixtures take whole hospitals (all six measure rows)
-    numeric_columns: [number_of_discharges, excess_readmission_ratio, predicted_readmission_rate, expected_readmission_rate, number_of_readmissions]
+    numeric_columns: &hrrp_numeric [number_of_discharges, excess_readmission_ratio, predicted_readmission_rate, expected_readmission_rate, number_of_readmissions]
     date_columns: [start_date, end_date]
-    profile_pairs:                    # numeric-presence cross-tabs written by `make profile`
+    profile_pairs: &hrrp_pairs        # numeric-presence cross-tabs written by `make profile`
       - [Excess Readmission Ratio, Number of Discharges]
       - [Excess Readmission Ratio, Number of Readmissions]
-    expected_headers:
+    expected_headers: &hrrp_headers
       - Facility Name
       - Facility ID
       - State
@@ -113,6 +113,31 @@ datasets:
       - Number of Readmissions
       - Start Date
       - End Date
+
+  # Prior program year of the same file, from the Provider Data Catalog archive (BUILD_SPEC §12 Phase 7). CMS keeps
+  # dated snapshot ZIPs of every hospital dataset; `source: pdc_archive` fetches one snapshot by URL, checks that the
+  # archive listing names it, dates it from the listing's snapshot date, and lands the named member (a plain CSV with
+  # the same header as the current file). The snapshot is the last one that still carried the FY 2025 file (D58).
+  # The key is named <table>_fy<nnnn>: it feeds stg.hrrp beside the current file, split by program_fy, and the
+  # coverage and data-quality views label its rows 'hrrp_fy2025' while the newest FY keeps the label 'hrrp'.
+  hrrp_fy2025:
+    source: pdc_archive
+    id: "hospitals_2025-08-14"
+    verified_title: "Theme: hospitals (2025-08-14) Snapshot"
+    title_must_contain: ["hospitals", "2025-08-14"]
+    url: "https://data.cms.gov/provider-data/sites/default/files/dataset-archives/theme/hospitals/hospitals_2025-08-14.zip"
+    archive_listing: "https://data.cms.gov/provider-data/api/1/archive/aggregate/theme/hospitals/relative"
+    source_page: "https://data.cms.gov/provider-data/archived-data/hospitals"
+    zip_member: "FY_2025_Hospital_Readmissions_Reduction_Program_Hospital.csv"
+    natural_key: [Facility ID, Measure Name]
+    phase: 7
+    required: true
+    program_fy_regex: "FY_(\\d{4})"
+    fixture_group_by_facility: true
+    numeric_columns: *hrrp_numeric
+    date_columns: [start_date, end_date]
+    profile_pairs: *hrrp_pairs
+    expected_headers: *hrrp_headers
 
   unplanned:
     id: "632h-zaca"
@@ -165,7 +190,17 @@ datasets:
     title_must_contain: ["HCAHPS", "Hospital"]
     title_must_not_contain: ["PCH", "HHCAHPS", "HVBP"]         # cancer-hospital, home-health and value-based look-alikes
     phase: 7
-    required: false
+    required: true
+    fixture_group_by_facility: true   # fixtures take whole hospitals (all 107 measure rows)
+    # each measure id is one of three types and carries its value in one of three columns, the other two being
+    # 'Not Applicable': *_STAR_RATING -> Patient Survey Star Rating, *_LINEAR_SCORE -> HCAHPS Linear Mean Value,
+    # answer percentages -> HCAHPS Answer Percent (D60). Surveys and response rate are hospital-level, repeated per row.
+    numeric_columns: [patient_survey_star_rating, hcahps_answer_percent, hcahps_linear_mean_value, number_of_completed_surveys, survey_response_rate_percent]
+    date_columns: [start_date, end_date]
+    profile_pairs:
+      - [Patient Survey Star Rating, HCAHPS Answer Percent]
+      - [Patient Survey Star Rating, HCAHPS Linear Mean Value]
+      - [HCAHPS Answer Percent, Number of Completed Surveys]
     expected_headers:
       - Facility ID
       - Facility Name
@@ -197,7 +232,9 @@ datasets:
     title_must_contain: ["Spending Per", "Hospital"]
     title_must_not_contain: ["Additional Decimal Places"]      # a second hospital-level MSPB file exists
     phase: 7
-    required: false
+    required: true
+    numeric_columns: [score]          # one measure (MSPB-1): the hospital's Medicare spending per beneficiary over the national median, 'Not Available' when withheld
+    date_columns: [start_date, end_date]
     expected_headers:
       - Facility ID
       - Facility Name

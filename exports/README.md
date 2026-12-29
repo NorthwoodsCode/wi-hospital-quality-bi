@@ -9,6 +9,15 @@ columns. See `docs/DATA_MODEL.md` (Semantic layer) for the grain of each file an
 for how they are loaded. `tests/test_exports_current.py` fails when a view has no file here and warns when a
 file differs from the database (D41).
 
+`vw_hrrp_scorecard.csv` holds two program fiscal years of ratios (the current catalog file and the prior year
+from the Provider Data Catalog archive, D58); a single-year reading filters `program_fy` to its maximum, which
+is what the build sheet's `Is Current FY` column does. `vw_hrrp_trend.csv` has the same rows with each
+hospital's prior year beside them, `ratio_change` where both years report, and `method_break_flag` on a pair of
+years that straddles the M5 method break (none today, D59). `vw_hcahps.csv` has one row per in-scope hospital
+and HCAHPS measure (107 per hospital: stars, linear scores and answer percentages, told apart by
+`measure_type`, with `better_direction` per measure, D60); `vw_mspb.csv` one row per in-scope hospital in the
+Medicare Spending Per Beneficiary file (D61).
+
 `vw_penalty.csv` has one row per in-scope hospital and program fiscal year (two years today) and
 `vw_penalty_measure.csv` six rows per hospital and year, one per HRRP condition. Rows of the newer year carry no
 PDC ratio (`pdc_ratio_file_loaded` 0) because no hospital-level ratio file of that year is loaded; a factor is

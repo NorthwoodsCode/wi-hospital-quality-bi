@@ -10,5 +10,19 @@ CREATE OR ALTER VIEW mart.scope_settings AS
 SELECT
     CAST((SELECT value FROM stg.settings WHERE [key] = 'low_volume_threshold')     AS INT)          AS low_volume_threshold,
     CAST((SELECT value FROM stg.settings WHERE [key] = 'min_peers_for_z')          AS INT)          AS min_peers_for_z,
-    CAST((SELECT value FROM stg.settings WHERE [key] = 'outlier_fence_multiplier') AS DECIMAL(4,2)) AS outlier_fence_multiplier;
+    CAST((SELECT value FROM stg.settings WHERE [key] = 'outlier_fence_multiplier') AS DECIMAL(4,2)) AS outlier_fence_multiplier,
+    CAST((SELECT value FROM stg.settings WHERE [key] = 'method_break_after_fy')    AS SMALLINT)     AS method_break_after_fy,
+    (SELECT MAX(program_fy) FROM dw.fact_hrrp)                                                       AS current_hrrp_fy;   -- the newest HRRP program FY loaded (D58): single-year findings read this year
+GO
+-- The M5 method break (Phase 7, D58): from the first program FY after settings.method_break_after_fy CMS computes
+-- the HRRP ratio over a shorter performance period and a different population, so ratios on the two sides are
+-- not compared like for like. vw_hrrp_trend flags a year pair that straddles it; the dashboard draws the marker.
+CREATE OR ALTER VIEW mart.method_breaks AS
+SELECT
+    CAST(value AS SMALLINT)     AS last_fy_before_break,
+    CAST(value AS SMALLINT) + 1 AS first_fy_after_break,
+    CAST(CONCAT('M5: from program FY ', CAST(value AS SMALLINT) + 1, ' the HRRP performance period is shorter and the population differs; ',
+                'a change across this break is not compared like for like') AS NVARCHAR(300)) AS note
+FROM stg.settings
+WHERE [key] = 'method_break_after_fy';
 GO

@@ -23,10 +23,14 @@ def test_t06_program_fy_parsed_and_plausible(db, source_manifest):
     this_year = date.today().year
     for fy in fys:
         assert 2013 <= fy <= this_year + 2, f"program_fy {fy} is outside 2013..{this_year + 2}"
-    manifest_fy = source_manifest["datasets"]["hrrp"].get("program_fy")
-    assert manifest_fy in fys, f"manifest says FY {manifest_fy}, stg has {fys}"
+    manifest_fys = {e["program_fy"] for k, e in source_manifest["datasets"].items() if k == "hrrp" or k.startswith("hrrp_fy")}
+    assert manifest_fys == set(fys), f"manifest says FY {sorted(manifest_fys)}, stg has {sorted(fys)}"
+    assert source_manifest["datasets"]["hrrp"]["program_fy"] == max(fys), "the catalog file is the newest program FY (D58)"
     unparsed = db.scalar("SELECT COUNT(*) FROM stg.reject_hrrp WHERE reject_reason LIKE '%program_fy_unparsed%'")
     assert unparsed == 0
+    # all six measures in every program FY, and one source file per FY
+    per_fy = db.rows("SELECT program_fy, COUNT(DISTINCT measure_id), COUNT(DISTINCT _source_file) FROM stg.hrrp GROUP BY program_fy")
+    assert all(m == 6 and f == 1 for _, m, f in per_fy), per_fy
 
 
 def test_t06_penalty_measures_cover_the_six_conditions(db):

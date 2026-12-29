@@ -105,6 +105,8 @@ def sources_block(manifest: dict, cfg: dict) -> list[str]:
         ds = cfg["datasets"][key]
         if entry.get("source") == "cms_zip":
             source, link = "CMS.gov, IPPS final rule", entry.get("source_page") or entry["download_url"]
+        elif entry.get("source") == "pdc_archive":
+            source, link = "CMS Provider Data Catalog archive", entry.get("source_page") or entry["download_url"]
         else:
             source, link = "CMS Provider Data Catalog", f"{manifest['api_base'].rsplit('/api/', 1)[0]}/dataset/{entry['id']}"
         out.append(f"| {source} | [{ds['verified_title']}]({link}) (`{key}`) | {entry['modified']} | {str(entry['downloaded_at'])[:10]} | {entry['rows']:,} |")
@@ -117,10 +119,10 @@ def status_block(conn) -> list[str]:
     cur = conn.cursor()
     cur.execute("SELECT source, layer, [rows], source_modified FROM mart.vw_data_quality ORDER BY source, layer_order")
     rows = cur.fetchall()
-    cur.execute("SELECT MIN(program_fy), MAX(program_fy), MIN(p.period_label) FROM dw.fact_hrrp f JOIN dw.dim_period p ON p.period_key = f.period_key")
-    fy_min, fy_max, period = cur.fetchone()
-    fy = f"FY {fy_min}" if fy_min == fy_max else f"FY {fy_min} to FY {fy_max}"
-    out = [f"HRRP program {fy}, performance period {period.strip()}.", "", "| Source | Layer | Rows |", "|---|---|---|"]
+    cur.execute("SELECT f.program_fy, MIN(p.period_label) FROM dw.fact_hrrp f JOIN dw.dim_period p ON p.period_key = f.period_key "
+                "GROUP BY f.program_fy ORDER BY f.program_fy")
+    years = [f"FY {fy} (performance period {period.strip()})" for fy, period in cur.fetchall()]
+    out = ["HRRP program " + ", ".join(years) + ".", "", "| Source | Layer | Rows |", "|---|---|---|"]
     out += [f"| {s} | {layer} | {n:,} |" for s, layer, n, _m in rows]
     return out
 

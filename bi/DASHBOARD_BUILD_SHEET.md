@@ -3,7 +3,9 @@
 A person builds the dashboard by hand from this sheet in **Power BI Desktop** (the BUILD_SPEC §13 default; H1
 may change the tool, in which case the same steps apply to the tool's equivalents). Nothing here is generated
 and no dashboard file is committed (BUILD_SPEC §1.2). Pages 1, 2 and 3 are specified, including the penalty card,
-the per-year payment table and the what-if parameter on page 2 (Phase 6, `vw_penalty` and `vw_penalty_measure`).
+the per-year payment table and the what-if parameter on page 2 (Phase 6, `vw_penalty` and `vw_penalty_measure`),
+the HCAHPS stars and MSPB score on page 2 and the year-over-year chart with the M5 break marker on page 3
+(Phase 7, `vw_hcahps`, `vw_mspb`, `vw_hrrp_trend`).
 
 Every number the dashboard shows comes from the CSVs in `exports/`, written by `make export` from the `mart`
 views. The dashboard needs no database.
@@ -12,31 +14,39 @@ views. The dashboard needs no database.
 
 1. **Get data > Text/CSV** for each file in `exports/`, in this order, keeping the file name as the table name:
    `vw_hospital.csv`, `vw_hrrp_scorecard.csv`, `vw_system_scorecard.csv`, `vw_unplanned_visits.csv`,
-   `vw_penalty.csv`, `vw_penalty_measure.csv`, `vw_coverage.csv`, `vw_data_quality.csv`. Text columns are quoted
-   in the files, numbers are not.
+   `vw_penalty.csv`, `vw_penalty_measure.csv`, `vw_hcahps.csv`, `vw_mspb.csv`, `vw_hrrp_trend.csv`,
+   `vw_coverage.csv`, `vw_data_quality.csv`. Text columns are quoted in the files, numbers are not.
+   `vw_hrrp_scorecard.csv` now holds two program fiscal years of ratios (D58); step 5 adds the column that keeps
+   every single-year visual on the current year.
 2. In Power Query, for every table: first row as headers (default); set types explicitly:
    - every `*_id` column and `zip_code` → **Text** (CCNs keep leading zeros);
    - `*_flag`, `is_critical_access`, `has_emergency_services`, `has_hrrp_rows`, `has_unplanned_rows`, `has_penalty_rows`,
-     `excess_flag`, `low_volume_flag`, `reported_flag`, `state_tukey_outlier`, `ratio_file_fy_matches`,
-     `penalty_indicator`, `pdc_ratio_file_loaded`, `pdc_ratio_matches` → **Whole number** (0/1; blank stays blank);
+     `has_hcahps_rows`, `has_mspb_rows`, `excess_flag`, `low_volume_flag`, `reported_flag`, `state_tukey_outlier`,
+     `ratio_file_fy_matches`, `penalty_indicator`, `pdc_ratio_file_loaded`, `pdc_ratio_matches`, `prior_excess_flag`,
+     `method_break_flag`, `above_national_median_flag` → **Whole number** (0/1; blank stays blank);
    - `excess_readmission_ratio`, `predicted_rate`, `expected_rate`, `state_z`, `state_peer_mean`,
      `state_peer_median`, `state_lower_fence`, `state_upper_fence`, `national_percentile`, `national_median`,
      `weighted_ratio`, `simple_mean_ratio`, `score`, `lower_estimate`, `higher_estimate`, `payment_adjustment_factor`,
      `penalty_pct`, `penalty_pct_published`, `dual_proportion`, `neutrality_modifier`, `state_median_penalty_pct`,
      `national_median_penalty_pct`, `supplemental_err`, `cms_peer_group_median_err`, `excess_vs_peer_median`,
-     `drg_payment_ratio`, `pdc_excess_readmission_ratio` → **Decimal number**;
+     `drg_payment_ratio`, `pdc_excess_readmission_ratio`, `value`, `response_rate_pct`, `state_median`,
+     `prior_ratio`, `ratio_change`, `prior_state_median`, `prior_national_median` → **Decimal number**;
    - `discharges`, `readmissions`, `state_rank`, `state_peer_n`, `national_quartile`, `national_peer_n`,
      `program_fy`, `rows`, `layer_order`, `measures_present`, `measures_reported`, `denominator`, `patients`,
      `patients_returned`, `cms_peer_group`, `measures_eligible`, `measures_with_penalty_indicator`,
-     `eligible_discharges`, counts → **Whole number**;
+     `eligible_discharges`, `completed_surveys`, `prior_fy`, `prior_discharges`, `years_between`, counts → **Whole number**;
    - `period_start`, `period_end`, `source_modified` → **Date**; `loaded_at` → **Date/Time** (UTC).
 3. Add a table **Measures** (Home > Enter data, one empty column, rename) and paste every measure from
    `bi/measures.dax`. Tool-neutral definitions are in `bi/measures.md`.
 4. Add a table **Measure List** = `DISTINCT ( SELECTCOLUMNS ( vw_hrrp_scorecard, "measure_id", [measure_id], "condition_code", [condition_code], "measure_name", [measure_name] ) )`
    (Modeling > New table). It drives the measure slicer.
-5. Add a calculated column on `vw_hrrp_scorecard` (Modeling > New column):
-   `Reporting Status = IF ( ISBLANK ( vw_hrrp_scorecard[not_reported_reason] ), "reported", vw_hrrp_scorecard[not_reported_reason] )`.
-   Page 3 visual 5 uses it as its legend.
+5. Add two calculated columns on `vw_hrrp_scorecard` (Modeling > New column):
+   `Reporting Status = IF ( ISBLANK ( vw_hrrp_scorecard[not_reported_reason] ), "reported", vw_hrrp_scorecard[not_reported_reason] )`
+   (page 3 visual 5 uses it as its legend), and
+   `Is Current FY = IF ( vw_hrrp_scorecard[program_fy] = MAXX ( ALL ( vw_hrrp_scorecard ), vw_hrrp_scorecard[program_fy] ), 1, 0 )`.
+   Put a **page-level filter** `Is Current FY = 1` on pages 1 and 2, so every ratio visual reads the current
+   program FY only (two years are in the file, D58); page 3 visual 9 is the one place the two years meet, and it
+   reads `vw_hrrp_trend`, not the scorecard. Nothing types the year.
 6. Add the what-if parameter (Modeling > New parameter > Numeric range): name **Assumed Base Operating DRG Payments**,
    data type Whole number, minimum 0, maximum 500000000, increment 1000000, default 0, "Add slicer to this page"
    ticked while on page 2. Power BI creates a table of that name, the measure `[Assumed Base Operating DRG Payments Value]`
@@ -56,13 +66,20 @@ views. The dashboard needs no database.
 | `vw_hrrp_scorecard[measure_id]` | `Measure List[measure_id]` | many-to-one | single |
 | `vw_system_scorecard[measure_id]` | `Measure List[measure_id]` | many-to-one | single |
 | `vw_system_scorecard[health_system]` | `vw_hospital[health_system]` | many-to-many | single (hospital → system scorecard) |
+| `vw_hcahps[hospital_id]` | `vw_hospital[hospital_id]` | many-to-one | single (hospital → survey; 107 rows per hospital) |
+| `vw_mspb[hospital_id]` | `vw_hospital[hospital_id]` | many-to-one | single (hospital → spending; one row per hospital) |
+| `vw_hrrp_trend[hospital_id]` | `vw_hospital[hospital_id]` | many-to-one | single |
+| `vw_hrrp_trend[measure_id]` | `Measure List[measure_id]` | many-to-one | single |
 
 Keep `vw_data_quality` unrelated: it is a standalone table for page 3. The coverage row with reason
 `not_in_hospital_file` has no match in `vw_hospital`; Power BI shows it under the blank hospital, which is the
 correct reading (that CCN is not in the hospital list). Do **not** relate `vw_penalty` or `vw_penalty_measure`
 to `vw_hrrp_scorecard`: the only legitimate join between a factor and a ratio is already inside
 `vw_penalty_measure`, on the same program FY (`pdc_excess_readmission_ratio`, M7); a model relationship would
-let FY 2027 factors sit next to FY 2026 ratios.
+let FY 2027 factors sit next to FY 2026 ratios. Do not relate `vw_hcahps` or `vw_mspb` to `vw_hrrp_scorecard`
+or to each other: they meet through `vw_hospital` only, and no visual combines a star, a spending score and a
+ratio by value (M11). `vw_system_scorecard` holds both program years; its visuals filter `program_fy` to the
+value of `[Program FY]` (page 2 visual 13 note).
 
 ## 3. Design rules (every page)
 
@@ -117,13 +134,18 @@ Slicers (top strip): `vw_hospital[hospital_name]` (single select, search box on,
 | 10 | Slicer + card | The what-if slicer from §1 step 6 and a card `[What-if Penalty $]` | Card title "What-if: reduction on the amount you enter"; currency format, 0 decimals; a text box under it: "Dollars here come only from the amount entered above; the CMS files carry no payments (M6)" |
 | 11 | Table | `vw_penalty_measure[condition_code]`, `eligible_discharges`, `supplemental_err`, `cms_peer_group_median_err`, `excess_vs_peer_median`, `penalty_indicator`, `pdc_excess_readmission_ratio`, `pdc_ratio_file_loaded` | Title "Conditions behind the factor (payment-file values; PDC ratio for the same program FY only, M7)"; filtered by slicer 7; a blank `pdc_excess_readmission_ratio` with `pdc_ratio_file_loaded` 0 is expected for the newer year; `penalty_indicator` is CMS's own Y/N (D52) |
 | 12 | Text box | Penalty note | "The payment adjustment factor is CMS's; the penalty is (1 − factor) × 100 of base operating DRG payments, capped at 3%. CMS's peer groups (dual proportion, 1 to 5) appear here as published; the state ranks above use state peers (M3). The FY 2027 factors stand apart from the FY 2026 ratios in visual 2 and are never joined to them (M7). From FY 2027 CMS uses Medicare Advantage plus fee-for-service stays over a shorter data period, so the two years above are listed, not trended (M5)." |
+| 13 | Card + matrix | Card `[Summary Star]`; matrix rows `vw_hcahps[measure_short_name]`, values `MAX(value)`, `MAX(state_median)`, `MAX(national_median)`, `MAX(state_rank)`, `MAX(state_peer_n)`; filter `measure_type = "star"` | Title bound to `[HCAHPS Title]` ("Patient experience, HCAHPS survey {period}"); the card shows the summary star rating (1 to 5) or "not published" with `not_reported_reason` in the tooltip; sort rows so `H_STAR_RATING` is first (sort by `measure_id` is enough); stars are CMS's own summary and higher is more favourable, so the colour scale here is sequential, not the 1.0 diverging scale; a blank star is a withheld rating, never a low one (D60). Place a second, collapsed matrix for `measure_type = "percent"` (`measure_short_name`, `value`, `better_direction`, `state_median`) for the reader who wants the answers behind a star; `better_direction` is shown as text so a "none" row is read as a middle answer |
+| 14 | Card + table | Card `[MSPB Score]`; table `vw_mspb[score]`, `state_rank`, `state_peer_n`, `state_median`, `national_median`, `national_percentile`, `national_quartile`, `period_label`, `footnote_texts` | Title "Medicare spending per beneficiary (1.0 = national median, lower is less spending)"; card format `0.000`, "not published" when blank (critical access hospitals are in the file with the score withheld, D61); constant line at 1.0 on any bar built from `score`, with the diverging scale centred on 1.0 reused here because 1.0 is again the reference; `rank_basis` in the tooltip |
+| 15 | Text box | Experience and spending note | "Stars are patient-reported experience and the spending score is Medicare episode spending over the national median; neither is a readmission result. Each sits on its own period (shown in its title) and is read beside the ratios in visual 2, never combined with them (M11)." |
 
 Footer as in §3, plus a second card bound to `[Footer Text Unplanned]` under visuals 4 and 5, because that
-source has its own periods (one per measure, shown per row in `period_label`), and a third card bound to
-`[Footer Text Penalty]` under visuals 7 to 12. Interactions: slicer 1 (hospital) filters visuals 1 to 5 and
-7 to 11; visual 2 and 3 do not cross-filter visual 4 (Edit interactions: none), because the two sources have
-different measure lists; slicer 7 filters visuals 8, 10 and 11 only; nothing in the penalty block
-cross-filters visual 2 or 3 (M7).
+source has its own periods (one per measure, shown per row in `period_label`), a third card bound to
+`[Footer Text Penalty]` under visuals 7 to 12, and a fourth bound to `[Footer Text Experience]` under visuals
+13 to 15. Interactions: slicer 1 (hospital) filters visuals 1 to 5, 7 to 11, 13 and 14; visual 2 and 3 do not
+cross-filter visual 4 (Edit interactions: none), because the two sources have different measure lists;
+slicer 7 filters visuals 8, 10 and 11 only; nothing in the penalty block cross-filters visual 2 or 3 (M7);
+visuals 13 and 14 cross-filter nothing (M11). The page-level filter `Is Current FY = 1` (§1 step 5) keeps
+visuals 2 and 3 on the current program FY; the prior year is on page 3 visual 9.
 
 ## 6. Page 3 — Data quality and coverage
 
@@ -133,12 +155,14 @@ cross-filters visual 2 or 3 (M7).
 |---|---|---|---|
 | 1 | Matrix | Rows `vw_data_quality[source]`; columns `vw_data_quality[layer]` (sort by `layer_order`); values `SUM(rows)` | Title "Rows by layer: raw = stg + stg rejects, stg = dw + dw rejects (Q12)" |
 | 2 | Table | `vw_data_quality[source]`, `source_file`, `source_modified`, `loaded_at` | Distinct rows; title "Source files, CMS refresh date, load time (UTC)" |
-| 3 | Cards (two) | `MAX(vw_hrrp_scorecard[program_fy])`, `FIRSTNONBLANK(vw_hrrp_scorecard[period_label], 1)` | Titles "HRRP program FY", "Performance period" |
-| 4 | Matrix | Rows `vw_coverage[hospital_type]`; columns `vw_coverage[reason]`; values `COUNT(hospital_id)`; slicer `vw_coverage[dataset]` (single select, default `hrrp`) | Title "Coverage by hospital type"; the `critical_access_exempt` column is the M8 story; conditional background by count; the dataset slicer offers `hrrp`, `unplanned` and one `penalty_fy<nnnn>` per loaded program FY |
+| 3 | Cards (three) | `[Program FY]`, `[Period Label]`, `[Prior Program FY]` | Titles "HRRP program FY", "Performance period", "Prior program FY loaded (archive)" |
+| 4 | Matrix | Rows `vw_coverage[hospital_type]`; columns `vw_coverage[reason]`; values `COUNT(hospital_id)`; slicer `vw_coverage[dataset]` (single select, default `hrrp`) | Title "Coverage by hospital type"; the `critical_access_exempt` column is the M8 story; conditional background by count; the dataset slicer offers `hrrp` (the current program FY), `hrrp_fy<nnnn>` (an earlier year), `unplanned`, `hcahps`, `mspb` and one `penalty_fy<nnnn>` per loaded program FY; for `mspb` the critical access hospitals sit under `present_all_suppressed` (D61) |
 | 5 | Stacked bar | Axis `vw_hrrp_scorecard[condition_code]`; values count of rows; legend `vw_hrrp_scorecard[Reporting Status]` (calculated column from §1 step 5) | Title "Results by reporting status"; add `readmissions_reason` as a second visual if space allows |
 | 6 | Table | `condition_code`, `[Results Reported]`, `[Low-Volume Results]`, `[Unknown-Volume Results]`, `[Share Low Volume]` | Title "Volumes behind the ratios (M2)" |
 | 7 | Text box | Method-change note | "From program FY 2027 CMS computes these ratios from Medicare Advantage plus fee-for-service data; earlier years are fee-for-service only. Do not trend across FY 2026 → FY 2027 without this break (M5)." |
-| 8 | Text box | Peer-group note | Same text as page 1 visual 8 (M3), plus: "Critical access hospitals are paid outside the inpatient prospective payment system and are not in HRRP; their absence is expected (M8)." |
+| 8 | Text box | Peer-group note | Same text as page 1 visual 8 (M3), plus: "Critical access hospitals are paid outside the inpatient prospective payment system and are not in HRRP; their absence is expected (M8). The survey and spending files do carry them, the spending file with every score withheld (D61)." |
+| 9 | Line chart (two points per hospital) or dumbbell | X `vw_hrrp_trend[program_fy]` (categorical, ascending); Y `MAX(excess_readmission_ratio)`; legend or small multiples `vw_hospital[hospital_name]`; slicer `Measure List[condition_code]` (single select) | Title bound to `[Trend Title]` ("Excess readmission ratio by program FY, {prior} to {current}: each hospital's own two years (D58)"); constant Y line at 1.0; **the M5 break marker**: a constant X line (Analytics pane, "X-axis constant line") placed between `[Last FY Before Break]` and `[First FY After Break]` with the label "M5 method change", drawn only when `[Years Straddle Break]` is 1 (bind the line's colour or transparency to that measure; if the tool cannot bind it, add the marker whenever both years of the chart are not on the same side of `[Last FY Before Break]`); no loaded pair straddles it today, so the chart shows two pre-break years and the marker is absent; tooltip adds `ratio_change`, `change_status`, `prior_period_label`, `period_label`, `break_note`; add a card `[Results Rose]` / `[Results Fell]` beside it, titled "ratios that rose / fell from the prior year (both years reported)" |
+| 10 | Table | `vw_hrrp_trend[condition_code]`, `hospital_name`, `prior_fy`, `prior_ratio`, `program_fy`, `excess_readmission_ratio`, `ratio_change`, `change_status`, `prior_state_median`, `state_median` | Title "Year over year, current program FY rows (Q15)"; filter `program_fy` = `[Program FY]` (so each hospital × measure appears once, with its prior year beside it); sort by `ratio_change` descending; diverging colour on `ratio_change` centred on 0; a blank change keeps `change_status` visible so a change in reporting is never read as a change in readmissions |
 
 Footer as in §3.
 
@@ -154,5 +178,12 @@ Footer as in §3.
 - Page 2 visual 11 shows a blank PDC ratio on every row of the newer program FY and a filled one, equal to the
   same hospital's ratio in visual 2, for the ratio file's year (M7).
 - Page 3 matrix visual 1 equals `exports/vw_data_quality.csv`.
+- Page 1 and page 2 ratio visuals show one program FY (the maximum in `exports/vw_hrrp_scorecard.csv`); page 3
+  visual 9 shows two, and its table (visual 10) has as many rows as the current-FY rows of
+  `exports/vw_hrrp_trend.csv`; the M5 marker is absent while both years are on the same side of the break and
+  the F21 sentence in `docs/FINDINGS.md` says the same.
+- Page 2 visual 13's summary star for any hospital equals its `H_STAR_RATING` row in `exports/vw_hcahps.csv`,
+  and visual 14's score its row in `exports/vw_mspb.csv`; a critical access hospital shows "not published" for
+  the score.
 - Every page shows the footer and the 1.0 reference lines; the colour scale is centred on 1.0.
 - Export to PDF and save one PNG per page to `bi/screenshots/` (H4); the README then links the page 1 image.

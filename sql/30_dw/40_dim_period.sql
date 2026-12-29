@@ -7,5 +7,9 @@ FROM (
     SELECT DISTINCT start_date, end_date FROM stg.hrrp
     UNION
     SELECT DISTINCT start_date, end_date FROM stg.unplanned
+    UNION
+    SELECT DISTINCT start_date, end_date FROM stg.hcahps
+    UNION
+    SELECT DISTINCT start_date, end_date FROM stg.mspb
 ) AS p
 ORDER BY start_date, end_date;

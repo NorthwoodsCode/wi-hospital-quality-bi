@@ -7,7 +7,8 @@ consistent: a reason implies a NULL value, and a raw value that is non-empty but
 
 from __future__ import annotations
 
-# raw column -> (stg table, typed column, reason column)
+# (stg table, raw column) -> (typed column, reason column); a raw key maps to its stg table through conftest.stg_of,
+# so the HRRP entries cover raw.hrrp and raw.hrrp_fy2025 alike (D58)
 TYPED = {
     ("hgi", "hospital_overall_rating"): ("overall_rating", "overall_rating_reason"),
     ("hgi", "readm_group_measure_count"): ("readm_group_measure_count", "readm_group_measure_count_reason"),
@@ -26,6 +27,12 @@ TYPED = {
     ("unplanned", "higher_estimate"): ("higher_estimate", "higher_estimate_reason"),
     ("unplanned", "number_of_patients"): ("patients", "patients_reason"),
     ("unplanned", "number_of_patients_returned"): ("patients_returned", "patients_returned_reason"),
+    ("hcahps", "patient_survey_star_rating"): ("star_rating", "star_rating_reason"),
+    ("hcahps", "hcahps_answer_percent"): ("answer_percent", "answer_percent_reason"),
+    ("hcahps", "hcahps_linear_mean_value"): ("linear_mean", "linear_mean_reason"),
+    ("hcahps", "number_of_completed_surveys"): ("completed_surveys", "completed_surveys_reason"),
+    ("hcahps", "survey_response_rate_percent"): ("response_rate_pct", "response_rate_reason"),
+    ("mspb", "score"): ("score", "score_reason"),
 }
 # payment adjustment file (Phase 6): hospital-level columns in stg.penalty, per-condition columns in stg.penalty_measure
 PENALTY_TYPED = {
@@ -69,13 +76,16 @@ def test_t03_no_unmapped_non_numeric_in_raw(db, datasets, staged_keys, stg_of):
 
 
 def test_t03_typed_columns_are_numeric_types(db, staged_keys, stg_of):
-    expected = {(t, typed) for (t, _), (typed, _) in TYPED.items() if t in staged_keys}
-    if any(stg_of(k)[0] == "penalty" for k in staged_keys):
+    tables = {stg_of(k)[0] for k in staged_keys}
+    expected = {(t, typed) for (t, _), (typed, _) in TYPED.items() if t in tables}
+    if "penalty" in tables:
         expected |= {("penalty", typed) for typed, _ in PENALTY_TYPED.values()}
         expected |= {("penalty_measure", typed) for typed, _ in PENALTY_MEASURE_TYPED.values()}
+    if "hcahps" in tables:
+        expected.add(("hcahps", "value"))
     found = {(t, c): dt for t, c, dt in db.rows(
         "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'stg' "
-        "AND TABLE_NAME IN ('hgi', 'hrrp', 'unplanned', 'penalty', 'penalty_measure')")}
+        "AND TABLE_NAME IN ('hgi', 'hrrp', 'unplanned', 'penalty', 'penalty_measure', 'hcahps', 'mspb')")}
     missing = [c for c in expected if c not in found]
     assert not missing, f"typed columns missing from stg: {missing}"
     not_numeric = [(c, found[c]) for c in expected if found[c] not in NUMERIC_TYPES]
@@ -91,17 +101,21 @@ def test_t03_reason_columns_only_hold_mapped_reasons(db):
         assert bad == 0, f"stg.{table}.{col} holds {bad} values that are not sentinel_map reasons"
 
 
-def test_t03_value_and_reason_are_consistent(db, staged_keys):
-    """reason set => value NULL; raw non-empty and value NULL => reason set (for staged rows)."""
-    for (key, raw_col), (typed, reason) in TYPED.items():
-        if key not in staged_keys:
-            continue
-        both = db.scalar(f"SELECT COUNT(*) FROM stg.[{key}] WHERE [{reason}] IS NOT NULL AND [{typed}] IS NOT NULL")
-        assert both == 0, f"stg.{key}: {both} rows have both {typed} and {reason}"
-        silent = db.scalar(
-            f"SELECT COUNT(*) FROM stg.[{key}] s JOIN raw.[{key}] r ON r._row_num = s._row_num "
-            f"WHERE NULLIF(LTRIM(RTRIM(r.[{raw_col}])), '') IS NOT NULL AND s.[{typed}] IS NULL AND s.[{reason}] IS NULL")
-        assert silent == 0, f"stg.{key}.{typed}: {silent} rows became NULL without a reason (silent NULL, R5)"
+def test_t03_value_and_reason_are_consistent(db, staged_keys, stg_of):
+    """reason set => value NULL; raw non-empty and value NULL => reason set (for staged rows). A shared stg table
+    (hrrp: one raw table per program FY) is matched to each raw table by _row_num within that table's FY."""
+    for key in staged_keys:
+        table, pred, _ = stg_of(key)
+        _, s_pred, _ = stg_of(key, "s.")
+        for (t, raw_col), (typed, reason) in TYPED.items():
+            if t != table:
+                continue
+            both = db.scalar(f"SELECT COUNT(*) FROM stg.[{table}] WHERE {pred} AND [{reason}] IS NOT NULL AND [{typed}] IS NOT NULL")
+            assert both == 0, f"stg.{table} ({key}): {both} rows have both {typed} and {reason}"
+            silent = db.scalar(
+                f"SELECT COUNT(*) FROM stg.[{table}] s JOIN raw.[{key}] r ON r._row_num = s._row_num WHERE {s_pred} "
+                f"AND NULLIF(LTRIM(RTRIM(r.[{raw_col}])), '') IS NOT NULL AND s.[{typed}] IS NULL AND s.[{reason}] IS NULL")
+            assert silent == 0, f"stg.{table}.{typed} ({key}): {silent} rows became NULL without a reason (silent NULL, R5)"
 
 
 def test_t03_penalty_value_and_reason_are_consistent(db, staged_keys, stg_of):

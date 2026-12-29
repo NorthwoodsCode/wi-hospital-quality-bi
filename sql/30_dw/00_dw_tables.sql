@@ -7,6 +7,10 @@ DROP TABLE IF EXISTS dw.fact_hrrp_penalty_measure;
 DROP TABLE IF EXISTS dw.fact_hrrp_penalty;
 DROP TABLE IF EXISTS dw.reject_fact_unplanned_visit;
 DROP TABLE IF EXISTS dw.fact_unplanned_visit;
+DROP TABLE IF EXISTS dw.reject_fact_hcahps;
+DROP TABLE IF EXISTS dw.fact_hcahps;
+DROP TABLE IF EXISTS dw.reject_fact_mspb;
+DROP TABLE IF EXISTS dw.fact_mspb;
 DROP TABLE IF EXISTS dw.dim_hospital;
 DROP TABLE IF EXISTS dw.dim_health_system;
 DROP TABLE IF EXISTS dw.dim_measure;
@@ -39,13 +43,16 @@ CREATE TABLE dw.dim_hospital (
 );
 
 CREATE TABLE dw.dim_measure (
-    measure_key      INT IDENTITY(1,1) CONSTRAINT pk_dim_measure PRIMARY KEY,
-    measure_id       NVARCHAR(40)  NOT NULL CONSTRAINT uq_dim_measure_id UNIQUE,
-    measure_name     NVARCHAR(250) NOT NULL,
-    measure_family   NVARCHAR(20)  NOT NULL,   -- HRRP | UNPLANNED | HCAHPS | MSPB
-    condition_code   NVARCHAR(20)  NULL,       -- HRRP: AMI | HF | PN | COPD | CABG | HIPKNEE; unplanned adds HWR | COLONOSCOPY | CHEMO_ADM | CHEMO_ED | OUTPATIENT_SURGERY (D38)
-    unit             NVARCHAR(30)  NOT NULL,   -- ratio | rate_pct | days_per_100 | per_1000 (later families may add stars | index)
-    better_direction CHAR(6)       NOT NULL    -- lower | higher
+    measure_key        INT IDENTITY(1,1) CONSTRAINT pk_dim_measure PRIMARY KEY,
+    measure_id         NVARCHAR(40)  NOT NULL CONSTRAINT uq_dim_measure_id UNIQUE,
+    measure_name       NVARCHAR(250) NOT NULL,   -- as published; HCAHPS: the 'HCAHPS Question' text
+    measure_short_name NVARCHAR(150) NOT NULL,   -- HCAHPS: the 'HCAHPS Answer Description'; other families: the measure name
+    measure_family     NVARCHAR(20)  NOT NULL,   -- HRRP | UNPLANNED | HCAHPS | MSPB
+    condition_code     NVARCHAR(20)  NULL,       -- HRRP: AMI | HF | PN | COPD | CABG | HIPKNEE; unplanned adds HWR | COLONOSCOPY | CHEMO_ADM | CHEMO_ED | OUTPATIENT_SURGERY (D38);
+                                                 -- HCAHPS: the question group, the id without its answer suffix (D60); MSPB: MSPB
+    measure_type       NVARCHAR(10)  NULL,       -- HCAHPS: star | linear | percent; NULL for the other families
+    unit               NVARCHAR(30)  NOT NULL,   -- ratio | rate_pct | days_per_100 | per_1000 | stars | linear_mean | index
+    better_direction   VARCHAR(6)    NOT NULL    -- lower | higher | none (an HCAHPS middle answer such as "Usually" has no favourable direction)
 );
 
 CREATE TABLE dw.dim_period (
@@ -77,11 +84,12 @@ CREATE TABLE dw.fact_hrrp (
 
 -- Facts whose hospital is missing from dim_hospital (BUILD_SPEC §7: no placeholder hospitals). stg = dw + these.
 CREATE TABLE dw.reject_fact_hrrp (
-    _row_num      INT          NOT NULL CONSTRAINT pk_reject_fact_hrrp PRIMARY KEY,
+    program_fy    SMALLINT     NOT NULL,         -- one raw file per program FY, each with its own _row_num range (D58)
+    _row_num      INT          NOT NULL,
     facility_id   CHAR(6)      NOT NULL,
     measure_id    NVARCHAR(40) NOT NULL,
-    program_fy    SMALLINT     NOT NULL,
-    reject_reason NVARCHAR(100) NOT NULL
+    reject_reason NVARCHAR(100) NOT NULL,
+    CONSTRAINT pk_reject_fact_hrrp PRIMARY KEY (program_fy, _row_num)
 );
 
 CREATE TABLE dw.dim_footnote (
@@ -156,6 +164,50 @@ CREATE TABLE dw.reject_fact_hrrp_penalty (
 
 CREATE TABLE dw.reject_fact_unplanned_visit (
     _row_num      INT           NOT NULL CONSTRAINT pk_reject_fact_unplanned PRIMARY KEY,
+    facility_id   CHAR(6)       NOT NULL,
+    measure_id    NVARCHAR(40)  NOT NULL,
+    reject_reason NVARCHAR(100) NOT NULL
+);
+
+-- Hospital x HCAHPS measure x period (Phase 7, D60). value is the row's own measure: stars (1-5), an answer
+-- percentage or a linear mean score, as dim_measure.measure_type says; the survey counts are hospital-level and
+-- repeat on every row of the hospital. The footnote string stays raw (R7).
+CREATE TABLE dw.fact_hcahps (
+    hospital_key             INT NOT NULL CONSTRAINT fk_fact_hcahps_hospital REFERENCES dw.dim_hospital (hospital_key),
+    measure_key              INT NOT NULL CONSTRAINT fk_fact_hcahps_measure  REFERENCES dw.dim_measure (measure_key),
+    period_key               INT NOT NULL CONSTRAINT fk_fact_hcahps_period   REFERENCES dw.dim_period (period_key),
+    value                    DECIMAL(5,1) NULL,
+    not_reported_reason      NVARCHAR(40) NULL,   -- NULL when the value is present
+    completed_surveys        INT          NULL,
+    completed_surveys_reason NVARCHAR(40) NULL,
+    response_rate_pct        DECIMAL(5,1) NULL,
+    response_rate_reason     NVARCHAR(40) NULL,
+    footnote_codes           NVARCHAR(40) NULL,
+    surveys_footnote_codes   NVARCHAR(40) NULL,
+    CONSTRAINT pk_fact_hcahps PRIMARY KEY (hospital_key, measure_key, period_key)
+);
+
+CREATE TABLE dw.reject_fact_hcahps (
+    _row_num      INT           NOT NULL CONSTRAINT pk_reject_fact_hcahps PRIMARY KEY,
+    facility_id   CHAR(6)       NOT NULL,
+    measure_id    NVARCHAR(40)  NOT NULL,
+    reject_reason NVARCHAR(100) NOT NULL
+);
+
+-- Hospital x Medicare Spending Per Beneficiary measure x period (Phase 7, D61). score is the hospital's
+-- risk-adjusted spending per episode over the national median (1.0 = median); the footnote string stays raw (R7).
+CREATE TABLE dw.fact_mspb (
+    hospital_key        INT NOT NULL CONSTRAINT fk_fact_mspb_hospital REFERENCES dw.dim_hospital (hospital_key),
+    measure_key         INT NOT NULL CONSTRAINT fk_fact_mspb_measure  REFERENCES dw.dim_measure (measure_key),
+    period_key          INT NOT NULL CONSTRAINT fk_fact_mspb_period   REFERENCES dw.dim_period (period_key),
+    score               DECIMAL(6,3) NULL,
+    not_reported_reason NVARCHAR(40) NULL,       -- NULL when the score is present
+    footnote_codes      NVARCHAR(40) NULL,
+    CONSTRAINT pk_fact_mspb PRIMARY KEY (hospital_key, measure_key, period_key)
+);
+
+CREATE TABLE dw.reject_fact_mspb (
+    _row_num      INT           NOT NULL CONSTRAINT pk_reject_fact_mspb PRIMARY KEY,
     facility_id   CHAR(6)       NOT NULL,
     measure_id    NVARCHAR(40)  NOT NULL,
     reject_reason NVARCHAR(100) NOT NULL

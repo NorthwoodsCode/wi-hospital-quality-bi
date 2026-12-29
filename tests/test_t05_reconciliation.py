@@ -33,6 +33,12 @@ def test_t05_stg_equals_dw_plus_rejects(db):
     assert stg == fact + rej, f"stg.hrrp {stg} <> fact_hrrp {fact} + rejects {rej}"
     bad_reason = db.scalar("SELECT COUNT(*) FROM dw.reject_fact_hrrp WHERE reject_reason <> 'hospital_not_in_dim'")
     assert bad_reason == 0
+    # every program FY staged is present in the fact, and the identity holds per FY (D58)
+    assert db.rows("SELECT DISTINCT program_fy FROM stg.hrrp ORDER BY 1") == db.rows("SELECT DISTINCT program_fy FROM dw.fact_hrrp ORDER BY 1")
+    per_fy = db.rows("SELECT s.program_fy, COUNT(*), "
+                     "(SELECT COUNT(*) FROM dw.fact_hrrp f WHERE f.program_fy = s.program_fy) + (SELECT COUNT(*) FROM dw.reject_fact_hrrp r WHERE r.program_fy = s.program_fy) "
+                     "FROM stg.hrrp s GROUP BY s.program_fy")
+    assert all(n == dw for _, n, dw in per_fy), per_fy
 
 
 def test_t05_stg_equals_dw_plus_rejects_phase5(db):
@@ -46,6 +52,17 @@ def test_t05_stg_equals_dw_plus_rejects_phase5(db):
     stg_f = db.scalar("SELECT COUNT(*) FROM stg.footnotes")
     dim_f = db.scalar("SELECT COUNT(*) FROM dw.dim_footnote")
     assert stg_f > 0 and stg_f == dim_f, f"stg.footnotes {stg_f} <> dw.dim_footnote {dim_f}"
+
+
+def test_t05_stg_equals_dw_plus_rejects_phase7(db):
+    if not db.exists("dw.fact_hcahps"):
+        pytest.skip("Phase 7 facts not built yet")
+    for stg_t, fact, rej in (("hcahps", "fact_hcahps", "reject_fact_hcahps"), ("mspb", "fact_mspb", "reject_fact_mspb")):
+        s = db.scalar(f"SELECT COUNT(*) FROM stg.{stg_t}")
+        f = db.scalar(f"SELECT COUNT(*) FROM dw.{fact}")
+        r = db.scalar(f"SELECT COUNT(*) FROM dw.{rej}")
+        assert s > 0 and s == f + r, f"stg.{stg_t} {s} <> {fact} {f} + rejects {r}"
+        assert db.scalar(f"SELECT COUNT(*) FROM dw.{rej} WHERE reject_reason <> 'hospital_not_in_dim'") == 0
 
 
 def test_t05_stg_equals_dw_plus_rejects_phase6(db):

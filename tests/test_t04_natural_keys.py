@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-STG_KEYS = {   # by stg table (the two payment adjustment files share stg.penalty, see conftest.stg_location)
+STG_KEYS = {   # by stg table (the payment adjustment files share stg.penalty and the HRRP files stg.hrrp, see conftest.stg_location)
     "hgi": ["facility_id"],
     "hrrp": ["facility_id", "measure_id", "program_fy"],
     "unplanned": ["facility_id", "measure_id"],
     "footnotes": ["footnote_code"],
     "penalty": ["facility_id", "program_fy"],
+    "hcahps": ["facility_id", "measure_id"],
+    "mspb": ["facility_id", "measure_id"],
 }
 DW_KEYS = {
     "dw.dim_hospital": ["facility_id"],
@@ -21,6 +23,8 @@ DW_KEYS = {
     "dw.dim_footnote": ["footnote_code"],
     "dw.fact_hrrp_penalty": ["hospital_key", "program_fy"],
     "dw.fact_hrrp_penalty_measure": ["hospital_key", "measure_key", "program_fy"],
+    "dw.fact_hcahps": ["hospital_key", "measure_key", "period_key"],
+    "dw.fact_mspb": ["hospital_key", "measure_key", "period_key"],
 }
 
 
@@ -38,6 +42,7 @@ def test_t04_stg_natural_keys_unique(db, staged_keys, stg_of):
 
 
 def test_t04_stg_reject_row_numbers_unique(db, staged_keys, stg_of):
+    """Within one raw file a rejected row number is unique (a shared table's rejects are split by _source_file)."""
     for key in staged_keys:
         table, _, rej_pred = stg_of(key)
         assert _dupes(db, f"stg.[reject_{table}]", ["_row_num"], rej_pred) == 0

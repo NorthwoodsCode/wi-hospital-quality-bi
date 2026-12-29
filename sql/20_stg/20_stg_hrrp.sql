@@ -1,7 +1,10 @@
 -- stg.hrrp: one row per hospital x HRRP measure x program fiscal year, typed and cleaned per BUILD_SPEC §6.2.
--- program_fy comes from the source file name (§6.3); measure_id is the canonical READM-30-<COND>-HRRP found
--- by pattern on the condition token (R6); sentinels become NULL plus a *_reason (R3); rejects go to
--- stg.reject_hrrp with every reason (R12). The primary key makes a duplicate natural key fail (R9).
+-- Two raw tables feed it (D58): raw.hrrp, the current catalog file, and raw.hrrp_fy2025, the prior program
+-- year's file from the Provider Data Catalog archive; they share one header and are read as one set, with
+-- _source_file naming the file each row came from. program_fy comes from the source file name (§6.3);
+-- measure_id is the canonical READM-30-<COND>-HRRP found by pattern on the condition token (R6); sentinels become
+-- NULL plus a *_reason (R3); rejects go to stg.reject_hrrp with every reason (R12), keyed by file and row because
+-- _row_num restarts in every file. The primary key makes a duplicate natural key fail (R9).
 DROP TABLE IF EXISTS stg.hrrp;
 DROP TABLE IF EXISTS stg.reject_hrrp;
 
@@ -28,17 +31,46 @@ CREATE TABLE stg.hrrp (
     end_date                 DATE          NOT NULL,
     low_volume_flag          BIT           NULL,         -- M2: discharges < settings.low_volume_threshold; NULL when unknown
     excess_flag              BIT           NULL,         -- excess_readmission_ratio > 1.0
-    _row_num                 INT           NOT NULL,
+    _source_file             NVARCHAR(260) NOT NULL,     -- the raw file the row came from (D58)
+    _row_num                 INT           NOT NULL,     -- the row's position in that file
     CONSTRAINT pk_stg_hrrp PRIMARY KEY (facility_id, measure_id, program_fy)
 );
 
 CREATE TABLE stg.reject_hrrp (
-    _row_num         INT            NOT NULL CONSTRAINT pk_stg_reject_hrrp PRIMARY KEY,
+    _source_file     NVARCHAR(260)  NOT NULL,
+    _row_num         INT            NOT NULL,
     facility_id_raw  NVARCHAR(1000) NULL,
     measure_name_raw NVARCHAR(1000) NULL,
     state_raw        NVARCHAR(1000) NULL,
-    reject_reason    NVARCHAR(1000) NOT NULL
+    reject_reason    NVARCHAR(1000) NOT NULL,
+    CONSTRAINT pk_stg_reject_hrrp PRIMARY KEY (_source_file, _row_num)
 );
+GO
+
+-- The raw files as one set. Both carry the same twelve columns (config/datasets.yml shares the header); a
+-- temp table lives for the session, so the guard and the parse batches below both read it.
+DROP TABLE IF EXISTS #raw_hrrp;
+SELECT _source_file, _row_num, facility_id, facility_name, state, measure_name, number_of_discharges, footnote,
+       excess_readmission_ratio, predicted_readmission_rate, expected_readmission_rate, number_of_readmissions,
+       start_date, end_date
+INTO #raw_hrrp
+FROM raw.hrrp
+UNION ALL
+SELECT _source_file, _row_num, facility_id, facility_name, state, measure_name, number_of_discharges, footnote,
+       excess_readmission_ratio, predicted_readmission_rate, expected_readmission_rate, number_of_readmissions,
+       start_date, end_date
+FROM raw.hrrp_fy2025;
+
+-- Each raw table holds exactly one file (hqbi load lands one file per table), so vw_data_quality and Q12 may read
+-- the file name as a scalar; and the two tables must not hold the same file (R9 would also catch it).
+IF (SELECT COUNT(DISTINCT _source_file) FROM raw.hrrp) <> 1 OR (SELECT COUNT(DISTINCT _source_file) FROM raw.hrrp_fy2025) <> 1
+BEGIN
+    THROW 50008, 'stg.hrrp: a raw HRRP table holds other than one source file (D58)', 1;
+END;
+IF EXISTS (SELECT 1 FROM (SELECT DISTINCT _source_file FROM raw.hrrp INTERSECT SELECT DISTINCT _source_file FROM raw.hrrp_fy2025) AS d)
+BEGIN
+    THROW 50008, 'stg.hrrp: raw.hrrp and raw.hrrp_fy2025 hold a file of the same name (D58)', 1;
+END;
 GO
 
 -- R3 guard: a non-numeric value with letters that is not a known sentinel fails the whole transform.
@@ -46,7 +78,7 @@ DECLARE @bad NVARCHAR(MAX) = (
     SELECT STRING_AGG(CONCAT(col, '=', QUOTENAME(val, '''')), '; ')
     FROM (
         SELECT DISTINCT v.col, LTRIM(RTRIM(v.val)) AS val
-        FROM raw.hrrp AS r
+        FROM #raw_hrrp AS r
         CROSS APPLY (VALUES
             ('number_of_discharges',       r.number_of_discharges),
             ('excess_readmission_ratio',   r.excess_readmission_ratio),
@@ -72,6 +104,7 @@ IF @low_volume IS NULL THROW 50003, 'stg.settings has no low_volume_threshold; h
 
 DROP TABLE IF EXISTS #hrrp;
 SELECT
+    r._source_file,
     r._row_num,
     r.facility_id  AS facility_id_raw,
     r.measure_name AS measure_name_raw,
@@ -122,7 +155,7 @@ SELECT
         CASE WHEN TRY_CONVERT(DECIMAL(18,8), t.expected_readmission_rate)  <> TRY_CONVERT(DECIMAL(7,4), t.expected_readmission_rate)  THEN 'precision_exceeds:expected_readmission_rate' END
     ) AS reject_reason
 INTO #hrrp
-FROM raw.hrrp AS r
+FROM #raw_hrrp AS r
 CROSS APPLY (SELECT                                             -- R1: trim, empty -> NULL
     UPPER(NULLIF(LTRIM(RTRIM(r.facility_id)), ''))         AS facility_id,
     NULLIF(LTRIM(RTRIM(r.facility_name)), '')              AS facility_name,
@@ -168,8 +201,8 @@ BEGIN
     THROW 50004, @m2, 1;
 END;
 
-INSERT INTO stg.reject_hrrp (_row_num, facility_id_raw, measure_name_raw, state_raw, reject_reason)
-SELECT _row_num, facility_id_raw, measure_name_raw, state_raw, reject_reason
+INSERT INTO stg.reject_hrrp (_source_file, _row_num, facility_id_raw, measure_name_raw, state_raw, reject_reason)
+SELECT _source_file, _row_num, facility_id_raw, measure_name_raw, state_raw, reject_reason
 FROM #hrrp
 WHERE reject_reason <> '';
 
@@ -177,22 +210,46 @@ INSERT INTO stg.hrrp (
     facility_id, measure_id, program_fy, facility_name, state, measure_name, condition_code,
     discharges, discharges_reason, readmissions, readmissions_reason, excess_readmission_ratio, err_reason,
     predicted_rate, predicted_rate_reason, expected_rate, expected_rate_reason, footnote_codes,
-    start_date, end_date, low_volume_flag, excess_flag, _row_num)
+    start_date, end_date, low_volume_flag, excess_flag, _source_file, _row_num)
 SELECT
     facility_id, measure_id, program_fy, facility_name, state, measure_name, condition_code,
     discharges, discharges_reason, readmissions, readmissions_reason, excess_readmission_ratio, err_reason,
     predicted_rate, predicted_rate_reason, expected_rate, expected_rate_reason, footnote_codes,
-    start_date, end_date, low_volume_flag, excess_flag, _row_num
+    start_date, end_date, low_volume_flag, excess_flag, _source_file, _row_num
 FROM #hrrp
 WHERE reject_reason = '';
 
 DROP TABLE IF EXISTS #hrrp;
 GO
 
--- R6 assertion: exactly six canonical measures.
+-- R12 per file: every raw file is accounted for in stg + rejects, so a file that parsed to nothing is visible.
+DECLARE @missing NVARCHAR(600) = (
+    SELECT STRING_AGG(f._source_file, ', ')
+    FROM (SELECT DISTINCT _source_file FROM #raw_hrrp) AS f
+    WHERE NOT EXISTS (SELECT 1 FROM stg.hrrp s WHERE s._source_file = f._source_file)
+      AND NOT EXISTS (SELECT 1 FROM stg.reject_hrrp r WHERE r._source_file = f._source_file));
+IF @missing IS NOT NULL
+BEGIN
+    DECLARE @m3 NVARCHAR(800) = CONCAT('stg.hrrp: no staged or rejected row from ', @missing);
+    THROW 50005, @m3, 1;
+END;
+DECLARE @raw INT = (SELECT COUNT(*) FROM #raw_hrrp), @stg INT = (SELECT COUNT(*) FROM stg.hrrp), @rej INT = (SELECT COUNT(*) FROM stg.reject_hrrp);
+IF @raw <> @stg + @rej
+BEGIN
+    DECLARE @m4 NVARCHAR(200) = CONCAT('raw hrrp files ', @raw, ' <> stg ', @stg, ' + rejects ', @rej);
+    THROW 50005, @m4, 1;
+END;
+DROP TABLE IF EXISTS #raw_hrrp;
+GO
+
+-- R6 assertion: exactly six canonical measures, in every program FY.
 DECLARE @n INT = (SELECT COUNT(DISTINCT measure_id) FROM stg.hrrp);
 IF @n <> 6
 BEGIN
     DECLARE @m NVARCHAR(200) = CONCAT('stg.hrrp holds ', @n, ' distinct measures, expected exactly 6 (R6)');
     THROW 50002, @m, 1;
+END;
+IF EXISTS (SELECT 1 FROM stg.hrrp GROUP BY program_fy HAVING COUNT(DISTINCT measure_id) <> 6)
+BEGIN
+    THROW 50002, 'stg.hrrp: a program FY does not carry all six measures (R6)', 1;
 END;

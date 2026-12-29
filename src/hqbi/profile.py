@@ -221,11 +221,13 @@ def render_dataset(key: str, entry: dict, ds_cfg: dict, prof: dict, states: list
     L: list[str] = []
     L.append(f"## `{key}`: {entry['title']}")
     L.append("")
-    direct = entry.get("source") == "cms_zip"
+    source = entry.get("source")
+    direct = source in ("cms_zip", "pdc_archive")
+    modified_label = {"cms_zip": "modified (HTTP Last-Modified of the ZIP)", "pdc_archive": "modified (archive snapshot date)"}.get(source, "modified (catalog)")
     meta = [
         ["dataset id", entry["id"]],
         ["resolved by", entry["resolved_by"]],
-        ["modified (HTTP Last-Modified of the ZIP)" if direct else "modified (catalog)", entry["modified"]],
+        [modified_label, entry["modified"]],
     ]
     if not direct:
         meta.append(["released (catalog)", entry.get("released") or ""])
@@ -234,7 +236,7 @@ def render_dataset(key: str, entry: dict, ds_cfg: dict, prof: dict, states: list
         meta += [["source page", entry.get("source_page") or ""],
                  ["archive", f"`{entry['archive']}` ({entry['archive_bytes']:,} bytes, sha256 `{entry['archive_sha256']}`)"],
                  ["member loaded", f"`{entry['zip_member']}`"],
-                 ["layout", "; ".join(f"{k}={v!r}" for k, v in entry["layout"].items() if v not in (None, False, 0, "csv"))]]
+                 ["layout", "; ".join(f"{k}={v!r}" for k, v in entry["layout"].items() if v not in (None, False, 0, "csv")) or "plain CSV"]]
     meta += [
         ["file", f"`{entry['file']}`"],
         ["bytes", f"{entry['bytes']:,}"],
@@ -453,8 +455,8 @@ def staging_section(entries: dict, states: list[str]) -> list[str]:
     with conn:
         cur = conn.cursor()
         for key, entry in entries.items():
-            stg_table, fy_filter, rej_filter = STG_TABLE_OVERRIDE.get(key, key), "", ""
-            if key in STG_TABLE_OVERRIDE:          # several raw tables feed one stg table, split by program FY;
+            stg_table, fy_filter, rej_filter = stg_table_for(key), "", ""
+            if stg_table in SHARED_STG_TABLES:     # several raw tables feed one stg table, split by program FY;
                 fy_filter = f" WHERE program_fy = {int(entry['program_fy'])}"   # rejects by file, their FY may be unparsed
                 rej_filter = " WHERE _source_file = N'" + Path(entry["file"]).name.replace("'", "''") + "'"
             cur.execute("SELECT OBJECT_ID(%s), OBJECT_ID(%s), OBJECT_ID(%s)", (f"raw.{key}", f"stg.{stg_table}", f"stg.reject_{stg_table}"))
@@ -535,7 +537,15 @@ DW_REJECT_REASONS = {
     "hospital_not_in_dim": "The fact's CCN is not in the general-information file, so there is no dim_hospital row; no placeholder is created (§7).",
 }
 # raw dataset key -> stg table, where several raw tables (one per program FY) feed one stg table
-STG_TABLE_OVERRIDE = {"penalty_fy2027": "penalty", "penalty_fy2026": "penalty"}
+FY_KEY_RE = re.compile(r"_fy\d{4}$")
+SHARED_STG_TABLES = {"hrrp", "penalty"}   # one stg table fed by several raw tables, one per program FY (D55, D58)
+
+
+def stg_table_for(key: str) -> str:
+    """The stg table a raw key feeds: penalty_fy2027 -> penalty, hrrp_fy2025 -> hrrp, hcahps -> hcahps."""
+    return FY_KEY_RE.sub("", key)
+
+
 # stg table -> further stg tables built from the same rows, whose *_reason columns belong in the same section
 STG_COMPANION_TABLES = {"penalty": ["penalty_measure"]}
 # dw reject table -> (stg source table, the column that says whether the row reported a value, stg has a state column)
@@ -543,6 +553,8 @@ REJECT_FACT_SOURCES = {
     "reject_fact_hrrp": ("hrrp", "excess_readmission_ratio", True),
     "reject_fact_unplanned_visit": ("unplanned", "score", True),
     "reject_fact_hrrp_penalty": ("penalty", "payment_adjustment_factor", False),
+    "reject_fact_hcahps": ("hcahps", "value", True),
+    "reject_fact_mspb": ("mspb", "score", True),
 }
 
 
@@ -615,7 +627,8 @@ def dw_section(states: list[str]) -> list[str]:
                 L += _table(["facility id", "rows"], [[f"`{a}`", f"{b:,}"] for a, b in cur.fetchall()][:MAX_LISTED_REJECTS])
                 L.append("")
                 continue
-            join_cols = "s._row_num = r._row_num" if stg_key != "penalty" else "s._row_num = r._row_num AND s.program_fy = r.program_fy"
+            # a shared stg table holds several program FYs whose _row_num ranges overlap, so the FY is part of the join
+            join_cols = "s._row_num = r._row_num" + (" AND s.program_fy = r.program_fy" if stg_key in SHARED_STG_TABLES else "")
             cur.execute(f"SELECT s.state, COUNT(DISTINCT s.facility_id), COUNT(*) FROM dw.[{t}] r JOIN stg.[{stg_key}] s ON {join_cols} "
                         "GROUP BY s.state ORDER BY 2 DESC, 1")
             by_state = cur.fetchall()
@@ -624,7 +637,7 @@ def dw_section(states: list[str]) -> list[str]:
             L += _table(["state", "hospitals", "rows"], [[a, f"{b:,}", f"{c:,}"] for a, b, c in by_state])
             L.append("")
             cur.execute(f"SELECT s.facility_id, MIN(s.facility_name), COUNT(*), SUM(CASE WHEN s.[{value_col}] IS NOT NULL THEN 1 ELSE 0 END) "
-                        f"FROM dw.[{t}] r JOIN stg.[{stg_key}] s ON s._row_num = r._row_num WHERE s.state IN ({scope_sql}) GROUP BY s.facility_id ORDER BY 1")
+                        f"FROM dw.[{t}] r JOIN stg.[{stg_key}] s ON {join_cols} WHERE s.state IN ({scope_sql}) GROUP BY s.facility_id ORDER BY 1")
             in_scope_rej = cur.fetchall()
             L.append(f"In {scope}:")
             L.append("")

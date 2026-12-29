@@ -1,11 +1,18 @@
 -- title: Footnotes behind the results, in CMS's words
--- note: One row per dataset x footnote code over the in-scope hospitals' fact rows; a row with several codes counts once per code (R7, Q10). 'Not reported' means the ratio or score is NULL.
+-- note: One row per dataset x footnote code over the in-scope hospitals' fact rows; a row with several codes counts once per code (R7, Q10). 'Not reported' means the ratio (HRRP, current program FY), score (unplanned visits, MSPB) or value (HCAHPS) is NULL. The HCAHPS survey-count footnote is not counted here.
 WITH rows_ AS (
     SELECT 'hrrp' AS dataset, f.footnote_codes, CASE WHEN f.excess_readmission_ratio IS NULL THEN 1 ELSE 0 END AS not_reported
     FROM dw.fact_hrrp AS f JOIN dw.dim_hospital AS h ON h.hospital_key = f.hospital_key JOIN mart.scope_states AS sc ON sc.state = h.state
+    WHERE f.program_fy = (SELECT current_hrrp_fy FROM mart.scope_settings)
     UNION ALL
     SELECT 'unplanned', u.footnote_codes, CASE WHEN u.score IS NULL THEN 1 ELSE 0 END
     FROM dw.fact_unplanned_visit AS u JOIN dw.dim_hospital AS h ON h.hospital_key = u.hospital_key JOIN mart.scope_states AS sc ON sc.state = h.state
+    UNION ALL
+    SELECT 'hcahps', c.footnote_codes, CASE WHEN c.value IS NULL THEN 1 ELSE 0 END
+    FROM dw.fact_hcahps AS c JOIN dw.dim_hospital AS h ON h.hospital_key = c.hospital_key JOIN mart.scope_states AS sc ON sc.state = h.state
+    UNION ALL
+    SELECT 'mspb', b.footnote_codes, CASE WHEN b.score IS NULL THEN 1 ELSE 0 END
+    FROM dw.fact_mspb AS b JOIN dw.dim_hospital AS h ON h.hospital_key = b.hospital_key JOIN mart.scope_states AS sc ON sc.state = h.state
 ),
 codes AS (
     SELECT r.dataset, LTRIM(RTRIM(s.value)) AS footnote_code, r.not_reported

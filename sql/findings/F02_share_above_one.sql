@@ -3,11 +3,11 @@
 -- readme: yes
 -- note: Measure: excess readmission ratio (M1). Peer statistics exclude low-volume rows (M2); here every reported ratio counts.
 WITH scoped AS (
-    SELECT * FROM mart.vw_hrrp_scorecard WHERE reported_flag = 1
+    SELECT * FROM mart.vw_hrrp_scorecard WHERE reported_flag = 1 AND program_fy = (SELECT current_hrrp_fy FROM mart.scope_settings)
 ),
 nat AS (
     SELECT COUNT(*) AS n, SUM(CASE WHEN excess_flag = 1 THEN 1 ELSE 0 END) AS above
-    FROM dw.fact_hrrp WHERE excess_readmission_ratio IS NOT NULL
+    FROM dw.fact_hrrp WHERE excess_readmission_ratio IS NOT NULL AND program_fy = (SELECT current_hrrp_fy FROM mart.scope_settings)
 )
 SELECT
     (SELECT TOP 1 state FROM mart.scope_states ORDER BY state)             AS state,

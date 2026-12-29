@@ -7,7 +7,7 @@ A small, reproducible healthcare BI project built spec-first from [`BUILD_SPEC.m
 *Dashboard screenshot: added once the dashboard is built by hand from the build sheet (BUILD_SPEC H3, H4); until then the semantic layer is in [`exports/`](exports/) and the numbers in [`docs/FINDINGS.md`](docs/FINDINGS.md).*
 
 <!-- hqbi:status:start -->
-HRRP program FY 2026, performance period 2021-07-01 to 2024-06-30.
+HRRP program FY 2025 (performance period 2020-07-01 to 2023-06-30), FY 2026 (performance period 2021-07-01 to 2024-06-30).
 
 | Source | Layer | Rows |
 |---|---|---|
@@ -16,6 +16,11 @@ HRRP program FY 2026, performance period 2021-07-01 to 2024-06-30.
 | footnotes | stg_reject | 0 |
 | footnotes | dw | 32 |
 | footnotes | dw_reject | 0 |
+| hcahps | raw | 512,209 |
+| hcahps | stg | 512,209 |
+| hcahps | stg_reject | 0 |
+| hcahps | dw | 512,209 |
+| hcahps | dw_reject | 0 |
 | hgi | raw | 5,435 |
 | hgi | stg | 5,435 |
 | hgi | stg_reject | 0 |
@@ -26,6 +31,16 @@ HRRP program FY 2026, performance period 2021-07-01 to 2024-06-30.
 | hrrp | stg_reject | 0 |
 | hrrp | dw | 18,108 |
 | hrrp | dw_reject | 222 |
+| hrrp_fy2025 | raw | 18,510 |
+| hrrp_fy2025 | stg | 18,510 |
+| hrrp_fy2025 | stg_reject | 0 |
+| hrrp_fy2025 | dw | 18,000 |
+| hrrp_fy2025 | dw_reject | 510 |
+| mspb | raw | 4,623 |
+| mspb | stg | 4,623 |
+| mspb | stg_reject | 0 |
+| mspb | dw | 4,623 |
+| mspb | dw_reject | 0 |
 | penalty_fy2026 | raw | 2,945 |
 | penalty_fy2026 | stg | 2,945 |
 | penalty_fy2026 | stg_reject | 0 |
@@ -48,11 +63,11 @@ HRRP program FY 2026, performance period 2021-07-01 to 2024-06-30.
 | Skill | Where it shows |
 |---|---|
 | Relational database and query design | Star schema and ERD in [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md); DDL in [`sql/30_dw/00_dw_tables.sql`](sql/30_dw/00_dw_tables.sql) |
-| SQL depth | Query catalog in [`sql/queries/`](sql/queries/): windows ([Q01](sql/queries/Q01_state_rank.sql), [Q02](sql/queries/Q02_state_outliers.sql), [Q03](sql/queries/Q03_national_position.sql)), conditional pivot ([Q04](sql/queries/Q04_hospital_pivot.sql)), anti-join ([Q07](sql/queries/Q07_coverage_gaps.sql)), `PERCENTILE_CONT` ([Q08](sql/queries/Q08_robust_outliers.sql)), cross-fact `FULL OUTER JOIN` with a correlation from plain aggregates ([Q09](sql/queries/Q09_hrrp_vs_unplanned.sql)), `CROSS APPLY STRING_SPLIT` against a footnote crosswalk ([Q10](sql/queries/Q10_footnotes.sql)), an unpivot with `CROSS APPLY (VALUES …)` ([`sql/20_stg/50_stg_penalty.sql`](sql/20_stg/50_stg_penalty.sql)), rank and cap check on the payment factors ([Q11](sql/queries/Q11_penalty.sql)) |
+| SQL depth | Query catalog in [`sql/queries/`](sql/queries/): windows ([Q01](sql/queries/Q01_state_rank.sql), [Q02](sql/queries/Q02_state_outliers.sql), [Q03](sql/queries/Q03_national_position.sql)), conditional pivot ([Q04](sql/queries/Q04_hospital_pivot.sql), [Q13](sql/queries/Q13_hcahps_stars.sql)), anti-join ([Q07](sql/queries/Q07_coverage_gaps.sql)), `PERCENTILE_CONT` ([Q08](sql/queries/Q08_robust_outliers.sql)), cross-fact `FULL OUTER JOIN` with a correlation from plain aggregates ([Q09](sql/queries/Q09_hrrp_vs_unplanned.sql)), `CROSS APPLY STRING_SPLIT` against a footnote crosswalk ([Q10](sql/queries/Q10_footnotes.sql)), an unpivot with `CROSS APPLY (VALUES …)` ([`sql/20_stg/50_stg_penalty.sql`](sql/20_stg/50_stg_penalty.sql)), rank and cap check on the payment factors ([Q11](sql/queries/Q11_penalty.sql)), measure typing by id suffix with an `OUTER APPLY … TOP 1` longest-match ([`sql/20_stg/60_stg_hcahps.sql`](sql/20_stg/60_stg_hcahps.sql)), `LAG` over program years with a settings-driven break flag ([Q15](sql/queries/Q15_year_over_year.sql), [`sql/40_mart/90_vw_hrrp_trend.sql`](sql/40_mart/90_vw_hrrp_trend.sql)) |
 | Statistics applied to finance and anomaly detection | z-scores with a peer-count guard, national percentiles and quartiles, Tukey fences ([`sql/40_mart/20_vw_hrrp_scorecard.sql`](sql/40_mart/20_vw_hrrp_scorecard.sql)); penalty percentage from the payment adjustment factor, cap check and a same-year join guard ([`sql/40_mart/70_vw_penalty.sql`](sql/40_mart/70_vw_penalty.sql), M6, M7) |
 | Report and dashboard design | Semantic views in [`sql/40_mart/`](sql/40_mart/), exported to [`exports/`](exports/); build sheet in [`bi/DASHBOARD_BUILD_SHEET.md`](bi/DASHBOARD_BUILD_SHEET.md) with measures in [`bi/measures.md`](bi/measures.md) |
-| Data quality discipline | Suppression as `NULL` plus a reason, reject tables, reconciliation ([Q12](sql/queries/Q12_reconciliation.sql)), tests T1 to T14 in [`tests/`](tests/), deviations log [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md) |
-| Healthcare domain literacy | HRRP mechanics, the payment adjustment factor and its 3% cap, critical access exemption, method-change caveat in [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) |
+| Data quality discipline | Suppression as `NULL` plus a reason, reject tables, reconciliation ([Q12](sql/queries/Q12_reconciliation.sql)), tests T1 to T15 in [`tests/`](tests/), deviations log [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md) |
+| Healthcare domain literacy | HRRP mechanics, the payment adjustment factor and its 3% cap, critical access exemption, method-change caveat, HCAHPS star ratings and the MSPB spending index in [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) |
 
 ## Three findings
 
@@ -72,8 +87,11 @@ Public aggregate data only. **This repository contains no protected health infor
 | Source | Dataset | Refreshed by CMS | Downloaded | Rows |
 |---|---|---|---|---|
 | CMS Provider Data Catalog | [Footnote Crosswalk](https://data.cms.gov/provider-data/dataset/y9us-9xdf) (`footnotes`) | 2025-09-18 | 2026-12-29 | 32 |
+| CMS Provider Data Catalog | [Patient survey (HCAHPS) - Hospital](https://data.cms.gov/provider-data/dataset/dgck-syfz) (`hcahps`) | 2026-10-19 | 2026-12-29 | 512,209 |
 | CMS Provider Data Catalog | [Hospital General Information](https://data.cms.gov/provider-data/dataset/xubh-q36u) (`hgi`) | 2026-10-26 | 2026-12-29 | 5,435 |
 | CMS Provider Data Catalog | [Hospital Readmissions Reduction Program](https://data.cms.gov/provider-data/dataset/9n3s-kdb3) (`hrrp`) | 2026-01-26 | 2026-12-29 | 18,330 |
+| CMS Provider Data Catalog archive | [Theme: hospitals (2025-08-14) Snapshot](https://data.cms.gov/provider-data/archived-data/hospitals) (`hrrp_fy2025`) | 2025-08-14 | 2026-12-29 | 18,510 |
+| CMS Provider Data Catalog | [Medicare Spending Per Beneficiary - Hospital](https://data.cms.gov/provider-data/dataset/rrqw-56er) (`mspb`) | 2026-10-19 | 2026-12-29 | 4,623 |
 | CMS.gov, IPPS final rule | [FY 2026 IPPS Final Rule: Hospital Readmissions Reduction Program Supplemental Data File](https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2026-ipps-final-rule-home-page) (`penalty_fy2026`) | 2025-09-19 | 2026-12-29 | 2,945 |
 | CMS.gov, IPPS final rule | [FY 2027 IPPS Final Rule: Hospital Readmissions Reduction Program Supplemental Data File](https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2027-ipps-final-rule-home-page) (`penalty_fy2027`) | 2026-10-07 | 2026-12-29 | 2,912 |
 | CMS Provider Data Catalog | [Unplanned Hospital Visits - Hospital](https://data.cms.gov/provider-data/dataset/632h-zaca) (`unplanned`) | 2026-10-20 | 2026-12-29 | 67,018 |
@@ -86,8 +104,9 @@ Refresh dates come from [`data/manifest.json`](data/manifest.json), written by `
 
 - **Small volumes are noisy (M2).** Rows under the low-volume threshold in [`config/settings.yml`](config/settings.yml) are flagged and left out of peer statistics. A withheld discharge count is unknown volume, not low volume.
 - **Peer groups here are not CMS's peer groups (M3).** State peers are hospitals in the same state reporting the measure; national peers are all reporting hospitals. CMS groups hospitals by their share of dual-eligible patients; the ratio files do not carry that grouping, the payment adjustment file does, and `vw_penalty` shows it as published. Every rank and z-score on a ratio in this repo says which peers it used.
-- **Do not trend across the FY 2027 method change (M5).** From FY 2027 CMS computes the ratios from Medicare Advantage plus fee-for-service data; earlier years used fee-for-service only. Any year-over-year view carries a break marker, and the FY 2027 payment factors are shown apart from the FY 2026 ratios, never joined to them (M7).
-- **Critical access hospitals are outside HRRP (M8).** Their absence from the fact table is expected, not missing data; the coverage view shows this by hospital type.
+- **Do not trend across the FY 2027 method change (M5).** From FY 2027 CMS computes the ratios from Medicare Advantage plus fee-for-service data over a shorter period; earlier years used fee-for-service only. The year-over-year view (`vw_hrrp_trend`, two program years of ratios) flags any pair of years that straddles the break from a setting, not a literal; both loaded years are before it today. The FY 2027 payment factors are shown apart from the FY 2026 ratios, never joined to them (M7).
+- **Critical access hospitals are outside HRRP (M8).** Their absence from the fact table is expected, not missing data; the coverage view shows this by hospital type. The survey and spending files do carry them, the spending file with every score withheld.
+- **Stars and spending are not readmissions (M11).** HCAHPS star ratings are patient-reported experience and the MSPB score is Medicare spending over the national median; each sits beside the ratios on its own period and is never combined with them by value. A hospital without a star rating is one whose rating CMS withheld, not a low one.
 
 ## Quick start
 
@@ -116,6 +135,12 @@ erDiagram
     dim_hospital ||--o{ fact_hrrp_penalty : "adjusts payment of"
     dim_hospital ||--o{ fact_hrrp_penalty_measure : measures
     dim_measure  ||--o{ fact_hrrp_penalty_measure : defines
+    dim_hospital ||--o{ fact_hcahps : surveys
+    dim_measure  ||--o{ fact_hcahps : defines
+    dim_period   ||--o{ fact_hcahps : covers
+    dim_hospital ||--o{ fact_mspb : "spends for"
+    dim_measure  ||--o{ fact_mspb : defines
+    dim_period   ||--o{ fact_mspb : covers
 ```
 
 Grain statements, every column and the reject rules are in [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md). The analytics are in the query catalog, [`sql/queries/`](sql/queries/), one business question per file; the method rules they follow are in [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md).
@@ -123,11 +148,13 @@ Grain statements, every column and the reject rules are in [`docs/DATA_MODEL.md`
 ## Limitations and next steps
 
 - The health-system map is built from the AHRQ Compendium 2023 linkage file and a human review (BUILD_SPEC H2); until that review is done, hospitals sit under a single system, `Unreviewed` (one scorecard row per measure). A release build fails on this (T9).
-- The HRRP readmission file, the unplanned-visits file, the footnote crosswalk and two program years of payment adjustment factors (the ratio file's year and the newest, from the IPPS final rule supplemental files) are modelled. HCAHPS star ratings and Medicare spending per beneficiary (Phase 7) are next.
+- Two program years of the HRRP readmission file (the current catalog file and the prior year from the Provider Data Catalog archive), the unplanned-visits file, the footnote crosswalk, two program years of payment adjustment factors (the ratio file's year and the newest, from the IPPS final rule supplemental files), the HCAHPS survey file and the Medicare Spending Per Beneficiary file are modelled (every phase of the spec). The archive is a dated snapshot of the whole hospitals theme, so a prior year is pinned by snapshot date (`docs/DEVIATIONS.md`, D58).
+- The year-over-year view holds FY 2025 and FY 2026, both before the FY 2027 method change, so no loaded pair of years crosses the break; the flag that will mark it is in place and tested (D59).
+- The HCAHPS file has no footnote column for a withheld linear mean score; the star row of the same question group carries the footnote (D60). The MSPB file lists critical access hospitals with every score withheld (D61).
 - The payment adjustment factors come from CMS's final-rule files, not the Provider Data Catalog; they are dated by the file's HTTP Last-Modified header, and a hospital that has closed since the rule may appear in the factor file but not in the hospital list (`docs/DEVIATIONS.md`, D45, D50).
 - In the current unplanned-visits release CMS publishes the 'Compared to National' category, and the interval around the score, for the four outpatient measures only; the readmission rows carry the rate and the counts with no category and no interval, so the readmission comparison here is the HRRP ratio, and Q09 describes how alike the two statistics rank hospitals (`docs/DEVIATIONS.md`, D39; a test fails if a later release changes this).
 - One hospital in scope appears in the HRRP file but not in the general-information file; its rows are kept in a reject table and shown in the coverage view, never given a placeholder (see `docs/DEVIATIONS.md`, D30).
-- The dashboard is built by hand and its screenshots are added at H4. The build sheet covers pages 1, 2 and 3, including the penalty card and the what-if parameter on page 2.
+- The dashboard is built by hand and its screenshots are added at H4. The build sheet covers pages 1, 2 and 3, including the penalty card and the what-if parameter on page 2 and, on page 3, the year-over-year chart with the method-break marker; HCAHPS stars and the MSPB score are on page 2.
 - No incremental loads, no slowly changing dimensions, no dollars: full rebuild every run, and the penalty is a percentage of base operating DRG payments; the only dollar figure anywhere is the dashboard's what-if on an amount the user types (M6).
 
 ## Licence

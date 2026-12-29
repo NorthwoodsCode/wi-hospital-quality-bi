@@ -1,7 +1,13 @@
 health_system,system_mapping_source,measure_id,condition_code,program_fy,period_label,hospitals_with_rows,hospitals_reporting,hospitals_in_weighted_mean,weighted_ratio,simple_mean_ratio,count_above_1,discharges_in_weighted_mean,note
+"Unreviewed","none","READM-30-AMI-HRRP","AMI",2025,"2020-07-01 to 2023-06-30",64,35,22,0.9960,0.9819,13,4289,"descriptive, not a CMS measure (M9)"
 "Unreviewed","none","READM-30-AMI-HRRP","AMI",2026,"2021-07-01 to 2024-06-30",64,35,20,0.9864,0.9851,12,3908,"descriptive, not a CMS measure (M9)"
+"Unreviewed","none","READM-30-CABG-HRRP","CABG",2025,"2020-07-01 to 2023-06-30",64,19,7,1.0089,0.9907,8,1044,"descriptive, not a CMS measure (M9)"
 "Unreviewed","none","READM-30-CABG-HRRP","CABG",2026,"2021-07-01 to 2024-06-30",64,19,7,1.0074,0.9854,9,1078,"descriptive, not a CMS measure (M9)"
+"Unreviewed","none","READM-30-COPD-HRRP","COPD",2025,"2020-07-01 to 2023-06-30",64,49,17,0.9805,0.9739,14,1895,"descriptive, not a CMS measure (M9)"
 "Unreviewed","none","READM-30-COPD-HRRP","COPD",2026,"2021-07-01 to 2024-06-30",64,50,21,0.9847,0.9815,12,2300,"descriptive, not a CMS measure (M9)"
+"Unreviewed","none","READM-30-HF-HRRP","HF",2025,"2020-07-01 to 2023-06-30",64,59,52,0.9691,0.9772,20,13578,"descriptive, not a CMS measure (M9)"
 "Unreviewed","none","READM-30-HF-HRRP","HF",2026,"2021-07-01 to 2024-06-30",64,59,50,0.9756,0.9762,18,13062,"descriptive, not a CMS measure (M9)"
+"Unreviewed","none","READM-30-HIPKNEE-HRRP","HIPKNEE",2025,"2020-07-01 to 2023-06-30",64,27,3,0.8823,0.9687,10,1553,"descriptive, not a CMS measure (M9)"
 "Unreviewed","none","READM-30-HIPKNEE-HRRP","HIPKNEE",2026,"2021-07-01 to 2024-06-30",64,22,3,0.8926,0.9956,11,1206,"descriptive, not a CMS measure (M9)"
+"Unreviewed","none","READM-30-PN-HRRP","PN",2025,"2020-07-01 to 2023-06-30",64,60,44,0.9963,0.9761,20,8748,"descriptive, not a CMS measure (M9)"
 "Unreviewed","none","READM-30-PN-HRRP","PN",2026,"2021-07-01 to 2024-06-30",64,60,44,1.0004,0.9803,20,9233,"descriptive, not a CMS measure (M9)"

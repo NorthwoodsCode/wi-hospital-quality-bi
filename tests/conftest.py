@@ -79,24 +79,38 @@ def db(engine):
     return _Db()
 
 
-PENALTY_KEY_RE = re.compile(r"^penalty_fy(\d{4})$")
+FY_KEY_RE = re.compile(r"_fy(\d{4})$")
+SHARED_STG_TABLES = {"hrrp", "penalty"}   # one stg table fed by several raw tables, one per program FY (D55, D58)
 
 
-def stg_location(key: str, alias: str = "", reject_alias: str = "") -> tuple[str, str, str]:
+def stg_table_for(key: str) -> str:
+    """The stg table a raw key feeds: penalty_fy2027 -> penalty, hrrp_fy2025 -> hrrp, hrrp -> hrrp."""
+    return FY_KEY_RE.sub("", key)
+
+
+def stg_location(key: str, alias: str = "", reject_alias: str = "", manifest: dict | None = None) -> tuple[str, str, str]:
     """Where a raw dataset key is staged: (stg table, predicate on the stg table, predicate on its reject table).
-    Most keys stage into stg.<key>. The payment adjustment files (one raw table per program FY) share stg.penalty,
-    split by program_fy; their rejects are split by _source_file because a reject's FY may be unparsed.
-    alias / reject_alias ('s.', 'r.') qualify the column when the predicate sits in a join."""
-    m = PENALTY_KEY_RE.match(key)
-    if m:
-        return ("penalty", f"{alias}program_fy = {int(m.group(1))}",
+    Most keys stage into stg.<key>. A shared table (the payment adjustment files, the HRRP ratio files: one raw
+    table per program FY) is split by program_fy, read from the source manifest (or from the key's _fy suffix);
+    its rejects are split by _source_file because a reject's FY may be unparsed. alias / reject_alias ('s.', 'r.')
+    qualify the column when the predicate sits in a join."""
+    table = stg_table_for(key)
+    if table in SHARED_STG_TABLES:
+        fy = ((manifest or {}).get("datasets", {}).get(key) or {}).get("program_fy")
+        if fy is None:
+            m = FY_KEY_RE.search(key)
+            fy = int(m.group(1)) if m else None
+        assert fy is not None, f"{key}: program_fy is neither in the source manifest nor in the key name"
+        return (table, f"{alias}program_fy = {int(fy)}",
                 f"{reject_alias}_source_file IN (SELECT _source_file FROM raw.[{key}])")
     return key, "1 = 1", "1 = 1"
 
 
 @pytest.fixture(scope="session")
-def stg_of():
-    return stg_location
+def stg_of(source_manifest):
+    def _of(key: str, alias: str = "", reject_alias: str = "") -> tuple[str, str, str]:
+        return stg_location(key, alias, reject_alias, source_manifest)
+    return _of
 
 
 @pytest.fixture(scope="session")

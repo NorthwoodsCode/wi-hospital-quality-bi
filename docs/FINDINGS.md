@@ -13,7 +13,7 @@ Query: `sql/findings/F01_coverage.sql`
 
 - 143 hospitals are in scope in WI. 64 appear in the HRRP file for program FY 2026 (performance period 2021-07-01 to 2024-06-30) and 63 of them report at least one excess readmission ratio. 58 of the absent hospitals are critical access hospitals, which are outside HRRP by design (M8); 21 other hospitals are absent from the file. The HRRP file also carries 1 CCN(s) that the general-information file does not have.
 
-*Source: CMS Hospital General Information and Hospital Readmissions Reduction Program files (see Data sources). Critical access exemption: M8.*
+*Source: CMS Hospital General Information and Hospital Readmissions Reduction Program files (see Data sources). Current program FY (the coverage dataset `hrrp`; the archive year is `hrrp_fy<nnnn>`, D58). Critical access exemption: M8.*
 
 ## Share of reported ratios above 1.0, all six HRRP measures
 
@@ -36,7 +36,7 @@ Query: `sql/findings/F03_share_by_measure.sql`
 | HIPKNEE | 2026 | 64 | 22 | 11 | 50.0 | 1.0026 | 0.9916 | 1,440 | 47.8 |
 | PN | 2026 | 64 | 60 | 20 | 33.3 | 0.9833 | 0.9956 | 2,687 | 46.9 |
 
-*Medians are over reporting hospitals not flagged low-volume (M2). State peers are not CMS peer groups (M3).*
+*Current program FY. Medians are over reporting hospitals not flagged low-volume (M2). State peers are not CMS peer groups (M3).*
 
 ## Hospitals by number of measures above 1.0
 
@@ -58,7 +58,7 @@ Query: `sql/findings/F05_hospital_pivot.sql`
 | 520021 | FROEDTERT SOUTH INC. | 1.0266 | 1.0140 | 0.9735 | 1.0523 |  | 1.0361 | 5 | 4 |
 | 520177 | FROEDTERT MEMORIAL LUTHERAN HOSPITAL | 1.1482 | 1.1628 | 1.0558 | 0.9418 |  | 1.0454 | 5 | 4 |
 
-*One row per hospital, measures across; an empty cell is a suppressed or not-reported result (Q04). Ratios are risk-standardised (M1); this is not a ranking by CMS.*
+*Current program FY. One row per hospital, measures across; an empty cell is a suppressed or not-reported result (Q04). Ratios are risk-standardised (M1); this is not a ranking by CMS.*
 
 ## Results with |z| of 2 or more among state peers, or outside the Tukey fences
 
@@ -77,7 +77,7 @@ Query: `sql/findings/F06_state_outliers.sql`
 | PN | 520037 | MARSHFIELD MEDICAL CENTER | 1.1737 | 231 | 3.38 | 60 | yes | 0.8420 | 1.1084 | 99.0 | 2026 |
 | PN | 520138 | AURORA ST LUKES MEDICAL CENTER | 1.1373 | 504 | 2.74 | 60 | yes | 0.8420 | 1.1084 | 96.7 | 2026 |
 
-*z = (ratio - state peer mean) / state peer sample standard deviation, NULL below the minimum peer count; fences = Q1 - k x IQR and Q3 + k x IQR (M4). State peers are not CMS peer groups (M3). A statistical outlier is not a CMS judgement.*
+*Current program FY. z = (ratio - state peer mean) / state peer sample standard deviation, NULL below the minimum peer count; fences = Q1 - k x IQR and Q3 + k x IQR (M4). State peers are not CMS peer groups (M3). A statistical outlier is not a CMS judgement.*
 
 ## Where the state's hospitals sit nationally, by measure
 
@@ -92,7 +92,7 @@ Query: `sql/findings/F07_national_quartiles.sql`
 | HIPKNEE | 2026 | 22 | 8 | 3 | 3 | 8 | 2 | 4 | 1,440 |
 | PN | 2026 | 60 | 22 | 18 | 13 | 7 | 2 | 11 | 2,687 |
 
-*Quartiles of all national reporting hospitals for the measure (quartile 1 = lowest ratios, 4 = highest); low-volume rows excluded (M2). National peers are all reporting hospitals, not CMS peer groups (M3). See Q03.*
+*Current program FY. Quartiles of all national reporting hospitals for the measure (quartile 1 = lowest ratios, 4 = highest); low-volume rows excluded (M2). National peers are all reporting hospitals, not CMS peer groups (M3). See Q03.*
 
 ## Volumes behind the ratios: published, withheld and low-volume discharge counts
 
@@ -107,7 +107,7 @@ Query: `sql/findings/F08_volumes.sql`
 | HIPKNEE | 64 | 22 | 3 | 19 | 0 | 0 | 245 | 673 | 1,206 |
 | PN | 64 | 60 | 44 | 16 | 0 | 0 | 44 | 512 | 9,233 |
 
-*CMS withholds the discharge count when the readmission count is too few to report, so a NULL count is unknown volume, not low volume. Rows below the low-volume threshold are flagged and left out of peer statistics (M2); see Q06.*
+*Current program FY. CMS withholds the discharge count when the readmission count is too few to report, so a NULL count is unknown volume, not low volume. Rows below the low-volume threshold are flagged and left out of peer statistics (M2); see Q06.*
 
 ## Suppressed and not-reported results, by measure and reason
 
@@ -122,7 +122,7 @@ Query: `sql/findings/F09_suppression.sql`
 | HIPKNEE | 64 | 22 | 42 | 19 | 61 | 46 | 1, 29, 5 |
 | PN | 64 | 60 | 4 | 16 | 20 | 9 | 1, 29, 5 |
 
-*A ratio is not reported when CMS marks it 'Not Available'; the row's footnote says why in CMS's words (see the footnotes finding). Readmission counts are withheld when too few to report.*
+*Current program FY. A ratio is not reported when CMS marks it 'Not Available'; the row's footnote says why in CMS's words (see the footnotes finding). Readmission counts are withheld when too few to report.*
 
 ## Health systems: discharge-weighted and simple mean ratios
 
@@ -131,10 +131,16 @@ Query: `sql/findings/F10_systems.sql`
 | health_system | system_mapping_source | measure | program_fy | hospitals_with_rows | hospitals_reporting | hospitals_in_weighted_mean | weighted_ratio | simple_mean_ratio | count_above_1 |
 |---|---|---|---|---|---|---|---|---|---|
 | Unreviewed | none | AMI | 2026 | 64 | 35 | 20 | 0.9864 | 0.9851 | 12 |
+| Unreviewed | none | AMI | 2025 | 64 | 35 | 22 | 0.9960 | 0.9819 | 13 |
 | Unreviewed | none | CABG | 2026 | 64 | 19 | 7 | 1.0074 | 0.9854 | 9 |
+| Unreviewed | none | CABG | 2025 | 64 | 19 | 7 | 1.0089 | 0.9907 | 8 |
+| Unreviewed | none | COPD | 2025 | 64 | 49 | 17 | 0.9805 | 0.9739 | 14 |
 | Unreviewed | none | COPD | 2026 | 64 | 50 | 21 | 0.9847 | 0.9815 | 12 |
+| Unreviewed | none | HF | 2025 | 64 | 59 | 52 | 0.9691 | 0.9772 | 20 |
 | Unreviewed | none | HF | 2026 | 64 | 59 | 50 | 0.9756 | 0.9762 | 18 |
+| Unreviewed | none | HIPKNEE | 2025 | 64 | 27 | 3 | 0.8823 | 0.9687 | 10 |
 | Unreviewed | none | HIPKNEE | 2026 | 64 | 22 | 3 | 0.8926 | 0.9956 | 11 |
+| Unreviewed | none | PN | 2025 | 64 | 60 | 44 | 0.9963 | 0.9761 | 20 |
 | Unreviewed | none | PN | 2026 | 64 | 60 | 44 | 1.0004 | 0.9803 | 20 |
 
 *Descriptive, not a CMS measure (M9). The weighted mean uses only hospitals whose discharge count is published. Until the H2 review is complete, hospitals sit under 'Unreviewed' (DEVIATIONS D28).*
@@ -150,6 +156,11 @@ Query: `sql/findings/F11_data_quality.sql`
 | footnotes | stg_reject | 0 | Footnote_Crosswalk.csv | 2025-09-18 |
 | footnotes | dw | 32 | Footnote_Crosswalk.csv | 2025-09-18 |
 | footnotes | dw_reject | 0 | Footnote_Crosswalk.csv | 2025-09-18 |
+| hcahps | raw | 512,209 | HCAHPS-Hospital.csv | 2026-10-19 |
+| hcahps | stg | 512,209 | HCAHPS-Hospital.csv | 2026-10-19 |
+| hcahps | stg_reject | 0 | HCAHPS-Hospital.csv | 2026-10-19 |
+| hcahps | dw | 512,209 | HCAHPS-Hospital.csv | 2026-10-19 |
+| hcahps | dw_reject | 0 | HCAHPS-Hospital.csv | 2026-10-19 |
 | hgi | raw | 5,435 | Hospital_General_Information_2.csv | 2026-10-26 |
 | hgi | stg | 5,435 | Hospital_General_Information_2.csv | 2026-10-26 |
 | hgi | stg_reject | 0 | Hospital_General_Information_2.csv | 2026-10-26 |
@@ -160,6 +171,16 @@ Query: `sql/findings/F11_data_quality.sql`
 | hrrp | stg_reject | 0 | FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv | 2026-01-26 |
 | hrrp | dw | 18,108 | FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv | 2026-01-26 |
 | hrrp | dw_reject | 222 | FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv | 2026-01-26 |
+| hrrp_fy2025 | raw | 18,510 | FY_2025_Hospital_Readmissions_Reduction_Program_Hospital.csv | 2025-08-14 |
+| hrrp_fy2025 | stg | 18,510 | FY_2025_Hospital_Readmissions_Reduction_Program_Hospital.csv | 2025-08-14 |
+| hrrp_fy2025 | stg_reject | 0 | FY_2025_Hospital_Readmissions_Reduction_Program_Hospital.csv | 2025-08-14 |
+| hrrp_fy2025 | dw | 18,000 | FY_2025_Hospital_Readmissions_Reduction_Program_Hospital.csv | 2025-08-14 |
+| hrrp_fy2025 | dw_reject | 510 | FY_2025_Hospital_Readmissions_Reduction_Program_Hospital.csv | 2025-08-14 |
+| mspb | raw | 4,623 | Medicare_Hospital_Spending_Per_Patient-Hospital.csv | 2026-10-19 |
+| mspb | stg | 4,623 | Medicare_Hospital_Spending_Per_Patient-Hospital.csv | 2026-10-19 |
+| mspb | stg_reject | 0 | Medicare_Hospital_Spending_Per_Patient-Hospital.csv | 2026-10-19 |
+| mspb | dw | 4,623 | Medicare_Hospital_Spending_Per_Patient-Hospital.csv | 2026-10-19 |
+| mspb | dw_reject | 0 | Medicare_Hospital_Spending_Per_Patient-Hospital.csv | 2026-10-19 |
 | penalty_fy2026 | raw | 2,945 | FR FY 2026.txt | 2025-09-19 |
 | penalty_fy2026 | stg | 2,945 | FR FY 2026.txt | 2025-09-19 |
 | penalty_fy2026 | stg_reject | 0 | FR FY 2026.txt | 2025-09-19 |
@@ -220,10 +241,22 @@ Query: `sql/findings/F14_footnotes.sql`
 
 | dataset | footnote_code | footnote_text | rows_with_footnote | rows_not_reported | rows_reported |
 |---|---|---|---|---|---|
+| hcahps | (none) | no footnote on the row | 10,613 | 341 | 10,272 |
+| hcahps | 6 | Fewer than 100 patients completed the CAHPS survey. Use these scores with caution, as the number of surveys may be too low to reliably assess facility performance. | 1,512 | 0 | 1,512 |
+| hcahps | 10 | Very few patients were eligible for the CAHPS survey. The scores shown reflect fewer than 50 completed surveys. Use these scores with caution, as the number of surveys may be too low to reliably assess facility performance. | 496 | 240 | 256 |
+| hcahps | 15 | The number of cases/patients is too few to report a star rating. | 312 | 312 | 0 |
+| hcahps | 5 | Results are not available for this reporting period. | 288 | 288 | 0 |
+| hcahps | 19 | Data are shown only for hospitals that participate in the Inpatient Quality Reporting (IQR) and Outpatient Quality Reporting (OQR) programs. | 192 | 192 | 0 |
+| hcahps | 1 | The number of cases/patients is too few to report. | 176 | 176 | 0 |
 | hrrp | (none) | no footnote on the row | 220 | 0 | 220 |
 | hrrp | 1 | The number of cases/patients is too few to report. | 79 | 79 | 0 |
 | hrrp | 5 | Results are not available for this reporting period. | 60 | 60 | 0 |
 | hrrp | 29 | This measure was calculated using partial performance period data due to a CMS-approved exception. | 25 | 0 | 25 |
+| mspb | 5 | Results are not available for this reporting period. | 59 | 59 | 0 |
+| mspb | (none) | no footnote on the row | 57 | 0 | 57 |
+| mspb | 1 | The number of cases/patients is too few to report. | 4 | 4 | 0 |
+| mspb | 19 | Data are shown only for hospitals that participate in the Inpatient Quality Reporting (IQR) and Outpatient Quality Reporting (OQR) programs. | 2 | 2 | 0 |
+| mspb | 29 | This measure was calculated using partial performance period data due to a CMS-approved exception. | 2 | 0 | 2 |
 | unplanned | (none) | no footnote on the row | 920 | 0 | 920 |
 | unplanned | 1 | The number of cases/patients is too few to report. | 473 | 473 | 0 |
 | unplanned | 5 | Results are not available for this reporting period. | 267 | 267 | 0 |
@@ -231,7 +264,7 @@ Query: `sql/findings/F14_footnotes.sql`
 | unplanned | 19 | Data are shown only for hospitals that participate in the Inpatient Quality Reporting (IQR) and Outpatient Quality Reporting (OQR) programs. | 28 | 28 | 0 |
 | unplanned | 7 | No cases met the criteria for this measure. | 25 | 25 | 0 |
 
-*One row per dataset x footnote code over the in-scope hospitals' fact rows; a row with several codes counts once per code (R7, Q10). 'Not reported' means the ratio or score is NULL.*
+*One row per dataset x footnote code over the in-scope hospitals' fact rows; a row with several codes counts once per code (R7, Q10). 'Not reported' means the ratio (HRRP, current program FY), score (unplanned visits, MSPB) or value (HCAHPS) is NULL. The HCAHPS survey-count footnote is not counted here.*
 
 ## Payment reductions under HRRP, by program fiscal year
 
@@ -272,13 +305,61 @@ Query: `sql/findings/F17_penalty_indicators.sql`
 
 *One row per program FY x HRRP condition over in-scope hospitals in the payment adjustment file. 'Eligible' = 25 or more eligible discharges, CMS's minimum for a condition to count; the penalty indicator is CMS's own Y/N for an ERR above the peer-group median ERR, reproduced as published, not recomputed (D52: a few indicators sit on a tie at four decimals). The ERRs are the payment file's own values (M7); mean_excess_vs_cms_peer_median averages ERR minus the CMS peer-group median ERR over hospitals with an ERR. The two program years differ in data period and population (M5): rows are listed per FY, not trended.*
 
+## HCAHPS summary star rating: how the state's hospitals are distributed
+
+Query: `sql/findings/F18_hcahps_summary_star.sql`
+
+- 96 of the 127 WI hospitals in the HCAHPS survey file have a summary star rating for 2025-01-01 to 2025-12-31: 22 have five stars, 49 four, 24 three, 1 two and 0 one; 31 have no rating published. Nationally 35.7% of the 3,181 rated hospitals have four or five stars, against 74.0% in WI.
+
+*Source: CMS Patient survey (HCAHPS) - Hospital file (see Data sources). The summary star is CMS's own 1-5 summary of the survey's linear scores, published only for hospitals with enough completed surveys; a hospital without a rating is not a low one (D60). Patient experience, not clinical outcome.*
+
+## HCAHPS star measures: hospitals rated and the spread of stars, by measure
+
+Query: `sql/findings/F19_hcahps_star_measures.sql`
+
+| measure | measure_id | period | hospitals_in_file | hospitals_rated | five_stars | four_stars | three_stars | two_stars | one_star | state_median | national_median | national_rated |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Summary star rating | H_STAR_RATING | 2025-01-01 to 2025-12-31 | 127 | 96 | 22 | 49 | 24 | 1 | 0 | 4.0 | 3.0 | 3,181 |
+| Care Coordination - star rating | H_COMP_9_STAR_RATING | 2025-01-01 to 2025-12-31 | 127 | 96 | 18 | 44 | 29 | 5 | 0 | 4.0 | 3.0 | 3,181 |
+| Cleanliness - star rating | H_CLEAN_STAR_RATING | 2025-01-01 to 2025-12-31 | 127 | 96 | 37 | 41 | 17 | 1 | 0 | 4.0 | 4.0 | 3,181 |
+| Communication about medicines - star rating | H_COMP_5_STAR_RATING | 2025-01-01 to 2025-12-31 | 127 | 96 | 24 | 26 | 37 | 9 | 0 | 4.0 | 3.0 | 3,181 |
+| Discharge information - star rating | H_COMP_6_STAR_RATING | 2025-01-01 to 2025-12-31 | 127 | 96 | 18 | 60 | 17 | 1 | 0 | 4.0 | 3.0 | 3,181 |
+| Doctor communication - star rating | H_COMP_2_STAR_RATING | 2025-01-01 to 2025-12-31 | 127 | 96 | 17 | 39 | 37 | 3 | 0 | 4.0 | 3.0 | 3,181 |
+| Nurse communication - star rating | H_COMP_1_STAR_RATING | 2025-01-01 to 2025-12-31 | 127 | 96 | 42 | 40 | 12 | 2 | 0 | 4.0 | 3.0 | 3,181 |
+| Overall hospital rating - star rating | H_HSP_RATING_STAR_RATING | 2025-01-01 to 2025-12-31 | 127 | 96 | 18 | 52 | 21 | 5 | 0 | 4.0 | 3.0 | 3,181 |
+| Recommend hospital - star rating | H_RECMND_STAR_RATING | 2025-01-01 to 2025-12-31 | 127 | 96 | 42 | 32 | 18 | 4 | 0 | 4.0 | 4.0 | 3,181 |
+| Restfulness of Environment - star rating | H_COMP_8_STAR_RATING | 2025-01-01 to 2025-12-31 | 127 | 96 | 24 | 34 | 31 | 6 | 1 | 4.0 | 3.0 | 3,181 |
+| Staff responsiveness - star rating | H_COMP_3_STAR_RATING | 2025-01-01 to 2025-12-31 | 127 | 96 | 29 | 41 | 20 | 5 | 1 | 4.0 | 3.0 | 3,181 |
+| Symptoms After Stay - star rating | H_SYMP_STAR_RATING | 2025-01-01 to 2025-12-31 | 127 | 96 | 20 | 50 | 21 | 4 | 1 | 4.0 | 3.0 | 3,181 |
+
+*One row per star measure over the in-scope hospitals in the survey file; stars are CMS's 1-5 summary of each domain's linear score (D60). State and national medians are over rated hospitals. See Q13 for the per-hospital pivot.*
+
+## Medicare spending per beneficiary: where the state's hospitals sit against the national median
+
+Query: `sql/findings/F20_mspb.sql`
+
+- 59 of the 124 WI hospitals in the Medicare Spending Per Beneficiary file have a score for 2024-01-01 to 2024-12-31; the state median is 0.920 against a national median of 0.990 over 2,856 hospitals. 54 WI hospitals spend less per episode than the national median (score below 1.0), 5 more, and 0 sit at 1.0; the scores run from 0.710 to 1.080.
+
+*Source: CMS Medicare Spending Per Beneficiary - Hospital file (see Data sources). The score is risk-adjusted, price-standardised Medicare spending for an episode around an inpatient stay divided by the national median, so 1.0 is the median (D61). Spending is not quality. The file lists critical access hospitals with the score withheld and a footnote, so they count among the hospitals in the file but not among those with a score. See Q14 for the hospital rows.*
+
+## Excess readmission ratios against the prior program year
+
+Query: `sql/findings/F21_year_over_year.sql`
+
+- 243 WI hospital-measure results carry a ratio in both program FY 2025 and FY 2026: the ratio rose in 130, fell in 113 and was unchanged in 0; the mean change is 0.0051 and 27 results moved from at or below 1.0 to above it while 29 moved the other way. 6 results reported in FY 2025 only and 2 in FY 2026 only. No M5 method break falls between these two years (the first program FY after it is 2027).
+
+*The prior year's file comes from the Provider Data Catalog archive (D58); both years are the PDC ratio files, not the payment file. A change in reporting is not a change in readmissions. The M5 method break (a shorter performance period and a different population from the first program FY after settings.method_break_after_fy) is flagged on any pair of years that straddles it; see Q15 and vw_hrrp_trend.*
+
 ## Data sources
 
 | Source | Dataset | Refreshed by CMS | Downloaded | Rows |
 |---|---|---|---|---|
 | CMS Provider Data Catalog | [Footnote Crosswalk](https://data.cms.gov/provider-data/dataset/y9us-9xdf) (`footnotes`) | 2025-09-18 | 2026-12-29 | 32 |
+| CMS Provider Data Catalog | [Patient survey (HCAHPS) - Hospital](https://data.cms.gov/provider-data/dataset/dgck-syfz) (`hcahps`) | 2026-10-19 | 2026-12-29 | 512,209 |
 | CMS Provider Data Catalog | [Hospital General Information](https://data.cms.gov/provider-data/dataset/xubh-q36u) (`hgi`) | 2026-10-26 | 2026-12-29 | 5,435 |
 | CMS Provider Data Catalog | [Hospital Readmissions Reduction Program](https://data.cms.gov/provider-data/dataset/9n3s-kdb3) (`hrrp`) | 2026-01-26 | 2026-12-29 | 18,330 |
+| CMS Provider Data Catalog archive | [Theme: hospitals (2025-08-14) Snapshot](https://data.cms.gov/provider-data/archived-data/hospitals) (`hrrp_fy2025`) | 2025-08-14 | 2026-12-29 | 18,510 |
+| CMS Provider Data Catalog | [Medicare Spending Per Beneficiary - Hospital](https://data.cms.gov/provider-data/dataset/rrqw-56er) (`mspb`) | 2026-10-19 | 2026-12-29 | 4,623 |
 | CMS.gov, IPPS final rule | [FY 2026 IPPS Final Rule: Hospital Readmissions Reduction Program Supplemental Data File](https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2026-ipps-final-rule-home-page) (`penalty_fy2026`) | 2025-09-19 | 2026-12-29 | 2,945 |
 | CMS.gov, IPPS final rule | [FY 2027 IPPS Final Rule: Hospital Readmissions Reduction Program Supplemental Data File](https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/fy-2027-ipps-final-rule-home-page) (`penalty_fy2027`) | 2026-10-07 | 2026-12-29 | 2,912 |
 | CMS Provider Data Catalog | [Unplanned Hospital Visits - Hospital](https://data.cms.gov/provider-data/dataset/632h-zaca) (`unplanned`) | 2026-10-20 | 2026-12-29 | 67,018 |

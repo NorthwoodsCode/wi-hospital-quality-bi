@@ -1,5 +1,5 @@
 -- title: Suppressed and not-reported results, by measure and reason
--- note: A ratio is not reported when CMS marks it 'Not Available'; the row's footnote says why in CMS's words (see the footnotes finding). Readmission counts are withheld when too few to report.
+-- note: Current program FY. A ratio is not reported when CMS marks it 'Not Available'; the row's footnote says why in CMS's words (see the footnotes finding). Readmission counts are withheld when too few to report.
 SELECT s.condition_code                                                          AS measure,
        COUNT(*)                                                                  AS hospital_rows,
        SUM(CASE WHEN reported_flag = 1 THEN 1 ELSE 0 END)                        AS ratio_reported,
@@ -11,7 +11,8 @@ SELECT s.condition_code                                                         
         FROM (SELECT DISTINCT LTRIM(RTRIM(x.value)) AS code
               FROM mart.vw_hrrp_scorecard AS s2
               CROSS APPLY STRING_SPLIT(s2.footnote_codes, ',') AS x
-              WHERE s2.condition_code = s.condition_code) AS d)                  AS footnote_codes_seen
+              WHERE s2.condition_code = s.condition_code AND s2.program_fy = (SELECT current_hrrp_fy FROM mart.scope_settings)) AS d) AS footnote_codes_seen
 FROM mart.vw_hrrp_scorecard AS s
+WHERE s.program_fy = (SELECT current_hrrp_fy FROM mart.scope_settings)
 GROUP BY s.condition_code
 ORDER BY s.condition_code;

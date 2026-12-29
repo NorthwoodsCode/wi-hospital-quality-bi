@@ -8,8 +8,9 @@ quoted here; they live in `docs/FINDINGS.md`, which `make findings` writes from 
 The **excess readmission ratio** is CMS's risk-standardised ratio of a hospital's predicted 30-day readmissions
 to its expected readmissions for the same patients, over a multi-year performance period, for six conditions
 and procedures (AMI, CABG, COPD, heart failure, hip or knee replacement, pneumonia). The period is three years
-of discharges through program FY 2026; the FY 2027 payment file's variable-description tab states a two-year
-data period, July 1, 2023 to June 30, 2025 (M5). A ratio above 1.0 means
+of discharges through program FY 2026 (the FY 2025 and FY 2026 ratio files loaded here each name a three-year
+window, one year apart); the FY 2027 payment file's variable-description tab states a two-year data period,
+July 1, 2023 to June 30, 2025 (M5). A ratio above 1.0 means
 more readmissions than expected for that hospital's patients; below 1.0 means fewer. It is not a raw rate, and
 two hospitals with the same raw rate can sit on opposite sides of 1.0. The fact table keeps the ratio, the
 predicted and expected rates, and the published discharge and readmission counts; `excess_flag` is the ratio
@@ -57,13 +58,19 @@ From program FY 2027 CMS computes the ratios from Medicare Advantage plus fee-fo
 used fee-for-service only. The FY 2027 payment file's variable-description tab also states a shorter data
 period, July 1, 2023 to June 30, 2025 (two years), where the FY 2026 file states July 1, 2021 to June 30, 2024
 (three years). Any view that places two program years side by side must carry a visible break marker between
-FY 2026 and FY 2027, and no trend line may cross it unflagged. The current build holds one program year of
-hospital-level ratios (FY 2026) and two program years of payment adjustment factors (FY 2026 and FY 2027), so
-the factors are the one place two years sit side by side: they are listed, never trended, and the break is
-marked where they meet. `vw_penalty.fy_label` carries the M5 note on every FY 2027 row, findings F15 and F17
-and Q11 repeat it, build-sheet page 2 (visuals 9 and 12) and page 3 state it, and the FY 2027 factors are
-never joined to the FY 2026 ratios (M7, T14). The break marker on a ratio trend is specified when a second
-program year of ratios is loaded (Phase 7).
+FY 2026 and FY 2027, and no trend line may cross it unflagged.
+
+Two program years of hospital-level ratios are loaded (FY 2025 from the Provider Data Catalog archive and
+FY 2026, DEVIATIONS D58) and two of payment adjustment factors (FY 2026 and FY 2027). The year pair of ratios
+is the year-over-year view, `mart.vw_hrrp_trend`: each hospital × measure × FY row carries the hospital's own
+prior year, a change only where both years report, and the state and national medians of both years. The
+break is a setting, not a literal: `config/settings.yml` `method_break_after_fy` (2026) reaches
+`mart.method_breaks` and `mart.scope_settings`, and `method_break_flag` with `break_note` is set on any pair of
+years that straddles it (D59). Both loaded ratio years are before the break, so no flag is set today and F21
+says so in words; when FY 2027 ratios are loaded the flag fires without a code change, and the dashboard draws
+the marker from it (build sheet page 3, visual 9). The factors remain the other place two years sit side by
+side: listed, never trended, with `vw_penalty.fy_label` carrying the M5 note on every FY 2027 row, findings
+F15 and F17 and Q11 repeating it, and the FY 2027 factors never joined to the FY 2026 ratios (M7, T14).
 
 ## Penalty (M6)
 
@@ -103,6 +110,10 @@ it too, and the coverage view shows each by hospital type. The absence of these 
 is expected, not missing data. `dw.dim_hospital.is_critical_access` is derived
 from the hospital type (with a warn-level cross-check on CCN characters 3–4, DEVIATIONS D21);
 `mart.vw_coverage` and Q07 report the absence by hospital type with the reason `critical_access_exempt`.
+The survey (HCAHPS) and spending (MSPB) files are different: both carry critical access hospitals, the
+spending file with every score withheld and a footnote, so there a critical access hospital is
+`present_all_suppressed` and its own rows say why (D61); `critical_access_exempt` is an HRRP and payment-file
+reason only.
 
 ## System-level figures (M9)
 
@@ -124,14 +135,40 @@ readmission rate rank hospitals (a Pearson correlation over the hospitals that h
 `min_peers_for_z` pairs); that describes two statistics, it is not a category, and no hospital is labelled
 by it.
 
+## Patient experience and spending beside the ratios (M11) — Phase 7
+
+The HCAHPS survey file and the Medicare Spending Per Beneficiary file are modelled as two further measure
+families, kept beside the readmission ratios and never combined with them by value. HCAHPS rows are of three
+kinds, told apart by the measure id's suffix in staging (D60): a **star rating** (1 to 5, CMS's own summary of
+a domain's linear score), a **linear mean score** (0 to 100) and an **answer percentage** (the share of
+patients giving one answer). The direction in which a value is more favourable is part of the measure
+(`dim_measure.better_direction`): higher for stars, linear scores and the "Always", "Yes, definitely", "9 or 10"
+and "definitely recommend" answers, lower for "Sometimes or Never", "No", "0 to 6" and "would not recommend",
+and none for a middle answer ("Usually", "7 or 8", "probably"), which `vw_hcahps` leaves unranked. These are
+patient-reported experience, not clinical outcomes, and a hospital without a rating is one whose rating CMS
+withheld, not a low one.
+
+The MSPB score is CMS's risk-adjusted, price-standardised Medicare spending for an episode around an inpatient
+stay divided by the national median, so 1.0 is the median and lower is less spending (D61); it is spending,
+not quality. `vw_mspb` ranks state peers (1 = lowest score) and gives the national percentile and quartile.
+
+The same peer rules as M3 and M4 apply: state peers are same-state hospitals reporting the measure, national
+peers are all reporting hospitals, medians are over reporting hospitals, and `rank_basis` says so on every
+row. Q14 puts a hospital's MSPB score, its current-FY HRRP counts and its summary star on one row for reading
+side by side; the three rest on three different periods and populations, and nothing is inferred from one to
+another. The survey and spending periods are calendar years and differ from the HRRP performance period; every
+row names its own.
+
 ## Sources for the program rules
 
 The rules above come from `BUILD_SPEC.md` §8, which states them as the contract for this repository; the
 program mechanics (the six measures, each program year's data period, the dual-eligible peer groups, the
 3% cap, the FY 2027 change in the data used) are CMS program facts as described on CMS's Hospital Readmissions
 Reduction Program page (cms.gov, Acute Inpatient PPS, HRRP) and in the variable-description tab of the
-supplemental data files (the `.` convention, the 25-discharge minimum for a condition to count). Nothing in this file is derived from this
-repository's data; the data facts are in `docs/FINDINGS.md`.
+supplemental data files (the `.` convention, the 25-discharge minimum for a condition to count). The meaning
+of the HCAHPS star rating, linear mean score and answer percentages and of the MSPB score follows the
+Provider Data Catalog's data dictionaries for the two files and CMS's Care Compare measure descriptions
+(M11). Nothing in this file is derived from this repository's data; the data facts are in `docs/FINDINGS.md`.
 
 ## Suppression
 
@@ -142,4 +179,8 @@ silently. The payment adjustment file writes `.` where a hospital has no eligibl
 a `.` in a DRG payment ratio where discharges exist is `not_available`. Those two sentinels are scoped to the
 payment files (`stg.sentinel_map.applies_to = 'penalty'`), so a `.` in a Provider Data Catalog file is an
 `unparseable:*` reject, not a reason. `not_reported_reason` on the ratio fact
-is `NULL` whenever the ratio is present. Finding F09 counts each reason by measure.
+is `NULL` whenever the ratio is present. Finding F09 counts each reason by measure. In the HCAHPS file
+`Not Applicable` marks the two value columns that are not the row's type and is never a row's own value;
+a withheld star or percentage is `Not Available` with a footnote on the row, and a withheld linear score is
+`Not Available` without one, because the file has no footnote column for linear scores (D60). The MSPB file
+withholds a score as `Not Available` with a footnote (D61). F14 and Q10 count the footnotes of all four files.

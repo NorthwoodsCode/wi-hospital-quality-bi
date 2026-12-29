@@ -1,5 +1,5 @@
 -- title: Where the state's hospitals sit nationally, by measure
--- note: Quartiles of all national reporting hospitals for the measure (quartile 1 = lowest ratios, 4 = highest); low-volume rows excluded (M2). National peers are all reporting hospitals, not CMS peer groups (M3). See Q03.
+-- note: Current program FY. Quartiles of all national reporting hospitals for the measure (quartile 1 = lowest ratios, 4 = highest); low-volume rows excluded (M2). National peers are all reporting hospitals, not CMS peer groups (M3). See Q03.
 SELECT condition_code AS measure,
        CAST(MAX(program_fy) AS VARCHAR(4))                              AS program_fy,
        SUM(CASE WHEN national_quartile IS NOT NULL THEN 1 ELSE 0 END)   AS hospitals_in_peer_stats,
@@ -11,5 +11,6 @@ SELECT condition_code AS measure,
        SUM(CASE WHEN national_percentile <= 10 THEN 1 ELSE 0 END)       AS at_or_below_10th_percentile,
        MAX(national_peer_n)                                             AS national_peer_n
 FROM mart.vw_hrrp_scorecard
+WHERE program_fy = (SELECT current_hrrp_fy FROM mart.scope_settings)
 GROUP BY condition_code
 ORDER BY condition_code;

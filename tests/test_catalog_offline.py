@@ -220,3 +220,27 @@ def test_manifest_round_trip_is_sorted_json(monkeypatch, tmp_path):
     text = (tmp_path / "manifest.json").read_text()
     assert list(json.loads(text)["datasets"]) == ["alpha", "zeta"]
     assert text.endswith("\n")
+
+
+def test_resolve_archive_dates_from_the_listing(monkeypatch):
+    """A Provider Data Catalog archive snapshot (Phase 7, D58): the listing entry gives the snapshot date and name."""
+    listing = "https://example.invalid/api/1/archive/aggregate/theme/hospitals/relative"
+    url = "https://example.invalid/provider-data/sites/default/files/dataset-archives/theme/hospitals/hospitals_2025-08-14.zip"
+    payload = {"data": [
+        {"name": "Theme: hospitals (2025-10-01) Snapshot", "type": "theme", "date": "2025-10-01",
+         "url": "/provider-data/sites/default/files/dataset-archives/theme/hospitals/hospitals_2025-10-01.zip", "size": 1},
+        {"name": "Theme: hospitals (2025-08-14) Snapshot", "type": "theme", "date": "2025-08-14",
+         "url": "/provider-data/sites/default/files/dataset-archives/theme/hospitals/hospitals_2025-08-14.zip", "size": 1},
+    ]}
+    monkeypatch.setattr(catalog, "SESSION", FakeSession({listing: FakeResponse(payload=payload)}))
+    ds = {"id": "hospitals_2025-08-14", "url": url, "archive_listing": listing, "title_must_contain": ["hospitals", "2025-08-14"]}
+    res = catalog.resolve_archive("hrrp_fy2025", ds)
+    assert (res.modified, res.resolved_by, res.id, res.download_url, res.title) == (
+        "2025-08-14", "pdc_archive", "hospitals_2025-08-14", url, "Theme: hospitals (2025-08-14) Snapshot")
+    with pytest.raises(SystemExit, match="appears 0 times"):
+        catalog.resolve_archive("hrrp_fy2024", dict(ds, url=url.replace("08-14", "01-01")))
+    with pytest.raises(SystemExit, match="title_must_contain"):
+        catalog.resolve_archive("hrrp_fy2025", dict(ds, title_must_contain=["hospitals", "2024-01-01"]))
+    payload["data"][1]["date"] = ""
+    with pytest.raises(SystemExit, match="snapshot date"):
+        catalog.resolve_archive("hrrp_fy2025", ds)

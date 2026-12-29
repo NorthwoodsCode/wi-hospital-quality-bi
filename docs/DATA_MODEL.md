@@ -10,13 +10,15 @@ The warehouse is a small star schema in schema `dw`, rebuilt in full on every `m
 |---|---|---|
 | `dw.dim_hospital` | One row per CCN (`facility_id`), national | `stg.hgi` + the health-system seed map |
 | `dw.dim_health_system` | One row per health-system name, including the fixed rows `Independent` and `Unreviewed` | `raw.seed_health_system_map` |
-| `dw.dim_measure` | One row per normalised measure (`measure_id`), across families | `stg.hrrp` (family `HRRP`) and `stg.unplanned` (family `UNPLANNED`, D38) |
-| `dw.dim_period` | One row per distinct (`start_date`, `end_date`) reporting window | `stg.hrrp` and `stg.unplanned` (the unplanned file has several windows) |
+| `dw.dim_measure` | One row per normalised measure (`measure_id`), across families | `stg.hrrp` (family `HRRP`, name from the newest program FY), `stg.unplanned` (`UNPLANNED`, D38), `stg.hcahps` (`HCAHPS`, D60) and `stg.mspb` (`MSPB`, D61) |
+| `dw.dim_period` | One row per distinct (`start_date`, `end_date`) reporting window | `stg.hrrp` (one window per program FY), `stg.unplanned` (several windows), `stg.hcahps` and `stg.mspb` (one calendar year each) |
 | `dw.dim_footnote` | One row per footnote code, with CMS's text | `stg.footnotes` (the footnote crosswalk) |
-| `dw.fact_hrrp` | Hospital × HRRP measure × program fiscal year | `stg.hrrp` |
+| `dw.fact_hrrp` | Hospital × HRRP measure × program fiscal year (two years loaded, D58) | `stg.hrrp`, fed by `raw.hrrp` (the current catalog file) and `raw.hrrp_fy2025` (the Provider Data Catalog archive) |
 | `dw.fact_unplanned_visit` | Hospital × unplanned-visit measure × period | `stg.unplanned` |
 | `dw.fact_hrrp_penalty` | Hospital × program fiscal year (two years loaded, D45) | `stg.penalty`, one raw table per program FY (`raw.penalty_fy<nnnn>`) |
 | `dw.fact_hrrp_penalty_measure` | Hospital × HRRP condition × program fiscal year | `stg.penalty_measure`, the per-condition blocks of the same rows unpivoted with `CROSS APPLY (VALUES …)` (D47) |
+| `dw.fact_hcahps` | Hospital × HCAHPS measure × period (107 measures per hospital in the file) | `stg.hcahps` (D60) |
+| `dw.fact_mspb` | Hospital × MSPB measure × period (one measure, `MSPB-1`) | `stg.mspb` (D61) |
 
 There is no date dimension: every measure is reported over a multi-year window, so the window
 itself is the dimension (`dim_period`). See ADR 0002.
@@ -35,6 +37,12 @@ erDiagram
     dim_hospital ||--o{ fact_hrrp_penalty : "hospital_key"
     dim_hospital ||--o{ fact_hrrp_penalty_measure : "hospital_key"
     dim_measure  ||--o{ fact_hrrp_penalty_measure : "measure_key"
+    dim_hospital ||--o{ fact_hcahps : "hospital_key"
+    dim_measure  ||--o{ fact_hcahps : "measure_key"
+    dim_period   ||--o{ fact_hcahps : "period_key"
+    dim_hospital ||--o{ fact_mspb : "hospital_key"
+    dim_measure  ||--o{ fact_mspb : "measure_key"
+    dim_period   ||--o{ fact_mspb : "period_key"
 
     dim_health_system {
         int health_system_key PK
@@ -62,10 +70,12 @@ erDiagram
         int measure_key PK
         nvarchar measure_id UK
         nvarchar measure_name
+        nvarchar measure_short_name
         nvarchar measure_family
         nvarchar condition_code
+        nvarchar measure_type
         nvarchar unit
-        char6 better_direction
+        varchar6 better_direction
     }
     dim_period {
         int period_key PK
@@ -130,6 +140,27 @@ erDiagram
         bit penalty_indicator
         decimal drg_payment_ratio
     }
+    fact_hcahps {
+        int hospital_key PK, FK
+        int measure_key PK, FK
+        int period_key PK, FK
+        decimal value
+        nvarchar not_reported_reason
+        int completed_surveys
+        nvarchar completed_surveys_reason
+        decimal response_rate_pct
+        nvarchar response_rate_reason
+        nvarchar footnote_codes
+        nvarchar surveys_footnote_codes
+    }
+    fact_mspb {
+        int hospital_key PK, FK
+        int measure_key PK, FK
+        int period_key PK, FK
+        decimal score
+        nvarchar not_reported_reason
+        nvarchar footnote_codes
+    }
     dim_footnote {
         int footnote_key PK
         nvarchar footnote_code UK
@@ -147,12 +178,15 @@ erDiagram
 - `fact_hrrp.not_reported_reason` is `NULL` whenever the ratio is present; `discharges_reason` and `readmissions_reason` carry the sentinel behind a `NULL` count (`not_available`, `too_few_to_report`), because a suppressed readmission count is not the same thing as a missing ratio.
 - `low_volume_flag` is `NULL` when discharges are unknown, `1` when below `settings.low_volume_threshold`, else `0`. `excess_flag` is `1` when the ratio is above 1.0 (M1, M2).
 - A staged HRRP row whose hospital is not in `dim_hospital` goes to `dw.reject_fact_hrrp` with reason `hospital_not_in_dim`; no placeholder hospitals are created. Reconciliation (Q12, T5): `raw = stg + stg rejects` and `stg = dw + dw rejects`; dimensions have no reject path, so `stg.hgi` and `dim_hospital` have the same row count.
+- `stg.hrrp` is fed by two raw tables, one per program FY (`raw.hrrp`, the current catalog file, and `raw.hrrp_fy2025` from the catalog archive, D58); every staged row carries `_source_file`, staging rejects are keyed (`_source_file`, `_row_num`) and `dw.reject_fact_hrrp` (`program_fy`, `_row_num`), because each file numbers its rows from 1. `mart.scope_settings.current_hrrp_fy` is the newest program FY in `fact_hrrp`; single-year findings and queries read that year only, and `vw_hrrp_trend` is the one place two years meet (D59).
 - Critical access hospitals are in `dim_hospital` and absent from `fact_hrrp` by design (M8); the coverage view shows this by hospital type.
 - `fact_unplanned_visit.comparison_category` is CMS's 'Compared to National' label normalised to `better`, `no_different`, `worse`, `too_few`, `not_available` through `stg.comparison_map` (R11, built from the profiled labels; an unmapped label fails the transform). `comparison_label` keeps the published text. `not_reported_reason` is `NULL` whenever `score` is present. The same `hospital_not_in_dim` reject path applies (`dw.reject_fact_unplanned_visit`).
-- `dim_measure.condition_code` and `unit` for the unplanned-visit measures are derived in staging from the published measure id (D38); every measure in the warehouse is better when lower. `condition_code` is not unique across families: AMI, HF and PN each appear on an HRRP ratio, an `EDAC_30_*` measure and a `READM_30_*` measure. Join HRRP to the unplanned file on `condition_code` only after filtering the unplanned side to one measure family or id (Q09 filters to `READM_30_*`); a bare condition join triples the rows.
+- `dim_measure.condition_code` and `unit` for the unplanned-visit measures are derived in staging from the published measure id (D38). Every HRRP, unplanned-visit and MSPB measure is better when lower; an HCAHPS measure is better when higher (stars, linear scores, favourable answers), lower (unfavourable answers) or has no direction (`none`, a middle answer) (D60), so a rank or a colour scale must read `better_direction` rather than assume one. `condition_code` is not unique across families: AMI, HF and PN each appear on an HRRP ratio, an `EDAC_30_*` measure and a `READM_30_*` measure. Join HRRP to the unplanned file on `condition_code` only after filtering the unplanned side to one measure family or id (Q09 filters to `READM_30_*`); a bare condition join triples the rows.
 - `fact_hrrp_penalty.penalty_pct` = (1 − `payment_adjustment_factor`) × 100 (M6); `at_cap_flag` is a factor of 0.97 (the 3% maximum), `reduction_flag` a factor below 1.0; `penalty_pct_published` is CMS's own 'Payment reduction percentage' and must agree with the computed value (a staging reject otherwise, D47). The same `hospital_not_in_dim` reject path applies (`dw.reject_fact_hrrp_penalty`, keyed by program FY and row, D50). Neither penalty fact has a `period_key`: a factor belongs to a program fiscal year, whose performance period is the ratio file's (`fact_hrrp.period_key`) for the same `program_fy` only.
 - `fact_hrrp_penalty_measure` joins `dim_measure` on the HRRP condition code (`measure_family = 'HRRP'`); `penalty_indicator` is CMS's Y/N as published and is never recomputed (D52); `err` is the payment file's own ERR, which the PDC ratio file withholds below 25 discharges (D53). Per-condition `*_reason` columns carry `no_eligible_discharges`, `blank` or `not_available` (D46).
 - A payment adjustment factor and an excess readmission ratio meet in one place only, `mart.vw_penalty_measure`, and only on equal `program_fy` (M7); T14 checks the join and guards every mart view structurally.
+- `fact_hcahps.value` is the row's own measure, as `dim_measure.measure_type` says: a star (1 to 5), an answer percentage or a linear mean score, all 0 to 100 at one decimal; `not_reported_reason` is `NULL` whenever the value is present. `dim_measure.measure_name` is the survey question, `measure_short_name` the answer description, `condition_code` the question group (the id without its answer suffix; the summary star `H_STAR_RATING` is its own group). `completed_surveys` and `response_rate_pct` are hospital-level and repeat on every row of the hospital; `surveys_footnote_codes` is their footnote. The same `hospital_not_in_dim` reject path applies (`dw.reject_fact_hcahps`).
+- `fact_mspb.score` is spending over the national median (1.0 = the median, D61), `DECIMAL(6,3)`; `not_reported_reason` is `NULL` whenever the score is present. The same reject path applies (`dw.reject_fact_mspb`).
 - `fact_unplanned_visit.not_reported_reason` is read from the row CMS published (D42): `too_few_to_report` when the category is `too_few` or footnote 1 is on the row, `no_cases` when footnote 7 is, otherwise the sentinel's `not_available`. `vw_unplanned_visits.footnote_texts` lists every code on the row in numeric order with CMS's text, and names a code the crosswalk does not know rather than dropping it.
 
 ## Health-system map (§6.4)
@@ -193,15 +227,21 @@ ordered by every column so the files are byte-identical across runs over the sam
 
 | View | Grain | Notes |
 |---|---|---|
-| `mart.vw_hospital` | in-scope hospital | type, critical access flag, system and its mapping source, `has_hrrp_rows`, `has_unplanned_rows`, `has_penalty_rows` |
+| `mart.vw_hospital` | in-scope hospital | type, critical access flag, system and its mapping source, `has_hrrp_rows`, `has_unplanned_rows`, `has_penalty_rows`, `has_hcahps_rows`, `has_mspb_rows` |
 | `mart.vw_hrrp_scorecard` | in-scope hospital × HRRP measure × program FY | ratio, counts, flags, `state_rank`, `state_z`, state median and Tukey fences, `national_percentile`, `national_quartile`, peer counts, `rank_basis` (M3) |
 | `mart.vw_system_scorecard` | health system × HRRP measure × program FY | discharge-weighted and simple mean ratios, hospitals reporting, count above 1.0 (M9) |
-| `mart.vw_coverage` | in-scope hospital × dataset (`hrrp`, `unplanned`, `penalty_fy<nnnn>` per program FY) | `present_flag` and `reason`: `reported`, `present_all_suppressed`, `critical_access_exempt` (HRRP and penalty), `not_in_file`, `not_in_hospital_file` (M8, D30, D50) |
-| `mart.vw_data_quality` | source × layer | row counts, source file, CMS modified date, load time (Q12 identities) |
+| `mart.vw_coverage` | in-scope hospital × dataset (`hrrp` = the current program FY, `hrrp_fy<nnnn>` for an earlier one, `unplanned`, `hcahps`, `mspb`, `penalty_fy<nnnn>` per program FY) | `present_flag` and `reason`: `reported`, `present_all_suppressed`, `critical_access_exempt` (HRRP and penalty only), `not_in_file`, `not_in_hospital_file` (M8, D30, D50, D58, D61) |
+| `mart.vw_data_quality` | source × layer (one source per raw table: `hrrp` and `hrrp_fy2025` split `stg.hrrp` and `fact_hrrp` by file and program FY, D63) | row counts, source file, CMS modified date, load time (Q12 identities) |
 | `mart.vw_unplanned_visits` | in-scope hospital × unplanned-visit measure × period | score, interval, denominator and patient counts as published, `comparison_category` and `comparison_label` (M10, D39), `reported_flag`, `not_reported_reason`, `footnote_codes` and the matching `footnote_texts` from `dim_footnote` |
 | `mart.vw_penalty` | in-scope hospital × program FY | `payment_adjustment_factor`, `penalty_pct` and `penalty_pct_published`, `at_cap_flag`, `reduction_flag`, CMS `dual_proportion` and `cms_peer_group` (D51), `measures_eligible`, `measures_with_penalty_indicator`, `state_rank` (1 = largest reduction), `state_peer_n`, state and national median percentage, `national_percentile`, `fy_label` and `ratio_file_fy_matches` (M7), `penalty_basis` (M6); no ratio column |
+| `mart.vw_hcahps` | in-scope hospital × HCAHPS measure × period | `value` with `measure_type`, `unit`, `better_direction`, `question_group`, `measure_short_name`; `reported_flag`, `not_reported_reason`; survey count and response rate with reasons; `footnote_codes`, `surveys_footnote_codes`, `footnote_texts`; `state_rank` in the favourable direction (NULL for a middle answer), `state_peer_n`, `state_median`, `national_peer_n`, `national_median`, `national_percentile` (share with a lower value), `rank_basis` (D60) |
+| `mart.vw_mspb` | in-scope hospital × MSPB measure × period | `score`, `reported_flag`, `not_reported_reason`, `above_national_median_flag`, footnotes and texts, `state_rank` (1 = lowest), `state_peer_n`, `state_median`, `national_peer_n`, `national_median`, `national_percentile`, `national_quartile`, `rank_basis` (D61) |
+| `mart.vw_hrrp_trend` | in-scope hospital × HRRP measure × program FY, with the prior year beside it | ratio, discharges and flags for the year; `prior_fy`, `prior_period_label`, `prior_ratio`, `prior_discharges`, `prior_excess_flag`; `ratio_change` (both years reported only), `change_status`, `years_between`; state and national medians of both years; `method_break_flag` and `break_note` from `mart.method_breaks` (M5, D59) |
 | `mart.vw_penalty_measure` | in-scope hospital × HRRP condition × program FY | eligible discharges, the payment file's own ERR (`supplemental_err`), `cms_peer_group_median_err`, `excess_vs_peer_median`, `penalty_indicator`, `drg_payment_ratio`, each with its reason; `pdc_excess_readmission_ratio` for the same program FY only, `pdc_ratio_file_loaded`, `pdc_ratio_matches` (M7, T14) |
 
 Peer statistics in the scorecard use one peer set: hospitals that report the measure and are not flagged
 low-volume (M2). State statistics partition by state, measure and program FY; national statistics by measure
-and program FY over every state in `dw`. A z-score or fence is `NULL` below `min_peers_for_z`.
+and program FY over every state in `dw`. A z-score or fence is `NULL` below `min_peers_for_z`. The survey and
+spending views partition by state, measure and period over hospitals reporting the measure (there is no volume
+flag in those files). `mart.scope_settings` also exposes `current_hrrp_fy` and `method_break_after_fy`, and
+`mart.method_breaks` the M5 break as one row (not exported: it is not a `vw_*` view).

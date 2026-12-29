@@ -10,13 +10,18 @@
 -- every hospital in it carries a factor, so present means 'reported'; measures_present counts conditions with any
 -- eligible discharges and measures_reported those with an ERR. That file has no State column, so a CCN it carries
 -- that the general-information file lacks is placed in a state through the HRRP or unplanned-visit file (D50).
+-- With a prior HRRP program year loaded from the catalog archive (Phase 7, D58) the HRRP rows are one dataset per
+-- program FY: 'hrrp' is the newest FY (mart.scope_settings.current_hrrp_fy, the current catalog file) and
+-- 'hrrp_fy<nnnn>' an earlier one, named like its raw table. The HCAHPS survey file (D60) and the MSPB file (D61)
+-- have no exemption rule here: both carry critical access hospitals, the MSPB file with every score withheld and a
+-- footnote, so such a hospital is 'present_all_suppressed' and its rows say why; absence is 'not_in_file'.
 CREATE OR ALTER VIEW mart.vw_coverage AS
 SELECT
     h.facility_id        AS hospital_id,
     h.facility_name      AS hospital_name,
     h.hospital_type,
     h.is_critical_access,
-    CAST('hrrp' AS NVARCHAR(20)) AS dataset,
+    CAST(CASE WHEN fy.program_fy = cur.current_hrrp_fy THEN 'hrrp' ELSE CONCAT('hrrp_fy', fy.program_fy) END AS NVARCHAR(20)) AS dataset,
     CAST(CASE WHEN x.hospital_key IS NULL THEN 0 ELSE 1 END AS BIT) AS present_flag,
     CAST(CASE WHEN x.hospital_key IS NOT NULL AND x.reported > 0 THEN 'reported'
               WHEN x.hospital_key IS NOT NULL                   THEN 'present_all_suppressed'
@@ -26,25 +31,75 @@ SELECT
     x.reported           AS measures_reported
 FROM dw.dim_hospital AS h
 JOIN mart.scope_states AS sc ON sc.state = h.state
+CROSS JOIN (SELECT DISTINCT program_fy FROM dw.fact_hrrp) AS fy
+CROSS JOIN (SELECT current_hrrp_fy FROM mart.scope_settings) AS cur
 LEFT JOIN (
-    SELECT hospital_key, COUNT(*) AS measures_present,
+    SELECT hospital_key, program_fy, COUNT(*) AS measures_present,
            SUM(CASE WHEN excess_readmission_ratio IS NOT NULL THEN 1 ELSE 0 END) AS reported
     FROM dw.fact_hrrp
-    GROUP BY hospital_key
-) AS x ON x.hospital_key = h.hospital_key
+    GROUP BY hospital_key, program_fy
+) AS x ON x.hospital_key = h.hospital_key AND x.program_fy = fy.program_fy
 UNION ALL
 SELECT
     r.facility_id,
     MIN(s.facility_name),
     NULL,
     NULL,
-    'hrrp',
+    CAST(CASE WHEN r.program_fy = (SELECT current_hrrp_fy FROM mart.scope_settings) THEN 'hrrp' ELSE CONCAT('hrrp_fy', r.program_fy) END AS NVARCHAR(20)),
     CAST(1 AS BIT),
     'not_in_hospital_file',
     COUNT(*),
     SUM(CASE WHEN s.excess_readmission_ratio IS NOT NULL THEN 1 ELSE 0 END)
 FROM dw.reject_fact_hrrp AS r
-JOIN stg.hrrp AS s ON s._row_num = r._row_num
+JOIN stg.hrrp AS s ON s._row_num = r._row_num AND s.program_fy = r.program_fy
+JOIN mart.scope_states AS sc ON sc.state = s.state
+WHERE r.reject_reason = 'hospital_not_in_dim'
+GROUP BY r.facility_id, r.program_fy
+UNION ALL
+SELECT
+    h.facility_id, h.facility_name, h.hospital_type, h.is_critical_access,
+    'hcahps',
+    CAST(CASE WHEN x.hospital_key IS NULL THEN 0 ELSE 1 END AS BIT),
+    CAST(CASE WHEN x.hospital_key IS NOT NULL AND x.reported > 0 THEN 'reported'
+              WHEN x.hospital_key IS NOT NULL                   THEN 'present_all_suppressed'
+              ELSE 'not_in_file' END AS NVARCHAR(40)),
+    x.measures_present, x.reported
+FROM dw.dim_hospital AS h
+JOIN mart.scope_states AS sc ON sc.state = h.state
+LEFT JOIN (
+    SELECT hospital_key, COUNT(*) AS measures_present, SUM(CASE WHEN value IS NOT NULL THEN 1 ELSE 0 END) AS reported
+    FROM dw.fact_hcahps
+    GROUP BY hospital_key
+) AS x ON x.hospital_key = h.hospital_key
+UNION ALL
+SELECT r.facility_id, MIN(s.facility_name), NULL, NULL, 'hcahps', CAST(1 AS BIT), 'not_in_hospital_file',
+       COUNT(*), SUM(CASE WHEN s.value IS NOT NULL THEN 1 ELSE 0 END)
+FROM dw.reject_fact_hcahps AS r
+JOIN stg.hcahps AS s ON s._row_num = r._row_num
+JOIN mart.scope_states AS sc ON sc.state = s.state
+WHERE r.reject_reason = 'hospital_not_in_dim'
+GROUP BY r.facility_id
+UNION ALL
+SELECT
+    h.facility_id, h.facility_name, h.hospital_type, h.is_critical_access,
+    'mspb',
+    CAST(CASE WHEN x.hospital_key IS NULL THEN 0 ELSE 1 END AS BIT),
+    CAST(CASE WHEN x.hospital_key IS NOT NULL AND x.reported > 0 THEN 'reported'
+              WHEN x.hospital_key IS NOT NULL                   THEN 'present_all_suppressed'
+              ELSE 'not_in_file' END AS NVARCHAR(40)),
+    x.measures_present, x.reported
+FROM dw.dim_hospital AS h
+JOIN mart.scope_states AS sc ON sc.state = h.state
+LEFT JOIN (
+    SELECT hospital_key, COUNT(*) AS measures_present, SUM(CASE WHEN score IS NOT NULL THEN 1 ELSE 0 END) AS reported
+    FROM dw.fact_mspb
+    GROUP BY hospital_key
+) AS x ON x.hospital_key = h.hospital_key
+UNION ALL
+SELECT r.facility_id, MIN(s.facility_name), NULL, NULL, 'mspb', CAST(1 AS BIT), 'not_in_hospital_file',
+       COUNT(*), SUM(CASE WHEN s.score IS NOT NULL THEN 1 ELSE 0 END)
+FROM dw.reject_fact_mspb AS r
+JOIN stg.mspb AS s ON s._row_num = r._row_num
 JOIN mart.scope_states AS sc ON sc.state = s.state
 WHERE r.reject_reason = 'hospital_not_in_dim'
 GROUP BY r.facility_id

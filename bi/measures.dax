@@ -1,6 +1,7 @@
 // DAX measures for the Power BI Desktop build (bi/DASHBOARD_BUILD_SHEET.md). Tables are the CSVs in exports/,
 // loaded with their file names: vw_hospital, vw_hrrp_scorecard, vw_system_scorecard, vw_unplanned_visits,
-// vw_penalty, vw_penalty_measure, vw_coverage, vw_data_quality.
+// vw_penalty, vw_penalty_measure, vw_hcahps, vw_mspb, vw_hrrp_trend, vw_coverage, vw_data_quality.
+// vw_hrrp_scorecard holds two program FYs (D58); pages 1 and 2 carry the page filter Is Current FY = 1 (build sheet §1 step 5).
 // Put these in a measure table named "Measures" (Home > Enter data > one empty column > rename).
 
 Hospitals In Scope = COUNTROWS ( vw_hospital )
@@ -99,3 +100,43 @@ Footer Text Penalty =
 "Source: CMS IPPS final rule, HRRP supplemental data files (program FY "
     & CONCATENATEX ( VALUES ( vw_penalty[program_fy] ), vw_penalty[program_fy], ", ", vw_penalty[program_fy], DESC )
     & "). Penalty = (1 - factor) x 100 of base operating DRG payments, capped at 3% (M6); a factor is joined to a ratio only on the same program FY (M7)."
+
+// Phase 7: patient experience, spending and the year pair (M11, M5). Hospital-level values are blank unless one
+// hospital is in the filter context, so a star or a spending score is never summed or averaged across hospitals.
+Summary Star =
+IF (
+    HASONEVALUE ( vw_hcahps[hospital_id] ),
+    CALCULATE ( MAX ( vw_hcahps[value] ), vw_hcahps[measure_id] = "H_STAR_RATING" )
+)
+
+HCAHPS Period = FIRSTNONBLANK ( vw_hcahps[period_label], 1 )
+
+HCAHPS Title = "Patient experience, HCAHPS survey " & [HCAHPS Period] & " (stars are CMS's 1 to 5 summary; a blank star is withheld, not low)"
+
+MSPB Score = IF ( HASONEVALUE ( vw_mspb[hospital_id] ), MAX ( vw_mspb[score] ) )
+
+MSPB Period = FIRSTNONBLANK ( vw_mspb[period_label], 1 )
+
+Footer Text Experience =
+"Sources: CMS Provider Data Catalog, Patient survey (HCAHPS) - Hospital (" & [HCAHPS Period]
+    & ") and Medicare Spending Per Beneficiary - Hospital (" & [MSPB Period]
+    & "); read beside the readmission ratios, never combined with them (M11)."
+
+Prior Program FY = MAX ( vw_hrrp_trend[prior_fy] )
+
+Last FY Before Break = MAXX ( FILTER ( ALL ( vw_hrrp_trend ), NOT ISBLANK ( vw_hrrp_trend[break_note] ) ), vw_hrrp_trend[prior_fy] )
+// Blank while no loaded pair straddles the break: the break year itself is a setting in config/settings.yml
+// (method_break_after_fy), not in any export, so the marker is drawn only from a flagged pair (D59).
+
+First FY After Break = IF ( NOT ISBLANK ( [Last FY Before Break] ), [Last FY Before Break] + 1 )
+
+Years Straddle Break = IF ( CALCULATE ( COUNTROWS ( vw_hrrp_trend ), vw_hrrp_trend[method_break_flag] = 1 ) > 0, 1, 0 )
+
+Results Rose = CALCULATE ( COUNTROWS ( vw_hrrp_trend ), vw_hrrp_trend[change_status] = "rose" )
+
+Results Fell = CALCULATE ( COUNTROWS ( vw_hrrp_trend ), vw_hrrp_trend[change_status] = "fell" )
+
+Trend Title =
+"Excess readmission ratio by program FY, " & MIN ( vw_hrrp_trend[program_fy] ) & " to " & MAX ( vw_hrrp_trend[program_fy] )
+    & ": each hospital's own two years (D58)"
+    & IF ( [Years Straddle Break] = 1, "; the years straddle the FY " & [First FY After Break] & " method change (M5)", "" )

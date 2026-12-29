@@ -1,8 +1,9 @@
 -- dw.fact_hrrp: hospital x HRRP measure x program fiscal year (BUILD_SPEC §7). A staged row whose hospital
 -- is not in dim_hospital goes to dw.reject_fact_hrrp with reason hospital_not_in_dim; no placeholder
--- hospitals are created. stg.hrrp = fact_hrrp + reject_fact_hrrp (T5, second half).
-INSERT INTO dw.reject_fact_hrrp (_row_num, facility_id, measure_id, program_fy, reject_reason)
-SELECT s._row_num, s.facility_id, s.measure_id, s.program_fy, 'hospital_not_in_dim'
+-- hospitals are created. stg.hrrp = fact_hrrp + reject_fact_hrrp (T5, second half). A reject is keyed by program
+-- FY and row because every raw file (one per FY, D58) numbers its rows from 1.
+INSERT INTO dw.reject_fact_hrrp (program_fy, _row_num, facility_id, measure_id, reject_reason)
+SELECT s.program_fy, s._row_num, s.facility_id, s.measure_id, 'hospital_not_in_dim'
 FROM stg.hrrp AS s
 LEFT JOIN dw.dim_hospital AS h ON h.facility_id = s.facility_id
 WHERE h.hospital_key IS NULL;

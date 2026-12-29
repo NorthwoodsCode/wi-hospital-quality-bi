@@ -10,6 +10,8 @@ FACT_DIMS = {
     "dw.fact_unplanned_visit": [("hospital_key", "dw.dim_hospital"), ("measure_key", "dw.dim_measure"), ("period_key", "dw.dim_period")],
     "dw.fact_hrrp_penalty": [("hospital_key", "dw.dim_hospital")],
     "dw.fact_hrrp_penalty_measure": [("hospital_key", "dw.dim_hospital"), ("measure_key", "dw.dim_measure")],
+    "dw.fact_hcahps": [("hospital_key", "dw.dim_hospital"), ("measure_key", "dw.dim_measure"), ("period_key", "dw.dim_period")],
+    "dw.fact_mspb": [("hospital_key", "dw.dim_hospital"), ("measure_key", "dw.dim_measure"), ("period_key", "dw.dim_period")],
 }
 
 

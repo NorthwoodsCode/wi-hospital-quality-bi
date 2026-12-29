@@ -17,7 +17,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import requests
 
@@ -182,6 +182,31 @@ def resolve_direct(key: str, ds: dict) -> Resolution:
     return Resolution(key, ds.get("id") or key, ds["verified_title"], modified, None, url, "direct_url")
 
 
+def resolve_archive(key: str, ds: dict) -> Resolution:
+    """A dated snapshot ZIP of the Provider Data Catalog archive (BUILD_SPEC §12 Phase 7, D58). The configured URL
+    must appear exactly once in the archive listing; the listing's entry gives the snapshot date, which dates the
+    download (the ZIP's own Last-Modified is the date CMS last regenerated it, not the snapshot), and its name is
+    checked against title_must_contain like a catalog title."""
+    url = ds["url"]
+    r = SESSION.get(ds["archive_listing"], timeout=TIMEOUT)
+    r.raise_for_status()
+    entries = r.json().get("data", [])
+    path = urlparse(url).path
+    hits = [e for e in entries if urlparse(urljoin(url, str(e.get("url", "")))).path == path]
+    if len(hits) != 1:
+        listed = "\n".join(f"  {e.get('date')}  {e.get('name')}  {e.get('url')}" for e in entries[:12])
+        raise SystemExit(f"{key}: {url} appears {len(hits)} times in the archive listing {ds['archive_listing']}; "
+                         f"the listing starts:\n{listed}")
+    entry = hits[0]
+    name = str(entry.get("name", ""))
+    if not title_passes(name, ds.get("title_must_contain", []), ds.get("title_must_not_contain", [])):
+        raise SystemExit(f"{key}: archive entry {name!r} does not pass title_must_contain {ds.get('title_must_contain')}")
+    snapshot = str(entry.get("date", ""))[:10]
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", snapshot):
+        raise SystemExit(f"{key}: archive entry {name!r} carries no usable snapshot date ({entry.get('date')!r})")
+    return Resolution(key, ds.get("id") or key, name, snapshot, None, url, "pdc_archive")
+
+
 def download_archive(res: Resolution, member: str, force: bool = False) -> tuple[Path, Path, bool]:
     """Fetch a ZIP to data/raw/<key>/<modified>/ and extract exactly the named member next to it.
     Returns (zip path, member path, fetched). The member name must match one entry exactly; the member is
@@ -255,11 +280,11 @@ def ingest(keys: list[str] | None = None, force: bool = False) -> dict:
     for key in keys:
         ds = cfg["datasets"][key]
         extra: dict = {}
-        if ds.get("source") == "cms_zip":
-            res = resolve_direct(key, ds)
+        if ds.get("source") in ("cms_zip", "pdc_archive"):   # a ZIP: fixed URL, one named member, dated by header or by snapshot
+            res = resolve_direct(key, ds) if ds["source"] == "cms_zip" else resolve_archive(key, ds)
             zip_path, path, fetched = download_archive(res, ds["zip_member"], force)
             zsha, zbytes = sha256_of(zip_path)
-            extra = {"source": "cms_zip", "source_page": ds.get("source_page"), "archive": zip_path.relative_to(REPO_ROOT).as_posix(),
+            extra = {"source": ds["source"], "source_page": ds.get("source_page"), "archive": zip_path.relative_to(REPO_ROOT).as_posix(),
                      "archive_sha256": zsha, "archive_bytes": zbytes, "zip_member": ds["zip_member"], "layout": layout_of(ds.get("layout"))}
         else:
             res = resolve(key, cfg)

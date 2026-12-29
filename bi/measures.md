@@ -28,6 +28,13 @@ Definitions for the dashboard, in the order the build sheet uses them. Power BI 
 
 | Program FY, Period Label, Footer Text | Program FY and performance period read from the scorecard; the footer sentence built from them | `vw_hrrp_scorecard.program_fy`, `period_label` | Nothing in the footer is typed |
 | Footer Text Unplanned | Source line for the unplanned-visits visuals on page 2 | constant text; periods are per row in `vw_unplanned_visits.period_label` | The file has one period per measure, so no single period is named |
+| Summary Star | The selected hospital's HCAHPS summary star rating (1 to 5) | `vw_hcahps.value` where `measure_id = H_STAR_RATING` | Blank unless one hospital is selected; a blank star is a withheld rating, not a low one (D60) |
+| HCAHPS Period, HCAHPS Title, MSPB Period, Footer Text Experience | Survey and spending periods read from the views; the titles and footer built from them | `vw_hcahps.period_label`, `vw_mspb.period_label` | Nothing typed; both periods differ from the HRRP performance period (M11) |
+| MSPB Score | The selected hospital's Medicare spending per beneficiary score | `vw_mspb.score` | Blank unless one hospital is selected; 1.0 = national median, lower is less spending (D61) |
+| Prior Program FY | The earlier program FY loaded beside the current one | `vw_hrrp_trend.prior_fy` | From the Provider Data Catalog archive (D58) |
+| Last FY Before Break, First FY After Break, Years Straddle Break | The M5 break as the data reports it: the year pair flagged in the trend view | `vw_hrrp_trend.method_break_flag`, `break_note`, `prior_fy` | Blank / 0 while no loaded pair straddles the break; the marker on page 3 visual 9 is drawn only then (D59) |
+| Results Rose, Results Fell | Hospital × measure results whose ratio rose / fell from the prior year, both years reported | `vw_hrrp_trend.change_status` | A result reported in one year only is neither (change in reporting, not in readmissions) |
+| Trend Title | Title of the year-over-year chart naming both years and, when flagged, the break | `vw_hrrp_trend.program_fy`, `method_break_flag` | Nothing typed |
 
 Reference values that are columns, not measures: `state_rank`, `state_peer_n`, `national_percentile`,
 `national_quartile`, `state_peer_median`, `national_median`, `state_lower_fence`, `state_upper_fence`, all

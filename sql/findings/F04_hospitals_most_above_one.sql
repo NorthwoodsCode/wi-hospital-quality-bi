@@ -7,6 +7,7 @@ WITH per_hospital AS (
            SUM(CASE WHEN reported_flag = 1 THEN 1 ELSE 0 END) AS reported,
            SUM(CASE WHEN excess_flag = 1 THEN 1 ELSE 0 END)   AS above_1
     FROM mart.vw_hrrp_scorecard
+    WHERE program_fy = (SELECT current_hrrp_fy FROM mart.scope_settings)
     GROUP BY hospital_id
 )
 SELECT (SELECT TOP 1 state FROM mart.scope_states ORDER BY state)       AS state,
