@@ -5,9 +5,9 @@
 --   aggregates (no statistical extension), the mean rate on either side of ratio 1.0, and the count of pairs
 --   with both, one or neither statistic. Grain: one row per condition.
 -- Caveats: BUILD_SPEC §9 asks whether the ratio agrees with CMS's 'Compared to National' category. In the
---   current release of the unplanned-visits file that category is published for the four outpatient measures
---   only; every inpatient row (READM_30_*, EDAC_30_*, Hybrid_HWR) carries 'Not Available' even where the rate
---   and its interval are published, and the national rate the interval was compared with is not in the file
+--   current release of the unplanned-visits file the category, like the interval, is published for the outpatient
+--   measures only (finding F12 counts both by measure); every inpatient row (READM_30_*, EDAC_30_*, Hybrid_HWR)
+--   carries 'Not Available' as its category even where the rate is published, and carries no interval
 --   (DEVIATIONS D39). The two statistics cover different windows (both shown) and are built differently (the
 --   ratio is predicted over expected readmissions; the rate is a risk-standardised percentage). The correlation
 --   describes how alike they rank hospitals; it is not a CMS category and no hospital is labelled by it (M10).

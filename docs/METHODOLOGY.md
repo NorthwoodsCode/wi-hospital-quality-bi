@@ -82,11 +82,12 @@ use hospitals whose discharge count is published; the view says how many that is
 ## Published comparisons beat home-made ones (M10) — Phase 5
 
 Where CMS publishes an interval or a comparison category, the repository prefers it over its own z-score
-for "different from national". In the current unplanned-visits release the category exists for the four
-outpatient measures only (D39): `vw_unplanned_visits` carries it as published (`comparison_category`,
-`comparison_label`) and the dashboard shows those labels, never a recoloured version of them. For the
-readmission measures the rate and its interval are shown as published, and the comparison to expected rests
-on the HRRP ratio. Q09 and finding F13 report, per condition, how alike the HRRP ratio and the 30-day
+for "different from national". In the current unplanned-visits release the category and the interval exist
+for the four outpatient measures only (D39; finding F12 counts both by measure): `vw_unplanned_visits`
+carries them as published (`comparison_category`, `comparison_label`, `lower_estimate`, `higher_estimate`)
+and the dashboard shows those labels, never a recoloured version of them. The readmission rows carry the
+rate and the counts, no interval and 'Not Available' as the category, so the comparison to expected for
+readmissions rests on the HRRP ratio. Q09 and finding F13 report, per condition, how alike the HRRP ratio and the 30-day
 readmission rate rank hospitals (a Pearson correlation over the hospitals that have both, `NULL` below
 `min_peers_for_z` pairs); that describes two statistics, it is not a category, and no hospital is labelled
 by it.

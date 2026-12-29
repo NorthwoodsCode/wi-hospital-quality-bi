@@ -69,4 +69,8 @@ Footer Text =
     & "), performance period " & [Period Label]
     & "; critical access hospitals are outside HRRP (M8); state peers are same-state reporting hospitals, not CMS peer groups (M3)."
 
+Footer Text Unplanned =
+"Source: CMS Provider Data Catalog, Unplanned Hospital Visits - Hospital; each measure has its own reporting period, shown per row (period_label). "
+    & "Scores, intervals and 'Compared to National' categories are shown as CMS publishes them (M10)."
+
 // Phase 6 (vw_penalty): Penalty % = (1 - factor) * 100 ; What-if Penalty $ = [Assumed Base Operating DRG Payments Value] * (1 - factor)

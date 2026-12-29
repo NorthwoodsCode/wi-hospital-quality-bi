@@ -1,6 +1,8 @@
 -- mart.vw_unplanned_visits: one row per in-scope hospital x unplanned-visit measure x period (BUILD_SPEC §10.1).
--- CMS publishes the interval and the comparison category, so those are preferred over any home-made statistic
--- (M10); the footnote texts are joined through STRING_SPLIT on the raw code string (R7).
+-- Where CMS publishes an interval and a comparison category (in the current release: the four outpatient
+-- measures, F12) they are preferred over any home-made statistic (M10); the inpatient rows carry the score and
+-- the counts only. The footnote texts are joined through STRING_SPLIT on the raw code string (R7); a code the
+-- crosswalk does not know is shown as such rather than dropped, and codes are ordered numerically.
 CREATE OR ALTER VIEW mart.vw_unplanned_visits AS
 SELECT
     h.facility_id                 AS hospital_id,
@@ -34,8 +36,10 @@ JOIN dw.dim_measure       AS m  ON m.measure_key = f.measure_key
 JOIN dw.dim_period        AS p  ON p.period_key = f.period_key
 JOIN mart.scope_states    AS sc ON sc.state = h.state
 OUTER APPLY (
-    SELECT STRING_AGG(CONCAT(d.footnote_code, ': ', d.footnote_text), ' | ') WITHIN GROUP (ORDER BY d.footnote_code) AS footnote_texts
+    SELECT STRING_AGG(CONCAT(LTRIM(RTRIM(s.value)), ': ', ISNULL(d.footnote_text, '(code not in the footnote crosswalk)')), ' | ')
+           WITHIN GROUP (ORDER BY TRY_CONVERT(INT, LTRIM(RTRIM(s.value))), LTRIM(RTRIM(s.value))) AS footnote_texts
     FROM STRING_SPLIT(f.footnote_codes, ',') AS s
-    JOIN dw.dim_footnote AS d ON d.footnote_code = LTRIM(RTRIM(s.value))
+    LEFT JOIN dw.dim_footnote AS d ON d.footnote_code = LTRIM(RTRIM(s.value))
+    WHERE LTRIM(RTRIM(s.value)) <> ''
 ) AS ft;
 GO

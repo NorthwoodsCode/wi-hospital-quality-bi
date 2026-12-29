@@ -27,7 +27,12 @@ README_BLOCKS = ("findings", "sources", "status")
 BLOCK_RE = {name: re.compile(rf"(<!-- hqbi:{name}:start -->)(.*?)(<!-- hqbi:{name}:end -->)", re.DOTALL) for name in README_BLOCKS}
 
 
-PLAIN_INT_RE = re.compile(r"(^|_)(fy|year|id|code|key|zip)($|_)|fy$|_fy|year", re.IGNORECASE)   # columns whose integers are labels, not counts
+# Columns whose integers are labels, not counts: they render without thousands separators. A column counts as a
+# label when its name ends in one of these tokens (program_fy, fiscal_year, hospital_id, footnote_code, measure_key,
+# zip_code). Name count columns so they do not end that way (rows_with_footnote, not rows_with_code); a unit test
+# scans sql/findings/ for the mistake.
+PLAIN_INT_RE = re.compile(r"(^|_)(fy|year|id|code|key|zip)$", re.IGNORECASE)
+README_MODES = ("yes", "first", "no")
 README_FINDINGS = 3
 
 
@@ -146,7 +151,9 @@ def write_findings(docs_dir: Path = DOCS_DIR, readme_path: Path | None = None) -
             doc += [f"## {directives['title']}", "", f"Query: `sql/findings/{path.name}`", ""]
             body = render_finding(directives, columns, rows)
             doc += body
-            mode = directives.get("readme", "").lower()
+            mode = directives.get("readme", "no").lower()
+            if mode not in README_MODES:
+                raise SystemExit(f"{path.name}: '-- readme: {mode}' is not one of {README_MODES}")
             if mode in ("yes", "first"):
                 if "template" not in directives:
                     raise SystemExit(f"{path.name}: a 'readme: {mode}' finding needs a '-- template:' sentence")
@@ -159,15 +166,17 @@ def write_findings(docs_dir: Path = DOCS_DIR, readme_path: Path | None = None) -
         raise SystemExit(f"README needs exactly {README_FINDINGS} finding sentences (BUILD_SPEC §16), got {len(readme_findings)}; "
                          "adjust the 'readme:' directives in sql/findings/")
     doc += ["## Data sources", ""] + sources_block(manifest, cfg) + [""]
-    docs_dir.mkdir(parents=True, exist_ok=True)
-    dest = docs_dir / "FINDINGS.md"
-    dest.write_text("\n".join(doc).rstrip() + "\n", encoding="utf-8")
 
+    # Every README block is prepared before either file is written, so a missing marker leaves both untouched.
     readme_path = readme_path or REPO_ROOT / "README.md"
     readme = readme_path.read_text(encoding="utf-8")
     readme = replace_block(readme, "findings", readme_findings)
     readme = replace_block(readme, "sources", sources_block(manifest, cfg))
     readme = replace_block(readme, "status", status)
+
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    dest = docs_dir / "FINDINGS.md"
+    dest.write_text("\n".join(doc).rstrip() + "\n", encoding="utf-8")
     readme_path.write_text(readme, encoding="utf-8")
     shown = dest.relative_to(REPO_ROOT) if dest.is_relative_to(REPO_ROOT) else dest
     print(f"wrote {shown} ({len(files)} findings) and the generated README blocks")

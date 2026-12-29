@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -44,10 +45,15 @@ TEXT_TYPES = {"char", "nchar", "varchar", "nvarchar", "text", "ntext"}
 
 
 def csv_field(value, is_text: bool) -> str:
+    """One CSV field: NULL is an empty unquoted field, text is always quoted (an empty string is ""), the rest
+    is written plainly. Text with a line break is refused: every record must be one physical line, which is
+    what lets file_hash tell NULL from an empty string by looking at the raw line."""
     s = render(value)
     if value is None:
         return ""
     if is_text:
+        if "\n" in s or "\r" in s:
+            raise SystemExit(f"export: a text value contains a line break and cannot be written as one CSV line: {s[:60]!r}")
         return '"' + s.replace('"', '""') + '"'
     return s
 
@@ -83,14 +89,35 @@ def export(dest_dir: Path = EXPORTS_DIR, verbose: bool = True) -> dict[str, int]
     return counts
 
 
+FIELD_RE = re.compile(r'"(?:[^"]|"")*"|[^,]*')
+
+
+def split_fields(line: str) -> list[str]:
+    """The raw fields of one CSV line, quotes kept, so "" (empty text) and an empty field (NULL) stay distinct.
+    Valid because export_view writes one record per line (csv_field refuses embedded line breaks)."""
+    fields, pos = [], 0
+    while True:
+        m = FIELD_RE.match(line, pos)
+        fields.append(m.group(0))
+        pos = m.end()
+        if pos >= len(line):
+            return fields
+        pos += 1   # the comma
+
+
 def file_hash(path: Path, ignore_columns: tuple[str, ...] = ()) -> str:
-    """sha256 of a CSV with the named columns removed (T12 ignores the load timestamp)."""
+    """sha256 of a CSV with the named columns removed (T12 ignores the load timestamp), over the raw field text."""
+    h = hashlib.sha256()
     with path.open("r", encoding="utf-8", newline="") as fh:
-        reader = csv.reader(fh)
-        header = next(reader)
-        keep = [i for i, c in enumerate(header) if c not in ignore_columns]
-        h = hashlib.sha256()
-        h.update(",".join(header[i] for i in keep).encode())
-        for row in reader:
-            h.update(("\n" + ",".join(row[i] for i in keep)).encode())
+        lines = fh.read().split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    header = split_fields(lines[0])
+    keep = [i for i, c in enumerate(header) if c.strip('"') not in ignore_columns]
+    h.update(",".join(header[i] for i in keep).encode())
+    for line in lines[1:]:
+        fields = split_fields(line)
+        if len(fields) != len(header):
+            raise SystemExit(f"{path.name}: a line has {len(fields)} fields, the header has {len(header)}")
+        h.update(("\n" + ",".join(fields[i] for i in keep)).encode())
     return h.hexdigest()

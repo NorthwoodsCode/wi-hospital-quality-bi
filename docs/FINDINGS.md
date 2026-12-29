@@ -172,35 +172,35 @@ Query: `sql/findings/F11_data_quality.sql`
 
 Query: `sql/findings/F12_unplanned_categories.sql`
 
-| measure_id | condition_code | unit | period | hospital_rows | score_reported | better | no_different | worse | too_few | not_available |
-|---|---|---|---|---|---|---|---|---|---|---|
-| EDAC_30_AMI | AMI | days_per_100 | 2022-07-01 to 2025-06-30 | 127 | 32 | 0 | 0 | 0 | 0 | 127 |
-| EDAC_30_HF | HF | days_per_100 | 2022-07-01 to 2025-06-30 | 127 | 90 | 0 | 0 | 0 | 0 | 127 |
-| EDAC_30_PN | PN | days_per_100 | 2022-07-01 to 2025-06-30 | 127 | 98 | 0 | 0 | 0 | 0 | 127 |
-| Hybrid_HWR | HWR | rate_pct | 2024-07-01 to 2025-06-30 | 127 | 123 | 0 | 0 | 0 | 0 | 127 |
-| OP_32 | COLONOSCOPY | per_1000 | 2022-01-01 to 2024-12-31 | 127 | 82 | 0 | 82 | 0 | 11 | 34 |
-| OP_35_ADM | CHEMO_ADM | rate_pct | 2024-01-01 to 2024-12-31 | 127 | 55 | 0 | 53 | 2 | 53 | 19 |
-| OP_35_ED | CHEMO_ED | rate_pct | 2024-01-01 to 2024-12-31 | 127 | 55 | 0 | 53 | 2 | 53 | 19 |
-| OP_36 | OUTPATIENT_SURGERY | ratio | 2024-01-01 to 2024-12-31 | 127 | 67 | 0 | 65 | 2 | 32 | 28 |
-| READM_30_AMI | AMI | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 39 | 0 | 0 | 0 | 0 | 127 |
-| READM_30_CABG | CABG | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 21 | 0 | 0 | 0 | 0 | 127 |
-| READM_30_COPD | COPD | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 89 | 0 | 0 | 0 | 0 | 127 |
-| READM_30_HF | HF | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 100 | 0 | 0 | 0 | 0 | 127 |
-| READM_30_HIP_KNEE | HIPKNEE | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 27 | 0 | 0 | 0 | 0 | 127 |
-| READM_30_PN | PN | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 107 | 0 | 0 | 0 | 0 | 127 |
+| measure_id | condition_code | unit | period | hospital_rows | score_reported | interval_reported | better | no_different | worse | too_few | not_available |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| EDAC_30_AMI | AMI | days_per_100 | 2022-07-01 to 2025-06-30 | 127 | 32 | 0 | 0 | 0 | 0 | 0 | 127 |
+| EDAC_30_HF | HF | days_per_100 | 2022-07-01 to 2025-06-30 | 127 | 90 | 0 | 0 | 0 | 0 | 0 | 127 |
+| EDAC_30_PN | PN | days_per_100 | 2022-07-01 to 2025-06-30 | 127 | 98 | 0 | 0 | 0 | 0 | 0 | 127 |
+| Hybrid_HWR | HWR | rate_pct | 2024-07-01 to 2025-06-30 | 127 | 123 | 0 | 0 | 0 | 0 | 0 | 127 |
+| OP_32 | COLONOSCOPY | per_1000 | 2022-01-01 to 2024-12-31 | 127 | 82 | 82 | 0 | 82 | 0 | 11 | 34 |
+| OP_35_ADM | CHEMO_ADM | rate_pct | 2024-01-01 to 2024-12-31 | 127 | 55 | 55 | 0 | 53 | 2 | 53 | 19 |
+| OP_35_ED | CHEMO_ED | rate_pct | 2024-01-01 to 2024-12-31 | 127 | 55 | 55 | 0 | 53 | 2 | 53 | 19 |
+| OP_36 | OUTPATIENT_SURGERY | ratio | 2024-01-01 to 2024-12-31 | 127 | 67 | 67 | 0 | 65 | 2 | 32 | 28 |
+| READM_30_AMI | AMI | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 39 | 0 | 0 | 0 | 0 | 0 | 127 |
+| READM_30_CABG | CABG | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 21 | 0 | 0 | 0 | 0 | 0 | 127 |
+| READM_30_COPD | COPD | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 89 | 0 | 0 | 0 | 0 | 0 | 127 |
+| READM_30_HF | HF | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 100 | 0 | 0 | 0 | 0 | 0 | 127 |
+| READM_30_HIP_KNEE | HIPKNEE | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 27 | 0 | 0 | 0 | 0 | 0 | 127 |
+| READM_30_PN | PN | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 107 | 0 | 0 | 0 | 0 | 0 | 127 |
 
-*Categories are CMS's own 'Compared to National' labels normalised (R11); where CMS publishes a category it is preferred over a home-made statistic (M10). In this release the category is published for the four outpatient measures (OP_*) only; every inpatient row carries 'Not Available' even where the score is reported (D39). 'too_few' and 'not_available' are not results.*
+*Categories are CMS's own 'Compared to National' labels normalised (R11); where CMS publishes a category it is preferred over a home-made statistic (M10). The `interval_reported` column counts rows with a published lower and higher estimate: in this release the interval and the category are published for the outpatient measures (OP_*) only, and the inpatient rows carry the score and the counts with 'Not Available' as the category (D39). 'too_few' and 'not_available' are not results.*
 
 ## HRRP ratios against the published 30-day readmission rates, by condition
 
 Query: `sql/findings/F13_hrrp_vs_unplanned.sql`
 
-- For PN, 60 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.398, and the mean rate is 17.22% where the ratio is above 1.0 against 16.79% where it is at or below 1.0. 0 hospitals have a ratio but no rate, 47 a rate but no ratio.
-- For HF, 59 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.392, and the mean rate is 21.95% where the ratio is above 1.0 against 20.84% where it is at or below 1.0. 0 hospitals have a ratio but no rate, 41 a rate but no ratio.
-- For COPD, 50 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.339, and the mean rate is 20.15% where the ratio is above 1.0 against 19.66% where it is at or below 1.0. 0 hospitals have a ratio but no rate, 39 a rate but no ratio.
-- For AMI, 35 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.480, and the mean rate is 14.48% where the ratio is above 1.0 against 13.77% where it is at or below 1.0. 0 hospitals have a ratio but no rate, 4 a rate but no ratio.
-- For CABG, 19 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.339, and the mean rate is 10.93% where the ratio is above 1.0 against 10.26% where it is at or below 1.0. 0 hospitals have a ratio but no rate, 2 a rate but no ratio.
-- For HIPKNEE, 19 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.449, and the mean rate is 5.91% where the ratio is above 1.0 against 5.53% where it is at or below 1.0. 3 hospitals have a ratio but no rate, 8 a rate but no ratio.
+- For PN, 60 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.398, and the mean rate is 17.22% where the ratio is above 1.0 against 16.79% where it is at or below 1.0. No hospital has a ratio but no rate, 47 have a rate but no ratio.
+- For HF, 59 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.392, and the mean rate is 21.95% where the ratio is above 1.0 against 20.84% where it is at or below 1.0. No hospital has a ratio but no rate, 41 have a rate but no ratio.
+- For COPD, 50 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.339, and the mean rate is 20.15% where the ratio is above 1.0 against 19.66% where it is at or below 1.0. No hospital has a ratio but no rate, 39 have a rate but no ratio.
+- For AMI, 35 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.480, and the mean rate is 14.48% where the ratio is above 1.0 against 13.77% where it is at or below 1.0. No hospital has a ratio but no rate, 4 have a rate but no ratio.
+- For CABG, 19 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.339, and the mean rate is 10.93% where the ratio is above 1.0 against 10.26% where it is at or below 1.0. No hospital has a ratio but no rate, 2 have a rate but no ratio.
+- For HIPKNEE, 19 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.449, and the mean rate is 5.91% where the ratio is above 1.0 against 5.53% where it is at or below 1.0. 3 hospitals have a ratio but no rate, 8 have a rate but no ratio.
 
 *One sentence per HRRP condition, most hospitals with both statistics first. CMS publishes a 'Compared to National' category for the four outpatient measures only in this release, so the comparison the spec asked for (ratio against category) is not possible for readmissions (D39); the correlation describes how alike the two statistics rank hospitals and labels no hospital (M10). Different statistics over different windows, see Q09.*
 
@@ -208,7 +208,7 @@ Query: `sql/findings/F13_hrrp_vs_unplanned.sql`
 
 Query: `sql/findings/F14_footnotes.sql`
 
-| dataset | footnote_code | footnote_text | rows_with_code | rows_not_reported | rows_reported |
+| dataset | footnote_code | footnote_text | rows_with_footnote | rows_not_reported | rows_reported |
 |---|---|---|---|---|---|
 | hrrp | (none) | no footnote on the row | 220 | 0 | 220 |
 | hrrp | 1 | The number of cases/patients is too few to report. | 79 | 79 | 0 |

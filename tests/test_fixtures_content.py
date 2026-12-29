@@ -10,7 +10,9 @@ import re
 import pytest
 
 from hqbi.config import FIXTURES_DIR, REPO_ROOT
-from hqbi.fixtures import MIN_LEADING_ZERO, NUM_RE
+from collections import Counter
+
+from hqbi.fixtures import MIN_LEADING_ZERO, MIN_LETTER_CCN, NUM_RE
 from hqbi.naming import snake
 
 
@@ -52,6 +54,11 @@ def test_fixtures_cover_scope_and_edge_cases(fx_manifest, datasets, settings):
         out = [r for r in rows if r[st] not in states]
         assert in_scope and out, f"{key}: fixtures need in-scope and out-of-state rows"
         assert sum(1 for r in rows if r[fid].startswith("0")) >= MIN_LEADING_ZERO, f"{key}: too few leading-zero CCNs"
+        if datasets["datasets"][key].get("fixture_group_by_facility"):   # whole hospitals: every kept CCN has the modal row count
+            per_fid = Counter(r[fid] for r in rows)
+            modal = Counter(per_fid.values()).most_common(1)[0][0]
+            partial = {f: n for f, n in per_fid.items() if n != modal}
+            assert not partial, f"{key}: fixture_group_by_facility promises whole hospitals; these have other than {modal} rows: {partial}"
         raw_path = REPO_ROOT / entry["sliced_from"]
         if not raw_path.exists():
             continue
@@ -62,5 +69,7 @@ def test_fixtures_cover_scope_and_edge_cases(fx_manifest, datasets, settings):
         raw_sentinels = {(i, r[i].strip()) for r in raw_rows for i in num_idx if r[i].strip() and not NUM_RE.match(r[i].strip())}
         fx_sentinels = {(i, r[i].strip()) for r in rows for i in num_idx if r[i].strip() and not NUM_RE.match(r[i].strip())}
         assert raw_sentinels <= fx_sentinels, f"{key}: sentinels missing from fixtures: {raw_sentinels - fx_sentinels}"
-        if any(re.search(r"[A-Za-z]", r[fid]) for r in raw_rows):
-            assert any(re.search(r"[A-Za-z]", r[fid]) for r in rows), f"{key}: no letter-suffixed CCN in fixtures"
+        raw_letters = sum(1 for r in raw_rows if re.search(r"[A-Za-z]", r[fid]))
+        if raw_letters:
+            fx_letters = sum(1 for r in rows if re.search(r"[A-Za-z]", r[fid]))
+            assert fx_letters >= min(MIN_LETTER_CCN, raw_letters), f"{key}: too few letter-suffixed CCNs in fixtures ({fx_letters})"

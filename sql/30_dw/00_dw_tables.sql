@@ -40,8 +40,8 @@ CREATE TABLE dw.dim_measure (
     measure_id       NVARCHAR(40)  NOT NULL CONSTRAINT uq_dim_measure_id UNIQUE,
     measure_name     NVARCHAR(250) NOT NULL,
     measure_family   NVARCHAR(20)  NOT NULL,   -- HRRP | UNPLANNED | HCAHPS | MSPB
-    condition_code   NVARCHAR(20)  NULL,       -- AMI | HF | PN | COPD | CABG | HIPKNEE | HWR ...
-    unit             NVARCHAR(30)  NOT NULL,   -- ratio | rate_pct | days_per_100 | stars | index
+    condition_code   NVARCHAR(20)  NULL,       -- HRRP: AMI | HF | PN | COPD | CABG | HIPKNEE; unplanned adds HWR | COLONOSCOPY | CHEMO_ADM | CHEMO_ED | OUTPATIENT_SURGERY (D38)
+    unit             NVARCHAR(30)  NOT NULL,   -- ratio | rate_pct | days_per_100 | per_1000 (later families may add stars | index)
     better_direction CHAR(6)       NOT NULL    -- lower | higher
 );
 

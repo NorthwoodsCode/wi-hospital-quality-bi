@@ -26,10 +26,10 @@ codes AS (
 SELECT c.dataset,
        c.footnote_code,
        ISNULL(fn.footnote_text, CASE WHEN c.footnote_code = '(none)' THEN 'no footnote on the row' ELSE '(code not in the footnote crosswalk)' END) AS footnote_text,
-       COUNT(*)                 AS rows_with_code,
+       COUNT(*)                 AS rows_with_footnote,
        SUM(c.not_reported)      AS rows_not_reported,
        SUM(1 - c.not_reported)  AS rows_reported
 FROM codes AS c
 LEFT JOIN dw.dim_footnote AS fn ON fn.footnote_code = c.footnote_code
 GROUP BY c.dataset, c.footnote_code, fn.footnote_text
-ORDER BY c.dataset, rows_with_code DESC, c.footnote_code;
+ORDER BY c.dataset, rows_with_footnote DESC, c.footnote_code;
