@@ -2754,3 +2754,30 @@ None.
 Rows of `stg.unplanned` not in `dw.fact_unplanned_visit` (`dw.reject_fact_unplanned_visit`):
 
 None.
+
+## Penalty recomputed from its per-condition inputs (M12)
+
+Every row of `dw.fact_hrrp_penalty`, recomputed by `mart.penalty_recompute` (the definition behind `vw_penalty`, F22 and T18): sum of the six M12 contributions, capped at 3, against the published `penalty_pct`. 'Within tolerance' = |residual| ≤ `settings.penalty_recompute_tolerance_pct` = 0.0100; 'not recomputable' = an indicator row with a withheld input (D69). The published factor is the reported value; this is the check beside it.
+
+| program FY | rows | hospital-years | within tolerance | outside tolerance | not recomputable | largest abs residual (points) | cap binds | at cap (published) | no contribution |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026 | in scope (WI) | 64 | 64 | 0 | 0 | 0.0051 | 1 | 1 | 19 |
+| 2026 | other states | 2,839 | 2,839 | 0 | 0 | 0.0063 | 14 | 14 | 570 |
+| 2027 | in scope (WI) | 64 | 64 | 0 | 0 | 0.0054 | 1 | 1 | 16 |
+| 2027 | other states | 2,847 | 2,843 | 0 | 4 | 0.0061 | 9 | 9 | 514 |
+
+Hospital-years outside the tolerance (a class to log in `docs/DEVIATIONS.md` if any appear):
+
+None.
+
+Indicator rows (CMS's Y) with a withheld input, which leave their hospital-year not recomputable (D69):
+
+| program FY | state | facility id | condition | withheld input |
+|---|---|---|---|---|
+| 2027 | CA | `050137` | HIPKNEE | `drg_payment_ratio: not_available` |
+| 2027 | CA | `050677` | HIPKNEE | `drg_payment_ratio: not_available` |
+| 2027 | CA | `050690` | HIPKNEE | `drg_payment_ratio: not_available` |
+| 2027 | CA | `050767` | AMI | `drg_payment_ratio: not_available` |
+| 2027 | CA | `050767` | HIPKNEE | `drg_payment_ratio: not_available` |
+
+Hospital-years where the recomputed cap (uncapped sum above 3) and the published cap flag (factor 0.97) disagree: none.

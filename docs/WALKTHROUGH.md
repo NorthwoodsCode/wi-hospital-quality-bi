@@ -17,7 +17,7 @@ same thing:
 | R1 to R12 | Cleaning rules for the staging layer (trim, sentinels, keys, rejects) | [BUILD_SPEC.md](../BUILD_SPEC.md) section 6, applied in [`sql/20_stg/`](../sql/20_stg/) |
 | M1 to M11 | Method rules (what a ratio is, peers, the method change, the penalty) | [METHODOLOGY.md](METHODOLOGY.md) |
 | D01 to D66 | Deviations: places where the data or the environment overrode the spec | [DEVIATIONS.md](DEVIATIONS.md) |
-| T1 to T16 | The numbered tests | [`tests/`](../tests/), summarised in section 6 below |
+| T1 to T18 | The numbered tests | [`tests/`](../tests/), summarised in section 6 below |
 | C1 to C8, H0 to H6 | Hard constraints and the steps only the owner can do | [BUILD_SPEC.md](../BUILD_SPEC.md) sections 2 and 14 |
 
 The repository is not affiliated with or endorsed by CMS, AHRQ or any health system (C5). It uses public aggregate
@@ -512,6 +512,42 @@ column must carry `program_fy` and be named in the test.
 condition to count and is a literal in `80_fact_hrrp_penalty.sql`, with a comment, not the repo's own
 `low_volume_threshold` setting. They are two different thresholds that happen to be equal.
 
+### The reduction recomputed from its per-condition inputs (M12, Phase 10)
+
+**Decided.** The payment file carries, beside each factor, the per-condition inputs CMS used: the neutrality
+modifier, and per condition the ERR, the peer-group median ERR, the Y/N indicator and the DRG payment ratio.
+`BUILD_SPEC_ADDENDUM.md` (A5) states the rule as M12: a condition's contribution is
+`modifier × DRG payment ratio × max(ERR − median, 0) × 100` where the indicator is Y, the six contributions sum
+to the uncapped reduction, and the reduction is the smaller of that sum and the 3-point cap. The repository
+computes it **once**, in two national helper views in `sql/40_mart/70_vw_penalty.sql`:
+`mart.penalty_contribution` (one row per hospital × condition × program FY, unrounded) and
+`mart.penalty_recompute` (the sums, the cap, the residual against the published `penalty_pct`, and the match
+within `settings.penalty_recompute_tolerance_pct`). `vw_penalty_measure` shows each condition's contribution, its
+share of the uncapped sum and its rank; `vw_penalty` shows the uncapped sum, the capped recomputation, the
+residual, `recompute_matches`, `cap_binds_flag`, `conditions_contributing` and `top_contributing_condition`.
+
+**The published factor stays the fact.** Nothing reads the recomputed value as the penalty: `penalty_pct`,
+`payment_adjustment_factor`, the state ranks, the card on page 2 and the what-if are untouched. The recomputation
+is the check beside them (page 2 visual 17), and ADR 0006 records why the derivation is allowed where ADR 0004
+had said "never recomputed": the profile (`docs/DATA_PROFILE.md`, "Penalty recomputed from its per-condition
+inputs") reproduced the published reduction on every hospital-year of both files whose inputs are present, within
+one unit of the factor's fourth published decimal.
+
+**Honest NULLs.** A Y row whose DRG payment ratio CMS withheld (D69: a few rows of one state in the newer file,
+none in scope) leaves its contribution `NULL`, and every recomputed column of that hospital-year is `NULL` too; a
+partial sum that happened to land within the tolerance would otherwise read as a match. A Y row on a tie at four
+decimals (D52) contributes exactly 0 and has no rank.
+
+**The cap is written once per layer.** `at_cap_flag` uses the literal 0.97 in the warehouse; the mart writes 3,
+once, in a CTE with a comment naming M6; T18 parses both files and asserts `(1 − 0.97) × 100 = 3`, and checks
+on the data that a binding cap appears only on hospital-years CMS published at the cap. It is a program rule,
+not a setting.
+
+**What it costs.** Six more columns on one export and five on another, a bar chart and a card on page 2, and a
+test (T18) that has to be kept honest: it recomputes nothing itself, it reads the helpers and compares, and it
+inserts five labelled synthetic hospital-years inside a rolled-back transaction (a tie, a binding cap, no
+indicator at all, a withheld input, an out-of-tolerance residual) to pin the edge behaviour.
+
 ### Footnotes are kept raw and split at read time (R7, Q10)
 
 **Decided.** A fact row keeps CMS's footnote string exactly as published (`1, 29`, for example), and there is
@@ -831,6 +867,24 @@ one row). The file text can also be pasted into any SQL client pointed at the `h
   marks a pair that straddles the M5 method change; no loaded pair does, and the flag is there for when one does.
 - **Rules.** M5, D58, D59, T15.
 
+### Q16 Penalty contribution
+
+- **Business question.** Which condition accounts for a hospital's payment reduction?
+- **How.** The six rows of `mart.vw_penalty_measure` for one hospital and one program FY, each with its M12
+  contribution; the share is a windowed `SUM() OVER (PARTITION BY hospital, program FY)` of the uncapped sum, the
+  order is `ROW_NUMBER()` by contribution descending with `condition_code` as the tie-break, and the row is joined
+  to `mart.vw_penalty` for the published reduction, the recomputed one, the residual and the match flag. A second
+  result set reconciles the state's hospital-years per program FY: how many match within the tolerance, how many
+  are not recomputable, the largest absolute residual, how many bind the cap.
+- **Parameters.** `@program_fy` (the newest in the view), `@hospital_id` (the in-scope hospital with the most
+  contributing conditions in that year, then the largest uncapped sum, then CCN: a default with several rows to
+  attribute, not a ranking of hospitals).
+- **Watch for.** Contributions are percentage points of **that hospital's** base operating DRG payments: no
+  dollars, and never added or averaged across hospitals (M12 rule 6). When the cap binds the bars are shown
+  uncapped and the shares are shares of the uncapped sum. The published factor is the fact; the recomputation is
+  the check (M6). A withheld input on a Y row leaves the whole recompute `NULL` (D69).
+- **Rules.** M6, M7, M12, D52, D68, D69, T18.
+
 ---
 
 ## 5. The findings and the README
@@ -876,6 +930,12 @@ from `data/manifest.json` and `config/datasets.yml`.
 A finding may legitimately return no rows (T10 allows this for findings, because, for example, there may be no
 outlier); the document then says "No rows."
 
+Phase 10 adds F22 (how many hospital-years recompute within the tolerance, in scope and nationally, with the
+largest residual) and F23 (per program FY and condition: hospitals where it is the top contributing condition,
+hospitals with any contribution, the median contribution among them). Both are `readme: no`, so the README
+keeps its three sentences; F23 deliberately has no total row, because contributions are never added across
+hospitals (M12 rule 6).
+
 ---
 
 ## 6. What the tests protect
@@ -902,6 +962,8 @@ so they pass and print a Python warning with the detail (D29); they are marked `
 | **T14** | A payment factor and a ratio never share a row unless the program FY matches (M7), on the view's data and structurally for every mart view |
 | **T15** | The year-over-year view compares a hospital's measure only with its own prior year, computes a change only when both report, flags the method break exactly as `settings.yml` places it, keeps single-year findings on the current FY, and partitions scorecard statistics per program FY (Phase 7) |
 | **T16** | Repository hygiene for the release gate: nothing under `private/` or `data/raw/` and no `.env` is tracked, and no term from the owner's own list (`private/H6_TERMS.txt`, H6) appears in a tracked text file; without the list the term check is skipped, with a warning under `RELEASE=1` |
+| **T17** | The H2 review worksheet: the name-group hint rule, one row per in-scope hospital sorted by CCN, decisions kept on a re-run, orphan rows reported, the apply step's rejections (missing date or source, `Unreviewed`, `Independent` without `owner_review`), other overrides kept, the hint never written to the map, and (with Chrome) the preview's system select disabled iff one system is exported (Phase 9) |
+| **T18** | The M12 recomputation: the cap constant agrees between the warehouse (0.97) and the mart (3) and is written once; every in-scope hospital-year recomputes within `settings.penalty_recompute_tolerance_pct` with no withheld input (fail); nationally every recomputable hospital-year matches (fail) and the withheld-input class is listed (warn, D69); the two exported views agree with the helpers and each other (sums, shares, ranks, top condition); Q16 runs; five labelled synthetic hospital-years in a rolled-back transaction pin a tie, a binding cap, no indicator, a withheld input and an out-of-tolerance residual (Phase 10) |
 
 T1 to T14 are the BUILD_SPEC section 11 tests. T15 was added with the year-over-year view and T16 with the release
 gate, and both are in the suite and in this table.
@@ -927,6 +989,9 @@ assertions, so a CMS release that changes the facts breaks the build and leaves 
 
 - [`test_doc_assumptions.py`](../tests/test_doc_assumptions.py): the unplanned-visit category and interval exist for
   the outpatient measures only (D39, M10).
+- [`test_t18_penalty_recompute.py`](../tests/test_t18_penalty_recompute.py): the M12 recomputation, as in the table
+  above; it reads `mart.penalty_recompute` and the exported views, recomputes nothing on its own, and rolls back
+  its synthetic rows.
 - [`test_penalty_assumptions.py`](../tests/test_penalty_assumptions.py): the published reduction percentage equals
   `(1 - factor) x 100`; the payment-file ratio equals the catalog ratio where both report; the penalty indicator
   follows the published rule up to ties; no critical access hospital is in the payment file; the two program years
@@ -1009,6 +1074,11 @@ instead, which is where two years are meant to meet, and they keep both.
 Some quantities are only meaningful for one hospital and, for a payment factor, one program year. The measures
 refuse to compute otherwise:
 
+- `Penalty Contribution`, `Penalty Uncapped %`, `Penalty Recomputed %`, `Top Contributing Condition`, `Contribution
+  Title` and `Recompute Note` (Phase 10, M12) use the same guard: visual 16 draws the per-condition contributions
+  in one colour (a magnitude, not the diverging ratio scale) and visual 17 shows the recomputed reduction with a
+  caption that says "matches", gives the residual, or names the uncapped sum "before the 3% cap"; the published
+  value in visual 8 is never replaced.
 - `Penalty Factor` returns a value only when `HASONEVALUE` is true for both the hospital id and the program FY in
   the filter context, so it can never be summed or averaged across hospitals. `Penalty %`, `Penalty At Cap` and
   the what-if measure are blank until one hospital and one year are chosen.
@@ -1063,6 +1133,9 @@ found and what was done, with a number (D01, D02, and so on). The entries are of
 - **Added structure.** A prior program year had to come from a dated archive snapshot (D58), and the method-change
   marker became a setting-driven view (D59).
 - **Method decisions that the spec left open,** such as using one peer set for every statistic (D36).
+- **Amendments from the addendum.** M6's "never recomputed" became "recomputed beside, never replaced" once the
+  profile showed the rule reproduces the published reduction (D68), and the profile's one surprise, indicator rows
+  with a withheld DRG payment ratio, became a listed class with honest `NULL`s (D69).
 
 Two entries are worth reading first, because they explain a lot of shape elsewhere in this document: D15 (why a
 withheld count is not a small one) and D39 (why Q09 is a correlation and not a category comparison). The log

@@ -2,6 +2,7 @@
 
 Date: 2026-12-29
 Status: Accepted
+Superseded in part by [ADR 0006](0006-penalty-attribution-as-a-reconciled-derivation.md): the reduction is now also recomputed from the per-condition inputs as a check beside the published factor, which remains the reported value.
 
 ## Context
 

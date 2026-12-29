@@ -649,6 +649,99 @@ def dw_section(states: list[str]) -> list[str]:
     return L
 
 
+def penalty_recompute_section(states: list[str]) -> list[str]:
+    """M12 on every hospital x program FY of the payment file (BUILD_SPEC_ADDENDUM 10.1): the reduction recomputed
+    from the per-condition inputs against the published one, nationally and in scope, read from
+    mart.penalty_recompute so the numbers here are the view's own."""
+    from hqbi import db
+
+    L = ["## Penalty recomputed from its per-condition inputs (M12)", ""]
+    try:
+        conn = db.connect()
+    except Exception as exc:  # noqa: BLE001 - reported in the document instead of crashing
+        L.append(f"Database not reachable when this profile was written ({str(exc).splitlines()[0][:160]}).")
+        L.append("")
+        return L
+    scope = "/".join(states)
+    scope_sql = ", ".join(repr(s) for s in states)
+    with conn:
+        cur = conn.cursor()
+        cur.execute("SELECT OBJECT_ID('mart.penalty_recompute')")
+        if cur.fetchone()[0] is None:
+            L.append("View `mart.penalty_recompute` is not built yet (`make transform`).")
+            L.append("")
+            return L
+        cur.execute("SELECT penalty_recompute_tolerance_pct FROM mart.scope_settings")
+        tol = cur.fetchone()[0]
+        L.append(f"Every row of `dw.fact_hrrp_penalty`, recomputed by `mart.penalty_recompute` (the definition behind "
+                 f"`vw_penalty`, F22 and T18): sum of the six M12 contributions, capped at 3, against the published "
+                 f"`penalty_pct`. 'Within tolerance' = |residual| ≤ `settings.penalty_recompute_tolerance_pct` = {tol}; "
+                 "'not recomputable' = an indicator row with a withheld input (D69). The published factor is the "
+                 "reported value; this is the check beside it.")
+        L.append("")
+        cur.execute(f"""
+            SELECT r.program_fy, CASE WHEN h.state IN ({scope_sql}) THEN 'in scope' ELSE 'other states' END AS part,
+                   COUNT(*), SUM(CASE WHEN r.recompute_matches = 1 THEN 1 ELSE 0 END),
+                   SUM(CASE WHEN r.recompute_matches = 0 THEN 1 ELSE 0 END),
+                   SUM(CASE WHEN r.recompute_matches IS NULL THEN 1 ELSE 0 END),
+                   MAX(ABS(r.recompute_residual_pct)), SUM(CAST(r.cap_binds_flag AS INT)), SUM(CAST(f.at_cap_flag AS INT)),
+                   SUM(CASE WHEN r.conditions_contributing = 0 THEN 1 ELSE 0 END)
+            FROM mart.penalty_recompute r
+            JOIN dw.fact_hrrp_penalty f ON f.hospital_key = r.hospital_key AND f.program_fy = r.program_fy
+            JOIN dw.dim_hospital h ON h.hospital_key = r.hospital_key
+            GROUP BY r.program_fy, CASE WHEN h.state IN ({scope_sql}) THEN 'in scope' ELSE 'other states' END
+            ORDER BY 1, 2""")
+        rows = [[str(fy), part if part != "in scope" else f"in scope ({scope})", f"{n:,}", f"{ok:,}", f"{bad:,}", f"{na:,}",
+                 "" if mx is None else f"{mx:.4f}", f"{cb:,}", f"{ac:,}", f"{zero:,}"]
+                for fy, part, n, ok, bad, na, mx, cb, ac, zero in cur.fetchall()]
+        L += _table(["program FY", "rows", "hospital-years", "within tolerance", "outside tolerance", "not recomputable",
+                     "largest abs residual (points)", "cap binds", "at cap (published)", "no contribution"], rows)
+        L.append("")
+        cur.execute("""
+            SELECT r.program_fy, h.state, h.facility_id, f.penalty_pct, r.penalty_recomputed_pct, r.recompute_residual_pct
+            FROM mart.penalty_recompute r
+            JOIN dw.fact_hrrp_penalty f ON f.hospital_key = r.hospital_key AND f.program_fy = r.program_fy
+            JOIN dw.dim_hospital h ON h.hospital_key = r.hospital_key
+            WHERE r.recompute_matches = 0 ORDER BY ABS(r.recompute_residual_pct) DESC, 1, 2, 3""")
+        outside = cur.fetchall()
+        L.append("Hospital-years outside the tolerance (a class to log in `docs/DEVIATIONS.md` if any appear):")
+        L.append("")
+        if outside:
+            L += _table(["program FY", "state", "facility id", "published %", "recomputed %", "residual"],
+                        [[str(a), b, f"`{c}`", f"{d}", f"{e:.4f}", f"{g:+.4f}"] for a, b, c, d, e, g in outside][:MAX_LISTED_REJECTS])
+        else:
+            L.append("None.")
+        L.append("")
+        cur.execute("""
+            SELECT pm.program_fy, h.state, h.facility_id, m.condition_code,
+                   CASE WHEN pm.drg_payment_ratio IS NULL THEN CONCAT('drg_payment_ratio: ', pm.drg_payment_ratio_reason)
+                        WHEN pm.err IS NULL THEN CONCAT('err: ', pm.err_reason)
+                        ELSE 'peer_group_median_err' END
+            FROM dw.fact_hrrp_penalty_measure pm
+            JOIN dw.dim_hospital h ON h.hospital_key = pm.hospital_key
+            JOIN dw.dim_measure m ON m.measure_key = pm.measure_key
+            WHERE pm.penalty_indicator = 1 AND (pm.drg_payment_ratio IS NULL OR pm.excess_vs_peer_median IS NULL)
+            ORDER BY 1, 2, 3, 4""")
+        withheld = cur.fetchall()
+        L.append("Indicator rows (CMS's Y) with a withheld input, which leave their hospital-year not recomputable (D69):")
+        L.append("")
+        if withheld:
+            L += _table(["program FY", "state", "facility id", "condition", "withheld input"],
+                        [[str(a), b, f"`{c}`", d, f"`{e}`"] for a, b, c, d, e in withheld][:MAX_LISTED_REJECTS])
+        else:
+            L.append("None.")
+        L.append("")
+        cur.execute("""
+            SELECT r.program_fy, COUNT(*) FROM mart.penalty_recompute r
+            JOIN dw.fact_hrrp_penalty f ON f.hospital_key = r.hospital_key AND f.program_fy = r.program_fy
+            WHERE CASE WHEN r.cap_binds_flag = 1 THEN 1 ELSE 0 END <> CASE WHEN f.at_cap_flag = 1 THEN 1 ELSE 0 END GROUP BY r.program_fy ORDER BY 1""")
+        disagree = cur.fetchall()
+        L.append("Hospital-years where the recomputed cap (uncapped sum above 3) and the published cap flag (factor 0.97) disagree: "
+                 + ("none." if not disagree else ", ".join(f"FY {fy}: {n:,}" for fy, n in disagree)))
+        L.append("")
+    return L
+
+
 def write_profile() -> Path:
     manifest = load_manifest()
     cfg = datasets_config()
@@ -692,6 +785,7 @@ def write_profile() -> Path:
     out += sections
     out += staging_section({k: v for k, v in entries.items() if k in cfg["datasets"]}, states)
     out += dw_section(states)
+    out += penalty_recompute_section(states)
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
     dest = DOCS_DIR / "DATA_PROFILE.md"
     dest.write_text("\n".join(out).rstrip() + "\n", encoding="utf-8")

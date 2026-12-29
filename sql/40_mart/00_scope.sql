@@ -12,6 +12,7 @@ SELECT
     CAST((SELECT value FROM stg.settings WHERE [key] = 'min_peers_for_z')          AS INT)          AS min_peers_for_z,
     CAST((SELECT value FROM stg.settings WHERE [key] = 'outlier_fence_multiplier') AS DECIMAL(4,2)) AS outlier_fence_multiplier,
     CAST((SELECT value FROM stg.settings WHERE [key] = 'method_break_after_fy')    AS SMALLINT)     AS method_break_after_fy,
+    CAST((SELECT value FROM stg.settings WHERE [key] = 'penalty_recompute_tolerance_pct') AS DECIMAL(6,4)) AS penalty_recompute_tolerance_pct,   -- M12: the recomputed reduction 'matches' the published one within this many percentage points
     (SELECT MAX(program_fy) FROM dw.fact_hrrp)                                                       AS current_hrrp_fy;   -- the newest HRRP program FY loaded (D58): single-year findings read this year
 GO
 -- The M5 method break (Phase 7, D58): from the first program FY after settings.method_break_after_fy CMS computes

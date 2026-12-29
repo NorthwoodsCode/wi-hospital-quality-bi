@@ -86,7 +86,9 @@ user types (assumed base operating DRG payments) by the hospital's penalty perce
 it is never derived from revenue, cost-report or discharge fields. The supplemental file also carries the
 per-condition inputs to the factor (eligible discharges, the payment file's own ERR, the CMS peer-group median
 ERR, a Y/N penalty indicator and the DRG payment ratio); `fact_hrrp_penalty_measure` and `vw_penalty_measure`
-reproduce them as published (D47, D52), and the factor itself is never recomputed from them.
+reproduce them as published (D47, D52). Since Phase 10 the reduction is also **recomputed from those inputs**
+(M12) and shown beside the published factor as a check; the published factor remains the reported value, and the
+recomputation never replaces it.
 
 ## Program years and the ratio join (M7)
 
@@ -161,6 +163,44 @@ side by side; the three rest on three different periods and populations, and not
 another. The survey and spending periods are calendar years and differ from the HRRP performance period; every
 row names its own.
 
+## Contribution by condition (M12) — Phase 10
+
+For one hospital and one program FY, using only columns of the payment adjustment file:
+
+```
+contribution_pct(c) = neutrality_modifier × drg_payment_ratio(c) × max(ERR(c) − peer_group_median_ERR(c), 0) × 100
+                      where the penalty indicator of condition c is Y; otherwise (N or NULL) 0
+penalty_uncapped_pct   = Σ contribution_pct(c) over the six conditions
+penalty_recomputed_pct = min(3, penalty_uncapped_pct)        -- 3 is the M6 cap (factor 0.97)
+```
+
+Rules that go with it:
+
+1. **The published factor is the reported fact (M6).** The recomputation is shown beside it as a check, never in
+   its place: `vw_penalty.penalty_pct` is the reported value, `penalty_recomputed_pct` the check, and
+   `recompute_residual_pct` their difference.
+2. The unit is **percentage points of base operating DRG payments**. No dollars (M6).
+3. `ERR` is the payment file's own ERR. The Provider Data Catalog ratio is never used here (M7).
+4. The unrounded contributions are summed, then the outputs are rounded. Summing rounded contributions drifts.
+5. When the cap binds (`cap_binds_flag`), contributions are shown uncapped and labelled; shares
+   (`contribution_share_pct`) are shares of the uncapped sum.
+6. A contribution describes one hospital's own payment base. Contributions are **never added or averaged across
+   hospitals**; finding F23 counts hospitals and takes a median, it does not sum.
+7. "Matches" (`recompute_matches`) means the absolute residual is within `settings.penalty_recompute_tolerance_pct`,
+   default 0.01: one unit of the factor's fourth published decimal.
+8. The cap is a program constant, not a setting. `at_cap_flag` writes it as the literal 0.97 in
+   `sql/30_dw/80_fact_hrrp_penalty.sql`; `mart.penalty_recompute` writes it once as 3, with a comment naming M6,
+   and T18 asserts the two agree.
+9. A Y indicator on a tie at four decimals (D52) contributes 0. A Y row with a withheld input (a `.` in the DRG
+   payment ratio, D69) leaves its contribution, and the whole hospital-year's recomputation, `NULL`: a partial sum
+   is never shown as a match.
+
+The formula is written once, in `mart.penalty_contribution` and `mart.penalty_recompute`
+(`sql/40_mart/70_vw_penalty.sql`); `vw_penalty`, `vw_penalty_measure`, Q16, findings F22 and F23, the profile
+section and T18 all read those. The `docs/DATA_PROFILE.md` section "Penalty recomputed from its per-condition
+inputs" reports how every hospital-year in the file reconciles, nationally and in scope; the numbers are the
+view's own, never typed here.
+
 ## Sources for the program rules
 
 The rules above come from `BUILD_SPEC.md` §8, which states them as the contract for this repository; the
@@ -170,7 +210,11 @@ Reduction Program page (cms.gov, Acute Inpatient PPS, HRRP) and in the variable-
 supplemental data files (the `.` convention, the 25-discharge minimum for a condition to count). The meaning
 of the HCAHPS star rating, linear mean score and answer percentages and of the MSPB score follows the
 Provider Data Catalog's data dictionaries for the two files and CMS's Care Compare measure descriptions
-(M11). Nothing in this file is derived from this repository's data; the data facts are in `docs/FINDINGS.md`.
+(M11). The contribution rule (M12) follows CMS's HRRP payment methodology as described in the HRRP payment
+methodology infographic on the same CMS page, the variable-description tab of the supplemental data files, and
+42 CFR 412.152 and 412.154 (the definitions of the excess readmission ratio and the payment adjustment factor);
+they are cited, not quoted. Nothing in this file is derived from this repository's data; the data facts are in
+`docs/FINDINGS.md`.
 
 ## Suppression
 

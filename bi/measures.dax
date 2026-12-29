@@ -105,6 +105,58 @@ Footer Text Penalty =
     & CONCATENATEX ( VALUES ( vw_penalty[program_fy] ), vw_penalty[program_fy], ", ", vw_penalty[program_fy], DESC )
     & "). Penalty = (1 - factor) x 100 of base operating DRG payments, capped at 3% (M6); a factor is joined to a ratio only on the same program FY (M7)."
 
+// Phase 10 (BUILD_SPEC_ADDENDUM, M12): the per-condition contribution and the recomputed reduction, read from
+// the view columns (the arithmetic is in SQL, sql/40_mart/70_vw_penalty.sql, and T18 checks it). Each measure is
+// blank unless exactly one hospital and one program FY are in the filter context, the guard the penalty measures
+// use, so a contribution is never summed across hospitals (M12 rule 6). The published factor stays the reported
+// value (visual 8); these feed the check beside it (visuals 16 and 17).
+Penalty Contribution =
+IF (
+    HASONEVALUE ( vw_penalty_measure[hospital_id] ) && HASONEVALUE ( vw_penalty_measure[program_fy] ),
+    SUM ( vw_penalty_measure[penalty_contribution_pct] )   // one condition in context: its contribution; the bars of visual 16 sum to the uncapped value
+)
+
+Penalty Uncapped % =
+IF (
+    HASONEVALUE ( vw_penalty[hospital_id] ) && HASONEVALUE ( vw_penalty[program_fy] ),
+    MIN ( vw_penalty[penalty_uncapped_pct] )
+)
+
+Penalty Recomputed % =
+IF (
+    HASONEVALUE ( vw_penalty[hospital_id] ) && HASONEVALUE ( vw_penalty[program_fy] ),
+    MIN ( vw_penalty[penalty_recomputed_pct] )
+)
+
+Top Contributing Condition =
+IF (
+    HASONEVALUE ( vw_penalty[hospital_id] ) && HASONEVALUE ( vw_penalty[program_fy] ),
+    MIN ( vw_penalty[top_contributing_condition] )
+)
+
+Contribution Title =
+"Contribution to the payment reduction by condition, program FY " & SELECTEDVALUE ( vw_penalty[program_fy], "(choose a year)" )
+    & " (percentage points of base operating DRG payments, M12)"
+
+Recompute Note =
+VAR _guard = HASONEVALUE ( vw_penalty[hospital_id] ) && HASONEVALUE ( vw_penalty[program_fy] )
+VAR _matches = IF ( _guard, MIN ( vw_penalty[recompute_matches] ) )
+VAR _cap = IF ( _guard, MIN ( vw_penalty[cap_binds_flag] ) )
+VAR _residual = IF ( _guard, MIN ( vw_penalty[recompute_residual_pct] ) )
+RETURN
+    IF (
+        _guard,
+        SWITCH (
+            TRUE (),
+            ISBLANK ( [Penalty Recomputed %] ), "not recomputable: a per-condition input is withheld on an indicator row (D69)",
+            _cap = 1,
+                "uncapped sum " & FORMAT ( [Penalty Uncapped %], "0.000" ) & " before the 3% cap"
+                    & IF ( _matches = 1, "; matches the published factor", "; differs from the published reduction by " & FORMAT ( _residual, "+0.0000;-0.0000" ) & " points" ),
+            _matches = 1, "recomputed from the per-condition inputs; matches the published factor",
+            "differs from the published reduction by " & FORMAT ( _residual, "+0.0000;-0.0000" ) & " points"
+        )
+    )
+
 // Phase 7: patient experience, spending and the year pair (M11, M5). Hospital-level values are blank unless one
 // hospital is in the filter context, so a star or a spending score is never summed or averaged across hospitals.
 Summary Star =

@@ -350,6 +350,36 @@ Query: `sql/findings/F21_year_over_year.sql`
 
 *The prior year's file comes from the Provider Data Catalog archive (D58); both years are the PDC ratio files, not the payment file. A change in reporting is not a change in readmissions. The M5 method break (a shorter performance period and a different population from the first program FY after settings.method_break_after_fy) is flagged on any pair of years that straddles it; see Q15 and vw_hrrp_trend.*
 
+## The payment reduction recomputed from its per-condition inputs (M12)
+
+Query: `sql/findings/F22_penalty_recompute.sql`
+
+- Program FY 2027: 64 of 64 WI hospital-years in the payment adjustment file recompute within 0.01 percentage points of the published reduction (0 with a per-condition input withheld on an indicator row; largest in-scope residual 0.0054 points; the 3% cap binds for 1); nationally 2,907 of 2,911 hospital-years recompute within the tolerance (4 with an input withheld), with a largest residual of 0.0061 points.
+- Program FY 2026: 64 of 64 WI hospital-years in the payment adjustment file recompute within 0.01 percentage points of the published reduction (0 with a per-condition input withheld on an indicator row; largest in-scope residual 0.0051 points; the 3% cap binds for 1); nationally 2,903 of 2,903 hospital-years recompute within the tolerance (0 with an input withheld), with a largest residual of 0.0063 points.
+
+*M12 recomputes the reduction as neutrality modifier x DRG payment ratio x max(ERR - CMS peer-group median ERR, 0) x 100, summed over the conditions CMS marks Y and capped at 3; the published factor stays the reported value and this is a check beside it (M6). The tolerance is settings.penalty_recompute_tolerance_pct, one unit of the factor's fourth published decimal; the residual is the recomputed minus the published percentage, in points, largest absolute value shown. A hospital-year is not recomputable when an indicator row has a withheld input (D69). The two program years are listed, not trended (M5).*
+
+## The condition behind each hospital's payment reduction (M12)
+
+Query: `sql/findings/F23_penalty_top_condition.sql`
+
+| state | program_fy | condition_code | hospitals_top_condition | hospitals_with_contribution | median_contribution_pct |
+|---|---|---|---|---|---|
+| WI | 2027 | PN | 13 | 19 | 0.1151 |
+| WI | 2027 | HF | 12 | 17 | 0.2137 |
+| WI | 2027 | COPD | 9 | 24 | 0.0307 |
+| WI | 2027 | HIPKNEE | 7 | 10 | 0.0488 |
+| WI | 2027 | AMI | 4 | 12 | 0.0546 |
+| WI | 2027 | CABG | 3 | 7 | 0.1516 |
+| WI | 2026 | PN | 12 | 24 | 0.1152 |
+| WI | 2026 | HF | 11 | 19 | 0.1283 |
+| WI | 2026 | AMI | 7 | 12 | 0.0964 |
+| WI | 2026 | COPD | 6 | 13 | 0.0212 |
+| WI | 2026 | HIPKNEE | 6 | 11 | 0.1635 |
+| WI | 2026 | CABG | 3 | 9 | 0.1001 |
+
+*One row per program FY x HRRP condition over in-scope hospitals in the payment adjustment file. 'Top' = the condition ranked first by its M12 contribution for that hospital-year (ties broken by condition code); 'with a contribution' = a contribution above 0, which needs CMS's Y indicator and an ERR above the peer-group median. The median is over the hospitals with a contribution, each a percentage of that hospital's own base operating DRG payments: contributions are never added or averaged across hospitals (M12 rule 6), so there is no column total. The two program years are listed, not trended (M5).*
+
 ## Data sources
 
 | Source | Dataset | Refreshed by CMS | Downloaded | Rows |

@@ -157,7 +157,7 @@ const MSPB_PERIOD = (T.mspb.find(r => r.period_label) || {}).period_label || '';
 /* ---------- footers (the DAX measures in bi/measures.dax, computed here from the same columns) ---------- */
 const FOOT = `Source: CMS Provider Data Catalog, Hospital Readmissions Reduction Program (program FY ${CUR_FY}), performance period ${PERIOD}; critical access hospitals are outside HRRP (M8); state peers are same-state reporting hospitals, not CMS peer groups (M3).`;
 const FOOT_UNPLANNED = "Source: CMS Provider Data Catalog, Unplanned Hospital Visits - Hospital; each measure has its own reporting period, shown per row (period_label). Scores, intervals and 'Compared to National' categories are shown as CMS publishes them (M10).";
-const FOOT_PENALTY = `Source: CMS IPPS final rule, HRRP supplemental data files (program FY ${PENALTY_FYS.join(', ')}). Penalty = (1 - factor) x 100 of base operating DRG payments, capped at 3% (M6); a factor is joined to a ratio only on the same program FY (M7).`;
+const FOOT_PENALTY = `Source: CMS IPPS final rule, HRRP supplemental data files (program FY ${PENALTY_FYS.join(', ')}). Penalty = (1 - factor) x 100 of base operating DRG payments, capped at 3% (M6); a factor is joined to a ratio only on the same program FY (M7); the reduction is recomputed from the per-condition inputs beside the published factor, which stays the reported value (M12).`;
 const FOOT_EXPERIENCE = `Sources: CMS Provider Data Catalog, Patient survey (HCAHPS) - Hospital (${HC_PERIOD}) and Medicare Spending Per Beneficiary - Hospital (${MSPB_PERIOD}); read beside the readmission ratios, never combined with them (M11).`;
 
 /* ---------- palette ---------- */
@@ -291,7 +291,7 @@ function divLegend(centre, span, what) {
 }
 
 /* horizontal ranked bars: rows [{label, value, colour, tip:[...]}], a reference line at ref */
-function hbars(rows, { ref, refLabel, decimals = 4, labelWidth = 230, domainLo, domainHi }) {
+function hbars(rows, { ref, refLabel, decimals = 4, labelWidth = 230, domainLo, domainHi, baseAt }) {
   return chart(w => {
     const rowH = 15, top = 22, bottom = 26, left = labelWidth, right = 56;
     const vals = rows.map(r => r.value);
@@ -301,7 +301,7 @@ function hbars(rows, { ref, refLabel, decimals = 4, labelWidth = 230, domainLo, 
     const x = v => left + (v - x0) / (x1 - x0) * pw;
     const svg = s('svg', { viewBox: `0 0 ${w} ${H}`, width: w, height: H, role: 'img' });
     niceTicks(x0, x1, 6).forEach(t => svg.append(s('line', { x1: x(t), x2: x(t), y1: top, y2: H - bottom, stroke: P.grid }), s('text', { x: x(t), y: H - bottom + 14, fill: P.ink2, 'font-size': 11, 'text-anchor': 'middle', text: fmt(t, 2) })));
-    const base = x(Math.max(x0, Math.min(x1, ref ?? x0)));
+    const base = x(Math.max(x0, Math.min(x1, ref ?? baseAt ?? x0)));
     rows.forEach((r, i) => {
       const y = top + i * rowH, bx = x(r.value), bw = Math.abs(bx - base), bh = rowH - 3;
       const g = s('g');
@@ -574,10 +574,25 @@ function page2() {
   const pm = T.penalty_measure.filter(r => r.hospital_id === id && r.program_fy === fy).sort(by('condition_code'));
   const pmCols = [
     { key: 'condition_code', label: 'Measure' }, { key: 'eligible_discharges', label: 'Eligible discharges', num: true, fmt: (v, r) => v == null ? (r.eligible_discharges_reason || '') : fInt(v) },
-    { key: 'supplemental_err', label: 'ERR (payment file)', num: true, fmt: v => fmt(v, 4) }, { key: 'cms_peer_group_median_err', label: 'Peer-group median ERR', num: true, fmt: v => fmt(v, 4) },
-    { key: 'excess_vs_peer_median', label: 'ERR minus median', num: true, fmt: v => fmt(v, 4) }, { key: 'penalty_indicator', label: 'Penalty indicator (CMS)', fmt: v => v == null ? '' : v === 1 ? 'Y' : 'N' },
-    { key: 'pdc_excess_readmission_ratio', label: 'PDC ratio, same FY', num: true, fmt: v => fmt(v, 4), blank: '—' }, { key: 'pdc_ratio_file_loaded', label: 'Ratio file loaded', fmt: yesno },
+    { key: 'supplemental_err', label: 'ERR (payment file)', num: true, fmt: v => fmt(v, 4) }, { key: 'cms_peer_group_median_err', label: 'Peer median ERR', num: true, fmt: v => fmt(v, 4) },
+    { key: 'excess_vs_peer_median', label: 'ERR − median', num: true, fmt: v => fmt(v, 4) }, { key: 'penalty_indicator', label: 'Indicator (CMS)', fmt: v => v == null ? '' : v === 1 ? 'Y' : 'N' },
+    { key: 'pdc_excess_readmission_ratio', label: 'PDC ratio, same FY', num: true, fmt: v => fmt(v, 4), blank: '—' }, { key: 'pdc_ratio_file_loaded', label: 'Ratio file', fmt: yesno },
+    { key: 'drg_payment_ratio', label: 'DRG payment ratio', num: true, fmt: (v, r) => v == null ? (r.drg_payment_ratio_reason || '') : fmt(v, 4) },
+    { key: 'penalty_contribution_pct', label: 'Contribution (pts)', num: true, fmt: v => fmt(v, 4), blank: 'withheld input', title: (v, r) => v == null ? 'an input is withheld on an indicator row, so nothing is recomputed for this hospital-year (D69)' : (r.penalty_indicator === 1 ? null : 'indicator N: contributes 0') },
+    { key: 'contribution_share_pct', label: 'Share', num: true, fmt: v => (v == null ? '' : fmt(v, 1) + '%'), title: v => (v == null ? 'no share: the uncapped sum is 0 or unknown' : 'share of the hospital-year\'s uncapped sum (M12)') },
   ];
+  /* visuals 16 and 17 (M12): the contribution bars and the recomputed reduction beside the published one */
+  const contribRows = pm.slice().sort((a, b) => ((b.penalty_contribution_pct ?? -1) - (a.penalty_contribution_pct ?? -1)) || a.condition_code.localeCompare(b.condition_code));
+  const bars = contribRows.map(r => ({ label: r.condition_code + (r.penalty_contribution_pct == null ? ' (withheld)' : r.penalty_indicator === 1 ? '' : ' (N)'), value: r.penalty_contribution_pct ?? 0, colour: r.penalty_contribution_pct == null ? P.mid : P.blue,
+    tip: [[r.penalty_contribution_pct == null ? 'not recomputable' : fmt(r.penalty_contribution_pct, 4) + ' points', `contribution, ${r.condition_code} (${CODE_NAME[r.condition_code] || ''})`], [r.contribution_share_pct == null ? '' : fmt(r.contribution_share_pct, 1) + '%', 'share of the uncapped sum'], null,
+      [r.penalty_indicator == null ? '' : r.penalty_indicator === 1 ? 'Y' : 'N', 'penalty indicator (CMS)'], [fmt(r.excess_vs_peer_median, 4), 'ERR minus peer-group median'], [r.drg_payment_ratio == null ? (r.drg_payment_ratio_reason || '') : fmt(r.drg_payment_ratio, 4), 'DRG payment ratio'], [fmt(r.neutrality_modifier, 4), 'neutrality modifier'], null,
+      ['modifier × DRG payment ratio × max(ERR − median, 0) × 100 where the indicator is Y (M12); this hospital\'s own payment base, never added across hospitals', '']] }));
+  const recomputed = penRow ? penRow.penalty_recomputed_pct : null;
+  const recomputeNote = !penRow ? 'this hospital has no row for this program FY'
+    : recomputed == null ? 'not recomputable: a per-condition input is withheld on an indicator row (D69)'
+    : penRow.cap_binds_flag === 1 ? `uncapped sum ${fmt(penRow.penalty_uncapped_pct, 3)} before the 3% cap${penRow.recompute_matches === 1 ? '; matches the published factor' : `; differs from the published reduction by ${(penRow.recompute_residual_pct > 0 ? '+' : '') + fmt(penRow.recompute_residual_pct, 4)} points`}`
+    : penRow.recompute_matches === 1 ? 'recomputed from the per-condition inputs; matches the published factor'
+    : `differs from the published reduction by ${(penRow.recompute_residual_pct > 0 ? '+' : '') + fmt(penRow.recompute_residual_pct, 4)} points`;
   /* experience and spending */
   const stars = T.hcahps_star.filter(r => r.hospital_id === id).sort((a, b) => (a.measure_id === 'H_STAR_RATING' ? -1 : b.measure_id === 'H_STAR_RATING' ? 1 : a.measure_id.localeCompare(b.measure_id)));
   const summary = stars.find(r => r.measure_id === 'H_STAR_RATING');
@@ -622,10 +637,14 @@ function page2() {
     h('div', { class: 'card tile span6' }, h('div', { class: 'label', text: 'What-if: reduction on the amount you enter' }),
       h('div', { style: { display: 'flex', gap: '12px', alignItems: 'baseline', flexWrap: 'wrap' } }, h('label', { style: { fontSize: '12px', color: 'var(--ink2)' } }, 'Assumed base operating DRG payments ($) ', whatifInput), h('div', { class: 'value', text: factor == null ? '—' : '$' + fInt(Math.round(whatif)) })),
       h('div', { class: 'sub', text: 'Dollars here come only from the amount entered above; the CMS files carry no payments (M6).' })),
+    card(8, `Contribution to the payment reduction by condition, program FY ${fy} (percentage points of base operating DRG payments, M12)`,
+      pm.length ? hbars(bars, { decimals: 4, labelWidth: 150, domainLo: 0, baseAt: 0 }) : pick('No condition rows for this hospital and year.'),
+      h('p', { class: 'note', text: 'One colour: a magnitude, not the ratio scale. Bars sum to the uncapped value in the card beside; when the 3% cap binds they are shown uncapped and the card says so (M12). Each bar is this hospital\'s own payment base: contributions are never added across hospitals. A grey "(withheld)" bar marks an indicator row whose input CMS withheld (D69).' })),
+    tile(4, 'Payment reduction recomputed from the per-condition inputs (M12)', !penRow ? 'not in the file' : recomputed == null ? 'not recomputable' : fmt(recomputed, 3) + '%', recomputeNote + (penRow && penRow.top_contributing_condition ? `. Top condition: ${penRow.top_contributing_condition} (${plain(penRow.conditions_contributing)} contributing)` : ''), !(penRow && recomputed != null)),
     card(12, 'Payment adjustment by program FY (M6)', pen.length ? table(penCols, pen) : pick('No payment rows for this hospital (critical access and other hospitals outside IPPS have none, M8).'),
       h('p', { class: 'note', text: 'Both years side by side, newest first. fy_label says which year matches the ratio file (M7). state_rank 1 = largest reduction among the state\'s hospitals in the file.' })),
-    card(12, `Conditions behind the factor, program FY ${fy} (payment-file values; PDC ratio for the same program FY only, M7)`, pm.length ? table(pmCols, pm) : pick('No condition rows for this hospital and year.'),
-      h('p', { class: 'note', text: 'A blank PDC ratio with "Ratio file loaded = no" is expected for the newer year; penalty_indicator is CMS\'s own Y/N (D52).' })),
+    card(12, `Conditions behind the factor, program FY ${fy} (payment-file values; PDC ratio for the same program FY only, M7)`, pm.length ? table(pmCols, pm, { scroll: true }) : pick('No condition rows for this hospital and year.'),
+      h('p', { class: 'note', text: 'A blank PDC ratio with "Ratio file loaded = no" is expected for the newer year; penalty_indicator is CMS\'s own Y/N (D52). The last three columns are the M12 inputs and outputs shown in the bars above.' })),
     note(12, 'Penalty note', 'The payment adjustment factor is CMS\'s; the penalty is (1 − factor) × 100 of base operating DRG payments, capped at 3%. CMS\'s peer groups (dual proportion, 1 to 5) appear here as published; the state ranks above use state peers (M3). The newer year\'s factors stand apart from the ratio file\'s year in the HRRP table above and are never joined to them (M7). From FY 2027 CMS uses Medicare Advantage plus fee-for-service stays over a shorter data period, so the two years above are listed, not trended (M5).'),
     footer(FOOT_PENALTY),
     tile(3, 'Summary star rating (CMS)', summary && summary.value != null ? fmt(summary.value, 0) + ' of 5' : 'not published', summary && summary.value == null ? `withheld: ${summary.not_reported_reason || ''}` : (summary ? `state rank ${fInt(summary.state_rank)} of ${fInt(summary.state_peer_n)}` : 'no survey rows'), !(summary && summary.value != null)),
@@ -690,6 +709,8 @@ function page3() {
   const penPctOk = T.penalty.every(r => r.payment_adjustment_factor == null || Math.abs(r.penalty_pct - (1 - r.payment_adjustment_factor) * 100) < 5e-4);
   const ratioYear = uniq(T.penalty_measure.filter(r => r.pdc_ratio_file_loaded === 1).map(r => r.program_fy));
   const pdcOk = T.penalty_measure.every(r => (r.pdc_ratio_file_loaded === 1 ? (r.pdc_excess_readmission_ratio == null || r.pdc_ratio_matches === 1) : r.pdc_excess_readmission_ratio == null));
+  const recomputable = T.penalty.filter(r => r.recompute_matches != null);
+  const recomputeMatched = recomputable.filter(r => r.recompute_matches === 1).length;
   const periods = uniq(T.hrrp_scorecard.map(r => JSON.stringify([r.program_fy, r.period_label]))).map(JSON.parse).sort((a, b) => a[0] - b[0]);
   const periodOk = periods.length > 1 ? periods[periods.length - 1][1] > periods[0][1] : true;
   const trendKeys = uniq(trendRows.map(r => r.hospital_id + '|' + r.condition_code)).length;
@@ -698,6 +719,7 @@ function page3() {
     ['Rows by layer: raw = stg + stg rejects and stg = dw + dw rejects for every source (Q12)', dqRows.every(r => r.check.startsWith('raw =')), `${fInt(dqRows.filter(r => r.check.startsWith('raw =')).length)} of ${fInt(dqRows.length)} sources`],
     ['Every hospital in vw_penalty.csv has at most one row per program FY, and penalty % = (1 − factor) × 100 on every row', penRowsOk && penPctOk, `${fInt(Object.keys(penByHosp).length)} hospitals, ${fInt(penYears)} program years`],
     ['A PDC ratio appears only for the ratio file\'s program FY and equals that hospital\'s ratio (M7)', pdcOk, `ratio file year${ratioYear.length === 1 ? '' : 's'}: ${ratioYear.join(', ') || 'none'}`],
+    ['The reduction recomputed from the per-condition inputs (M12) matches the published factor on every recomputable hospital-year in vw_penalty.csv', recomputeMatched === recomputable.length, `${fInt(recomputeMatched)} of ${fInt(T.penalty.length)} hospital-years matched; ${fInt(T.penalty.length - recomputable.length)} not recomputable (withheld input, D69)`],
     ['Ratio visuals read one program FY, the maximum in vw_hrrp_scorecard.csv, whose period is the later one', periodOk, `FY ${CUR_FY}, ${PERIOD}`],
     ['The year-over-year table has one row per hospital and measure for the current FY', trendKeys === trendRows.length, `${fInt(trendRows.length)} rows`],
     ['method_break_flag and break_note agree on every year-over-year row, and the M5 marker is drawn from the flag', T.hrrp_trend.every(r => (r.method_break_flag === 1) === (r.break_note != null)) && straddle === tr.some(r => r.method_break_flag === 1), `${fInt(T.hrrp_trend.filter(r => r.method_break_flag === 1).length)} flagged rows in the file; marker ${straddle ? 'drawn' : 'absent'} for ${S.trend}`],

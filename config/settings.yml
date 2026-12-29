@@ -12,3 +12,4 @@ method_break_after_fy: 2026    # M5: from program FY 2027 CMS computes the ratio
 ahrq_linkage_dir: data/raw/ahrq/2023   # owner-downloaded AHRQ Compendium 2023 Hospital Linkage File (BUILD_SPEC §3.3, DEVIATIONS D11)
 ahrq_source_url: "https://www.ahrq.gov/chsp/data-resources/compendium-2023.html"
 penalty_years: "ratio_fy_plus_newest"  # load the FY matching the ratio file plus the newest FY, labelled separately (M7)
+penalty_recompute_tolerance_pct: 0.01   # M12: |recomputed - published penalty %| within this = "matches"; one unit of the factor's fourth published decimal (ADDENDUM A9)

@@ -36,7 +36,9 @@ DECIMAL_COLUMNS = frozenset(
     score lower_estimate higher_estimate payment_adjustment_factor penalty_pct penalty_pct_published
     dual_proportion neutrality_modifier state_median_penalty_pct national_median_penalty_pct supplemental_err
     cms_peer_group_median_err excess_vs_peer_median drg_payment_ratio pdc_excess_readmission_ratio value
-    response_rate_pct state_median prior_ratio ratio_change prior_state_median prior_national_median""".split()
+    response_rate_pct state_median prior_ratio ratio_change prior_state_median prior_national_median
+    penalty_contribution_pct contribution_share_pct penalty_uncapped_pct penalty_recomputed_pct
+    recompute_residual_pct""".split()
 )
 INTEGER_COLUMNS = frozenset(
     """discharges readmissions state_rank state_peer_n national_quartile national_peer_n program_fy rows
@@ -47,7 +49,7 @@ INTEGER_COLUMNS = frozenset(
     is_critical_access has_emergency_services has_hrrp_rows has_unplanned_rows has_penalty_rows has_hcahps_rows
     has_mspb_rows state_tukey_outlier ratio_file_fy_matches reduction_flag at_cap_flag penalty_indicator
     pdc_ratio_file_loaded pdc_ratio_matches prior_excess_flag method_break_flag score_above_one_flag
-    present_flag""".split()
+    present_flag contribution_rank conditions_contributing recompute_matches cap_binds_flag""".split()
 )
 
 # Table in the page -> (export file stem, columns kept, row filter). Columns are the ones the build sheet's
@@ -98,7 +100,9 @@ TABLES: dict[str, tuple[str, tuple[str, ...], dict[str, str] | None]] = {
             "hospital_id hospital_name program_fy fy_label ratio_file_fy_matches payment_adjustment_factor "
             "penalty_pct penalty_pct_published reduction_flag at_cap_flag dual_proportion cms_peer_group "
             "measures_eligible measures_with_penalty_indicator state_rank state_peer_n state_median_penalty_pct "
-            "national_percentile national_peer_n national_median_penalty_pct penalty_basis"
+            "national_percentile national_peer_n national_median_penalty_pct penalty_uncapped_pct "
+            "penalty_recomputed_pct recompute_residual_pct recompute_matches cap_binds_flag conditions_contributing "
+            "top_contributing_condition penalty_basis"
         ).split(),
         None,
     ),
@@ -106,7 +110,8 @@ TABLES: dict[str, tuple[str, tuple[str, ...], dict[str, str] | None]] = {
         "vw_penalty_measure",
         (
             "hospital_id program_fy measure_id condition_code eligible_discharges eligible_discharges_reason "
-            "supplemental_err cms_peer_group_median_err excess_vs_peer_median penalty_indicator "
+            "supplemental_err cms_peer_group_median_err excess_vs_peer_median penalty_indicator drg_payment_ratio "
+            "drg_payment_ratio_reason neutrality_modifier penalty_contribution_pct contribution_share_pct contribution_rank "
             "pdc_excess_readmission_ratio pdc_ratio_file_loaded pdc_ratio_matches"
         ).split(),
         None,
@@ -153,7 +158,7 @@ TABLES: dict[str, tuple[str, tuple[str, ...], dict[str, str] | None]] = {
 
 # The screenshot targets: page, URL hash and viewport. Page 2 needs a hospital; the rule picks one without
 # ranking anything: the first by name (then CCN) among the hospitals with rows in every source.
-VIEWPORTS = {1: (1440, 1870), 2: (1440, 3800), 3: (1440, 3320)}
+VIEWPORTS = {1: (1440, 2010), 2: (1440, 4190), 3: (1440, 3780)}
 CHROME_CANDIDATES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome")
 ALL_SOURCE_FLAGS = ("has_hrrp_rows", "has_unplanned_rows", "has_penalty_rows", "has_hcahps_rows", "has_mspb_rows")
 
