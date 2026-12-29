@@ -19,6 +19,19 @@ never a typed year.
 
 ---
 
+
+The six parts, as the path every request takes:
+
+```mermaid
+flowchart LR
+    ask["Request as asked<br/>a sentence from a role"] --> qb["Questions back<br/>which hospitals, compared with whom,<br/>over which period, a rate or a ratio"]
+    qb --> def["Agreed definition<br/>the requester agrees to it<br/>before any query is written"]
+    def --> by["Answered by<br/>a query, a view,<br/>a dashboard visual"]
+    by --> cav["Caveats<br/>the method rules that apply"]
+    cav --> no["What this data cannot answer<br/>said plainly, with the reason"]
+    def -. "part of the ask has no data behind it" .-> dec["Declined in part<br/>with what can be answered instead"]
+```
+
 ## RQ1 "Are our heart failure readmissions getting worse?" (quality director)
 
 **Request as asked.** "Are our heart failure readmissions getting worse?"

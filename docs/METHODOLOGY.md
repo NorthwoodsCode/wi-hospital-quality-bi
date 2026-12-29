@@ -174,6 +174,23 @@ penalty_uncapped_pct   = Σ contribution_pct(c) over the six conditions
 penalty_recomputed_pct = min(3, penalty_uncapped_pct)        -- 3 is the M6 cap (factor 0.97)
 ```
 
+The same computation as a path, one hospital and one program FY at a time:
+
+```mermaid
+flowchart TD
+    inp["Payment adjustment file, per condition:<br/>ERR, CMS peer-group median ERR, DRG payment ratio,<br/>neutrality modifier, penalty indicator"] --> gate{"indicator Y, and ERR above<br/>the peer-group median?"}
+    gate -- "no: indicator N or NULL, or ERR at or below<br/>(a tie at four decimals too, D52)" --> zero["contribution = 0"]
+    gate -- "yes" --> wh{"every input published?"}
+    wh -- "a withheld input (D69)" --> nul["contribution NULL, and the whole hospital-year's<br/>recomputation, shares and ranks are NULL"]
+    wh -- "yes" --> con["contribution = modifier × DRG payment ratio<br/>× (ERR − median) × 100"]
+    zero --> sum["uncapped sum over the six conditions<br/>(unrounded, then rounded)"]
+    con --> sum
+    sum --> cap["recomputed = min(3, uncapped sum)"] --> cmp{"within the tolerance of the published<br/>reduction, (1 − factor) × 100?"}
+    cmp -- "yes" --> ok["recompute_matches = 1;<br/>the published factor stays the fact (M6)"]
+    cmp -- "no" --> res["recompute_matches = 0,<br/>residual shown beside the factor"]
+    sum --> sha["shares of the uncapped sum; rank with the condition code<br/>as tie-break; rank one is the condition behind the reduction"]
+```
+
 Rules that go with it:
 
 1. **The published factor is the reported fact (M6).** The recomputation is shown beside it as a check, never in

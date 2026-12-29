@@ -140,6 +140,28 @@ To see the dashboard without the BI tool: open [`bi/preview/index.html`](bi/prev
 
 ## Model
 
+Every number travels one path, and a test sits on every hop; nothing is typed in by hand at any stage.
+
+```mermaid
+flowchart LR
+    cms["CMS file<br/>as published, footnotes and all"] --> raw
+    raw["raw<br/>every column NVARCHAR,<br/>nothing changed"] --> stg
+    stg["stg<br/>typed; sentinel text becomes<br/>NULL plus a reason;<br/>bad rows go to a reject table"] --> dw
+    dw["dw<br/>star schema, natural keys,<br/>national"] --> mart
+    mart["mart<br/>vw_* views scoped to the state;<br/>peer statistics; thresholds<br/>from settings, not literals"] --> exp
+    exp["exports/*.csv"] --> prev["bi/preview<br/>every card computed<br/>in the browser"]
+    exp --> pbi["Power BI<br/>build sheet + measures.dax"]
+    mart --> find["docs/FINDINGS.md and the<br/>three README sentences,<br/>rendered by SQL"]
+    tRaw["T1 headers match config<br/>T12 the whole run is idempotent"] -.- raw
+    tStg["T2 CCN shape · T3 no sentinel text<br/>T5 raw = stg + rejects"] -.- stg
+    tDw["T4 keys unique · T7 no orphans<br/>T5 stg = dw + rejects"] -.- dw
+    tMart["T14 same-year join · T18 recomputation<br/>equals the published factor<br/>T20 summary equals the scorecard"] -.- mart
+    tExp["exports current ·<br/>committed preview equals the exports"] -.- exp
+    tDoc["doc tests · T19 no number<br/>in the request log"] -.- find
+    classDef guard stroke-dasharray: 4 4,font-size:12px
+    class tRaw,tStg,tDw,tMart,tExp,tDoc guard
+```
+
 ```mermaid
 erDiagram
     dim_health_system ||--o{ dim_hospital : has

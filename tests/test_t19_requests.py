@@ -116,7 +116,8 @@ def test_t19_every_query_view_rule_visual_and_name_exists():
             missing.append(f"page {page} visual {v}")
     objects = _mart_objects()
     known = _known_names()
-    for token in sorted(set(re.findall(r"`([^`]+)`", text))):
+    prose = re.sub(r"```.*?```", " ", text, flags=re.S)   # a fenced block (the Mermaid path) is not a backticked name; the digit rule still reads it
+    for token in sorted(set(re.findall(r"`([^`]+)`", prose))):
         if token.startswith("make "):
             target = token.split()[1]
             ok = re.search(rf"^{re.escape(target)}:", (REPO_ROOT / "Makefile").read_text(encoding="utf-8"), flags=re.M)
