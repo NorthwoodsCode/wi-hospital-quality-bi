@@ -110,6 +110,21 @@ def test_preview_says_what_it_is_and_embeds_data_safely():
     assert "DASHBOARD_BUILD_SHEET.md" in html
 
 
+def test_settings_row_ties_the_page_to_the_run_that_wrote_the_exports(payload):
+    """One row of thresholds from the same run as the other exports; the page reads the M12 tolerance from it."""
+    table = payload["tables"]["settings"]
+    assert len(table["rows"]) == 1
+    row = dict(zip(table["columns"], table["rows"][0], strict=True))
+    from hqbi.config import settings
+
+    cfg = settings()
+    assert row["penalty_recompute_tolerance_pct"] == pytest.approx(cfg["penalty_recompute_tolerance_pct"])
+    assert row["low_volume_threshold"] == cfg["low_volume_threshold"]
+    assert row["method_break_after_fy"] == cfg["method_break_after_fy"]
+    assert row["states"] == ",".join(cfg["states"])
+    assert isinstance(row["current_hrrp_fy"], int)
+
+
 def test_demo_hospital_is_the_first_by_name_with_rows_in_every_source(payload):
     rows = _csv_rows("vw_hospital")
     flags = ("has_hrrp_rows", "has_unplanned_rows", "has_penalty_rows", "has_hcahps_rows", "has_mspb_rows")

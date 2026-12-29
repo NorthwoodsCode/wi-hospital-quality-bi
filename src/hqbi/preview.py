@@ -42,7 +42,8 @@ DECIMAL_COLUMNS = frozenset(
     cms_peer_group_median_err excess_vs_peer_median drg_payment_ratio pdc_excess_readmission_ratio value
     response_rate_pct state_median prior_ratio ratio_change prior_state_median prior_national_median
     penalty_contribution_pct contribution_share_pct penalty_uncapped_pct penalty_recomputed_pct
-    recompute_residual_pct top_contribution_share_pct lowest_ratio highest_ratio""".split()
+    recompute_residual_pct top_contribution_share_pct lowest_ratio highest_ratio outlier_fence_multiplier
+    penalty_recompute_tolerance_pct""".split()
 )
 INTEGER_COLUMNS = frozenset(
     """discharges readmissions state_rank state_peer_n national_quartile national_peer_n program_fy rows
@@ -55,7 +56,7 @@ INTEGER_COLUMNS = frozenset(
     pdc_ratio_file_loaded pdc_ratio_matches prior_excess_flag method_break_flag score_above_one_flag
     present_flag contribution_rank conditions_contributing recompute_matches cap_binds_flag measures_with_rows
     measures_above_one measures_at_or_below_one measures_low_volume measures_unknown_volume
-    measures_state_tukey_outlier low_volume_threshold""".split()
+    measures_state_tukey_outlier low_volume_threshold min_peers_for_z method_break_after_fy current_hrrp_fy""".split()
 )
 
 # Table in the page -> (export file stem, columns kept, row filter). Columns are the ones the build sheet's
@@ -164,6 +165,13 @@ TABLES: dict[str, tuple[str, tuple[str, ...], dict[str, str] | None]] = {
         None,
     ),
     "coverage": ("vw_coverage", "hospital_id hospital_type dataset reason".split(), None),
+    # one row: the thresholds the mart read, from the same run as the other exports; the page shows the recompute
+    # tolerance beside the M12 check from here and never from a typed constant
+    "settings": (
+        "vw_scope_settings",
+        "states low_volume_threshold min_peers_for_z outlier_fence_multiplier method_break_after_fy penalty_recompute_tolerance_pct current_hrrp_fy".split(),
+        None,
+    ),
     "data_quality": (
         "vw_data_quality",
         "source layer_order layer rows source_file source_modified loaded_at".split(),

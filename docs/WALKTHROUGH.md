@@ -1065,9 +1065,16 @@ written by `make preview` ([`src/hqbi/preview.py`](../src/hqbi/preview.py)) from
 to GitHub Pages by [`.github/workflows/pages.yml`](../.github/workflows/pages.yml). The page embeds the rows the
 sheet's visuals need, typed the way the sheet's Power Query step types them (identifiers stay text, a blank is
 null), and computes every card, colour, reference line and footer in the browser, the same arithmetic as the DAX
-measures. It has the sheet's slicers as filters, its tooltip wording, a table view under every chart, a light and
+measures. It has the sheet's slicers as filters (with Reset filters on every page), its tooltip wording, a table view under every chart, a light and
 a dark palette, the sheet's own checks (§7) computed live on page 3, and deep links in the URL hash
-(`#page=2&hospital=<CCN>`).
+(`#page=2&hospital=<CCN>`). Page 1 opens with three findings sentences computed for the selection (how many reporting
+hospitals are above expected, with a ratio of exactly 1.0 counted at expected; the selection's median beside the
+state median the warehouse computed; how many ratios have a published discharge count). Page 2 shows the published
+reduction first and the recomputed one beside it with the residual and the tolerance it was judged against, read
+from `exports/vw_scope_settings.csv` (one row of the thresholds, from the same run as the other exports). Page 3 gives
+each source one of four reconciliation states, and a missing layer count is "Check unavailable", never a pass.
+These sentences and states are checked in a headless Chrome by `tests/test_preview_dom.py`, which builds pages from
+patched copies of the exports for the edge cases (a ratio of exactly 1.0, no reporter, a removed layer count).
 
 It is labelled, on the page and in the README, as a preview of the sheet and not as the dashboard file; the
 hand-built dashboard stays the owner's step. Nothing on it is typed: a test fails when the committed page differs

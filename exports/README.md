@@ -22,3 +22,8 @@ Medicare Spending Per Beneficiary file (D61).
 `vw_penalty_measure.csv` six rows per hospital and year, one per HRRP condition. Rows of the newer year carry no
 PDC ratio (`pdc_ratio_file_loaded` 0) because no hospital-level ratio file of that year is loaded; a factor is
 joined to a ratio only on the same program FY (M7).
+
+`vw_scope_settings.csv` is one row: the thresholds the mart read from `config/settings.yml` in the run that wrote the
+other files (`low_volume_threshold`, `min_peers_for_z`, `outlier_fence_multiplier`, `method_break_after_fy`,
+`penalty_recompute_tolerance_pct`, `current_hrrp_fy`, `states`). The rendered preview and the build sheet read the
+recompute tolerance from it, so the M12 check names the threshold it used and no constant is typed into a page.

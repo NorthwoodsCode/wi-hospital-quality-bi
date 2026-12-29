@@ -128,6 +128,10 @@ IF (
     MIN ( vw_penalty[penalty_recomputed_pct] )
 )
 
+// The tolerance the SQL used for recompute_matches (M12), read from the one-row vw_scope_settings table so the caption of
+// visual 17 names the threshold from the same run as the data, never a typed constant.
+Recompute Tolerance = MIN ( vw_scope_settings[penalty_recompute_tolerance_pct] )
+
 Top Contributing Condition =
 IF (
     HASONEVALUE ( vw_penalty[hospital_id] ) && HASONEVALUE ( vw_penalty[program_fy] ),
