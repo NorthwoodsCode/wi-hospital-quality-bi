@@ -4,7 +4,7 @@
 
 A small, reproducible healthcare BI project built spec-first from [`BUILD_SPEC.md`](BUILD_SPEC.md): CMS public data lands in SQL Server, T-SQL builds a star schema and the analytics, flat semantic views feed a hand-built dashboard.
 
-**Status:** Phase 0 (scaffold) complete. The README is rewritten with real, query-generated numbers at Phase 4.
+**Status:** Phase 0 built (its `make up` gate check is pending a Docker host, see D01 in `docs/DEVIATIONS.md`) and Phase 1 complete (ingest and profile of the CMS files, see `docs/DATA_PROFILE.md`). Phases 2 onward need SQL Server running. The README is rewritten with real, query-generated numbers at Phase 4.
 
 ## What this will show
 

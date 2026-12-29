@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import csv
 import re
+import sys
 from collections import Counter
 from pathlib import Path
 
 from hqbi.catalog import header_diff, load_manifest
 from hqbi.config import DOCS_DIR, REPO_ROOT, datasets_config, settings
 
+# Numeric grammar: optional minus, digits, optional decimal part. Anything else ('+5', '1,234', '.5',
+# '1e3', padded spaces) is listed as a non-numeric value on purpose, so nothing is silently accepted.
 NUM_RE = re.compile(r"^-?\d+(\.\d+)?$")
 DATE_PATTERNS = (
     ("MM/DD/YYYY", re.compile(r"^\d{2}/\d{2}/\d{4}$")),
@@ -113,9 +116,13 @@ def profile_file(path: Path, natural_key: list[str], states: list[str], pairs: l
     cah_ccn_34: Counter[str] = Counter()
     scope_cah_ccn_34: Counter[str] = Counter()
     scope_facilities: set[str] = set()
+    ragged = 0
     with path.open("r", encoding="utf-8-sig", newline="") as fh:
         reader = csv.reader(fh)
-        header = next(reader)
+        header = next(reader, None)
+        if not header:
+            raise SystemExit(f"{path}: empty file, no header row")
+        width = len(header)
         cols = [ColumnProfile(h) for h in header]
         idx = {h: i for i, h in enumerate(header)}
         key_idx = [idx[k] for k in natural_key if k in idx]
@@ -127,6 +134,9 @@ def profile_file(path: Path, natural_key: list[str], states: list[str], pairs: l
             pair_counts[(a, b)] = Counter()
         for row in reader:
             rows += 1
+            if len(row) != width:   # padded or truncated to the header width, and counted
+                ragged += 1
+                row = (row + [""] * width)[:width]
             for a, b, ia, ib in pair_idx:
                 pair_counts[(a, b)][(_num_state(row[ia]), _num_state(row[ib]))] += 1
             in_scope = state_idx is not None and row[state_idx].strip() in states
@@ -146,6 +156,7 @@ def profile_file(path: Path, natural_key: list[str], states: list[str], pairs: l
     return {
         "header": header,
         "rows": rows,
+        "ragged": ragged,
         "scope_rows": scope_rows,
         "scope_facilities": len(scope_facilities),
         "columns": cols,
@@ -164,14 +175,22 @@ def _num_state(v: str) -> str:
     return "numeric" if NUM_RE.match(v) else f"non-numeric ({v})"
 
 
+def _cell(c: object) -> str:
+    """One markdown table cell: pipes escaped, line breaks flattened."""
+    return str(c).replace("\r", " ").replace("\n", " ").replace("|", "\\|")
+
+
 def _table(headers: list[str], rows: list[list[str]]) -> list[str]:
-    out = ["| " + " | ".join(headers) + " |", "|" + "|".join("---" for _ in headers) + "|"]
-    out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
+    out = ["| " + " | ".join(_cell(h) for h in headers) + " |", "|" + "|".join("---" for _ in headers) + "|"]
+    out += ["| " + " | ".join(_cell(c) for c in r) + " |" for r in rows]
     return out
 
 
 def _code(v: str) -> str:
-    return "(empty)" if v == "" else "`" + v.replace("|", "\\|") + "`"
+    """A data value as a code span; a value containing a backtick gets a double-backtick fence."""
+    if v == "":
+        return "(empty)"
+    return f"`` {v} ``" if "`" in v else f"`{v}`"
 
 
 def render_dataset(key: str, entry: dict, ds_cfg: dict, prof: dict, states: list[str]) -> list[str]:
@@ -189,7 +208,7 @@ def render_dataset(key: str, entry: dict, ds_cfg: dict, prof: dict, states: list
         ["bytes", f"{entry['bytes']:,}"],
         ["sha256", f"`{entry['sha256']}`"],
         ["data rows", f"{prof['rows']:,}"],
-        ["rows with a different width than the header", str(entry.get("ragged_rows", 0))],
+        ["rows padded or truncated to the header width", str(prof["ragged"])],
         ["columns", str(len(prof["header"]))],
     ]
     if "program_fy" in entry:
@@ -353,7 +372,10 @@ def write_profile() -> Path:
     summary_rows = []
     sections: list[str] = []
     for key, entry in entries.items():
-        ds_cfg = cfg["datasets"][key]
+        ds_cfg = cfg["datasets"].get(key)
+        if ds_cfg is None:
+            print(f"WARNING {key}: in data/manifest.json but not in config/datasets.yml; skipped", file=sys.stderr)
+            continue
         path = REPO_ROOT / entry["file"]
         if not path.exists():
             raise SystemExit(f"{key}: {entry['file']} is missing; run `make ingest`")

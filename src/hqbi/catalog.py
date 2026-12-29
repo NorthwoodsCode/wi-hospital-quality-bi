@@ -127,7 +127,9 @@ def csv_shape(path: Path) -> tuple[list[str], int, int]:
     """Header, data-row count and count of rows whose width differs from the header."""
     with path.open("r", encoding="utf-8-sig", newline="") as fh:
         reader = csv.reader(fh)
-        header = next(reader)
+        header = next(reader, None)
+        if not header:
+            raise SystemExit(f"{path}: empty file, no header row")
         rows = ragged = 0
         for row in reader:
             rows += 1
@@ -138,7 +140,11 @@ def csv_shape(path: Path) -> tuple[list[str], int, int]:
 
 def download(res: Resolution, force: bool = False) -> tuple[Path, bool]:
     """Fetch the CSV to data/raw/<key>/<modified>/<file>; reuse an existing file unless force."""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", res.modified or ""):
+        raise SystemExit(f"{res.key}: unexpected 'modified' value {res.modified!r} in the catalog metadata")
     filename = Path(urlparse(res.download_url).path).name
+    if not filename or not filename.lower().endswith(".csv"):
+        raise SystemExit(f"{res.key}: download URL does not name a CSV file: {res.download_url}")
     dest = RAW_DIR / res.key / res.modified / filename
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists() and not force:
@@ -146,9 +152,16 @@ def download(res: Resolution, force: bool = False) -> tuple[Path, bool]:
     tmp = dest.with_name(dest.name + ".part")
     with SESSION.get(res.download_url, stream=True, timeout=TIMEOUT) as r:
         r.raise_for_status()
+        # Content-Length is only comparable when the body is not transfer-encoded.
+        expected = int(r.headers.get("Content-Length") or 0) if not r.headers.get("Content-Encoding") else 0
+        written = 0
         with tmp.open("wb") as fh:
             for chunk in r.iter_content(1 << 20):
                 fh.write(chunk)
+                written += len(chunk)
+    if expected and written != expected:
+        tmp.unlink(missing_ok=True)
+        raise SystemExit(f"{res.key}: short download, {written} of {expected} bytes")
     tmp.replace(dest)
     return dest, True
 
@@ -165,13 +178,28 @@ def default_keys(cfg: dict, st: dict) -> list[str]:
     return [k for k, d in cfg["datasets"].items() if d.get("required") and int(d.get("phase", 99)) <= phase]
 
 
+def write_manifest(cfg: dict, entries: dict) -> None:
+    manifest = {"api_base": cfg["api_base"], "datasets": dict(sorted(entries.items()))}
+    MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with MANIFEST_PATH.open("w", encoding="utf-8") as fh:
+        json.dump(manifest, fh, indent=2, sort_keys=True)
+        fh.write("\n")
+
+
 def ingest(keys: list[str] | None = None, force: bool = False) -> dict:
     cfg = datasets_config()
     st = settings()
+    explicit = bool(keys)
     keys = keys or default_keys(cfg, st)
     unknown = [k for k in keys if k not in cfg["datasets"]]
     if unknown:
         raise SystemExit(f"unknown dataset key(s): {unknown}; known: {sorted(cfg['datasets'])}")
+    if explicit:
+        phase = int(st.get("pipeline_phase", 1))
+        for k in keys:
+            if int(cfg["datasets"][k].get("phase", 99)) > phase:
+                print(f"NOTE {k}: phase {cfg['datasets'][k]['phase']} dataset fetched ahead of settings.pipeline_phase={phase}",
+                      file=sys.stderr)
 
     manifest = load_manifest()
     entries = manifest.get("datasets", {})
@@ -180,6 +208,10 @@ def ingest(keys: list[str] | None = None, force: bool = False) -> dict:
         res = resolve(key, cfg)
         path, fetched = download(res, force)
         sha, nbytes = sha256_of(path)
+        old = entries.get(key)
+        if not fetched and old and old.get("modified") == res.modified and old.get("sha256") != sha:
+            print(f"WARNING {key}: {path.name} on disk differs from the hash recorded for the same catalog "
+                  f"'modified' date; re-run with --force to fetch it again", file=sys.stderr)
         header, rows, ragged = csv_shape(path)
         entry = {
             **asdict(res),
@@ -193,7 +225,6 @@ def ingest(keys: list[str] | None = None, force: bool = False) -> dict:
         }
         if ds.get("program_fy_regex"):
             entry["program_fy"] = program_fy_from_filename(path.name, ds["program_fy_regex"])
-        old = entries.get(key)
         entry["downloaded_at"] = (
             old["downloaded_at"] if old and old.get("sha256") == sha and old.get("downloaded_at")
             else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -202,15 +233,11 @@ def ingest(keys: list[str] | None = None, force: bool = False) -> dict:
         for line in diff:
             print(f"WARNING {key}: header differs from config/datasets.yml: {line}", file=sys.stderr)
         entries[key] = entry
+        write_manifest(cfg, entries)   # after every key, so an error on a later key loses nothing
         status = "downloaded" if fetched else "reused"
         fy = f" FY{entry['program_fy']}" if "program_fy" in entry else ""
         print(f"{key:10s} {entry['id']}  {entry['title']!r} modified {entry['modified']}{fy}  "
               f"{rows} rows x {len(header)} cols  {status}  [{res.resolved_by}]")
 
-    manifest = {"api_base": cfg["api_base"], "datasets": dict(sorted(entries.items()))}
-    MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with MANIFEST_PATH.open("w", encoding="utf-8") as fh:
-        json.dump(manifest, fh, indent=2, sort_keys=True)
-        fh.write("\n")
     print(f"wrote {MANIFEST_PATH.relative_to(REPO_ROOT)}")
-    return manifest
+    return load_manifest()
