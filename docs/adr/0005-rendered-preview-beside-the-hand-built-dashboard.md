@@ -50,3 +50,25 @@ hairline, and hover and keyboard focus show the same tooltip.
   substitutes them into a template.
 - When the owner completes H3 and H4, the tool's screenshots replace or join the preview renders, and the preview
   stays as the no-tool way to read the sheet.
+
+## Amendment (2026-12-29): the preview as the report a viewer opens
+
+The page is what people open, so it now reads as a report rather than as a developer's rendering of a sheet:
+
+- **Two views, one page.** It opens in a Business view (plain labels; identifiers, source files and method
+  references out of the way) with a Technical view beside it (CMS measure ids, source files, method references,
+  calculation details and layer names inline), switched at the top or by `view=technical` in the URL hash. One
+  display dictionary in the template maps each label, condition code, coverage reason, mapping source and layer
+  name to its plain reading and falls back to the source's own label for an unknown code. Database names, export
+  keys, codes in links and the visual 18 sentence templates (T20) never change.
+- **Title and disclosure.** The title names the subject, not the repository. The sentence "a rendered preview of
+  the build sheet, not the dashboard file" stays at the top as the subtitle, the full disclosure (what the page
+  is, how to read the measures, where the data comes from, the two views) sits under "About this report", and the
+  footer keeps the sources and the non-affiliation line. `tests/test_preview.py` still requires the phrases.
+- **Beyond the sheet.** The page adds what the sheet has no visual for (findings sentences, the meaning of 1.0,
+  Reset filters, four reconciliation states, the thresholds line); the sheet's §6a lists them so the hand-built
+  dashboard is not held to them. H3 and H4 stay the owner's steps, now optional and deferred.
+
+Still true: nothing is typed, the same data, filters and numbers appear in both views, the exports test and the
+Pages diff hold. Recorded as D74 (the extras and the exported settings row) and D75 (the views, title and
+disclosure). What a viewer sees in each view is checked in a headless Chrome by `tests/test_preview_dom.py`.

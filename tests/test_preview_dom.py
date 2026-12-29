@@ -64,7 +64,7 @@ def test_findings_sentences_match_the_exports_for_the_default_selection(chrome):
     text = text_of(dom(committed_page(), "#page=1&measure=HF", chrome=chrome))
     assert f"{above} of {len(rated)} reporting hospitals are above expected (ratio above 1.0)" in text
     assert f"{at} at expected (exactly 1.0), {below} below." in text
-    assert f"low-volume results excluded (M3), is {float(state_median.pop()):.4f}" in text   # the value is its own element; no period follows in the flattened text
+    assert f"low-volume results excluded, is {float(state_median.pop()):.4f}" in text   # the value is its own element; no period follows in the flattened text
     assert f"{with_count} of {len(reported)} reported ratios have a published discharge count; {len(reported) - with_count} withheld" in text
     assert f"readmissions measured over {reported[0]['period_label']}" in text
 
@@ -110,7 +110,7 @@ def test_a_ratio_of_exactly_one_sits_at_expected_not_above(chrome, tmp_path):
     text = text_of(markup)
     assert f"{above_before - 1} of {len(reported)} reporting hospitals are above expected" in text
     assert f"{already_at + 1} at expected (exactly 1.0)" in text
-    page3 = text_of(dom(render_page(exports, tmp_path), "#page=3", chrome=chrome))
+    page3 = text_of(dom(render_page(exports, tmp_path), "#page=3&view=technical", chrome=chrome))
     assert re.search(r"does not hold\s+excess_flag equals ratio > 1.0", page3), "the stale flag must fail the live check"
 
 
@@ -194,15 +194,16 @@ def test_reconciliation_statuses_never_pass_on_missing_or_unequal_counts(chrome,
         return out
 
     patch_csv(exports, "vw_data_quality", patch)
-    markup = dom(render_page(exports, tmp_path), "#page=3", chrome=chrome)
+    markup = dom(render_page(exports, tmp_path), "#page=3&view=technical", chrome=chrome)
     text = text_of(markup)
     assert "Check unavailable" in text and "no dw_reject count in the file" in text
     assert "Counts do not reconcile" in text and "stg − (dw + rejects) = -7" in text
     assert "raw − (stg + rejects) = -3" in text
     assert re.search(r"does not hold\s+Rows by layer", text), "the live check must fail when a source cannot be reconciled"
-    committed = text_of(dom(committed_page(), "#page=3", chrome=chrome))
+    committed = text_of(dom(committed_page(), "#page=3&view=technical", chrome=chrome))
     assert "Check unavailable" not in committed and "Counts do not reconcile" not in committed
     assert re.search(r"holds\s+Rows by layer", committed)
+    assert re.search(r"holds\s+Every source is accounted for", text_of(dom(committed_page(), "#page=3", chrome=chrome))), "the Business view states the same check in words"
     counts = {}
     for r in read_csv("vw_data_quality"):
         counts.setdefault(r["source"], {})[r["layer"]] = int(r["rows"])
@@ -226,16 +227,18 @@ def test_a_flipped_match_flag_fails_the_tolerance_check(chrome, tmp_path, demo):
         return rows
 
     patch_csv(exports, "vw_penalty", patch)
-    text = text_of(dom(render_page(exports, tmp_path), "#page=3", chrome=chrome))
+    text = text_of(dom(render_page(exports, tmp_path), "#page=3&view=technical", chrome=chrome))
     assert re.search(r"does not hold\s+recompute_matches agrees", text)
-    committed = text_of(dom(committed_page(), "#page=3", chrome=chrome))
+    committed = text_of(dom(committed_page(), "#page=3&view=technical", chrome=chrome))
     assert re.search(r"holds\s+recompute_matches agrees", committed)
 
 
 def test_recompute_card_shows_the_exported_tolerance(chrome, demo):
-    text = text_of(dom(committed_page(), f"#page=2&hospital={demo}", chrome=chrome))
+    text = text_of(dom(committed_page(), f"#page=2&hospital={demo}&view=technical", chrome=chrome))
     tolerance = settings()["penalty_recompute_tolerance_pct"]
     assert f"the configured tolerance is {tolerance:.4f} percentage points (vw_scope_settings.csv)" in text
+    business = text_of(dom(committed_page(), f"#page=2&hospital={demo}", chrome=chrome))
+    assert f"the configured tolerance is {tolerance:.4f} percentage points" in business and "vw_scope_settings" not in business, "the Business view names no file"
     newest = max(int(r["program_fy"]) for r in read_csv("vw_penalty"))
     row = next(r for r in read_csv("vw_penalty") if r["hospital_id"] == demo and int(r["program_fy"]) == newest)
     expected = "Cannot recompute" if row["penalty_recomputed_pct"] == "" else "Within tolerance" if row["recompute_matches"] == "1" else "Outside tolerance"
@@ -257,3 +260,51 @@ def test_a_hospital_outside_the_chosen_system_is_not_kept_selected(chrome, demo)
     assert "Choose a hospital above" in text
     kept = text_of(dom(committed_page(), f"#page=2&hospital={demo}&system={mine}", chrome=chrome))
     assert "Choose a hospital above" not in kept
+
+
+def test_business_view_is_the_default_and_technical_is_a_switch(chrome):
+    """One page, two readings (D75): Business labels by default and for an invalid view; Technical shows the sheet's
+    names, ids and method references. The numbers do not change between them."""
+    page = committed_page()
+    business = text_of(dom(page, "#page=1&measure=HF", chrome=chrome))
+    technical = text_of(dom(page, "#page=1&measure=HF&view=technical", chrome=chrome))
+    invalid = text_of(dom(page, "#page=1&measure=HF&view=whatever", chrome=chrome))
+    assert "Wisconsin hospital quality and Medicare payment adjustments" in business
+    assert "About this report" in business and "a rendered preview of the build sheet, not the dashboard file" in business
+    for label in ("Readmissions overview", "Hospital profile", "Data quality & coverage", "Condition or procedure", "Hospitals selected",
+                  "Hospitals with a published ratio", "Hospitals above expected", "Median for selected hospitals", "Heart failure",
+                  "Readmission ratio by discharge volume", "Who is included in the comparison?"):
+        assert label in business, label
+    for absent in ("1 · State overview", "READM-30-HF-HRRP", "Hospitals in scope", "Share of results above 1.0", "Peer groups (M3)", " CCN "):
+        assert absent not in business, absent
+    assert not re.search(r"\((?:M|D|Q)\d+", business), "no method reference in the Business view of page 1"
+    for label in ("1 · State overview", "2 · Hospital drill-down", "3 · Data quality and coverage", "Measure (condition): CMS measure id", "Hospitals in scope",
+                  "Hospitals reporting this measure", "Share of results above 1.0", "Median ratio", "HF: READM-30-HF-HRRP",
+                  "Ratio vs discharges: small volumes scatter more (M2)", "Peer groups (M3)", "CCN", "Rank basis", "(visual 7)"):
+        assert label in technical, label
+    assert "Readmissions overview" in invalid and "Hospitals in scope" not in invalid, "an invalid view reads as Business"
+    # the numbers are the same in both views
+    for sentence in (re.search(r"\d+ of \d+ reporting hospitals are above expected \(ratio above 1\.0\): [\d.]+%", business).group(0),):
+        assert sentence in technical
+
+
+def test_business_words_replace_tokens_on_the_profile_and_quality_pages(chrome, demo):
+    page = committed_page()
+    profile_b = text_of(dom(page, f"#page=2&hospital={demo}", chrome=chrome))
+    profile_t = text_of(dom(page, f"#page=2&hospital={demo}&view=technical", chrome=chrome))
+    assert "Readmission ratios by condition" in profile_b and "Affiliation source" in profile_b and "Hospitals compared" in profile_b
+    assert "Standard deviations from state mean" in profile_b and "Medicare payment adjustment" in profile_b
+    assert "System mapping source" not in profile_b and "visual 18" not in profile_b and "ahrq_2023" not in profile_b
+    assert "HRRP measures (" in profile_t and "System mapping source" in profile_t and "visual 18" in profile_t and "Payment adjustment (M6, M7)" in profile_t
+    # the fixed summary sentences (T20) read the same in both views
+    summary = re.search(r"Program FY \d{4} \([^)]+\): \d+ of \d+ HRRP measures reported[^.]*\.", profile_b).group(0)
+    assert summary in profile_t
+    quality_b = text_of(dom(page, "#page=3", chrome=chrome))
+    quality_t = text_of(dom(page, "#page=3&view=technical", chrome=chrome))
+    for label in ("Are all source records accounted for?", "Source rows", "Staged rows", "Rejected during validation", "Warehouse rows",
+                  "Outside this program (critical access hospital)", "Absent from this dataset", "Where the health-system labels come from", "Affiliation unreviewed"):
+        assert label in quality_b, label
+    for absent in ("critical_access_exempt", "stg_reject", "Q12 identities", "About this preview", "ahrq_2023"):
+        assert absent not in quality_b, absent
+    for label in ("Rows by layer: raw = stg + stg rejects, stg = dw + dw rejects (Q12)", "stg_reject", "critical_access_exempt", "About this preview", "ahrq_2023"):
+        assert label in quality_t, label

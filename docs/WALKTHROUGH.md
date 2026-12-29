@@ -16,7 +16,7 @@ same thing:
 |---|---|---|
 | R1 to R12 | Cleaning rules for the staging layer (trim, sentinels, keys, rejects) | [BUILD_SPEC.md](../BUILD_SPEC.md) section 6, applied in [`sql/20_stg/`](../sql/20_stg/) |
 | M1 to M12 | Method rules (what a ratio is, peers, the method change, the penalty) | [METHODOLOGY.md](METHODOLOGY.md) |
-| D01 to D74 | Deviations: places where the data or the environment overrode the spec | [DEVIATIONS.md](DEVIATIONS.md) |
+| D01 to D75 | Deviations: places where the data or the environment overrode the spec | [DEVIATIONS.md](DEVIATIONS.md) |
 | T1 to T20 | The numbered tests | [`tests/`](../tests/), summarised in section 6 below |
 | C1 to C8, H0 to H6 | Hard constraints and the steps only the owner can do | [BUILD_SPEC.md](../BUILD_SPEC.md) sections 2 and 14 |
 
@@ -1075,6 +1075,15 @@ from `exports/vw_scope_settings.csv` (one row of the thresholds, from the same r
 each source one of four reconciliation states, and a missing layer count is "Check unavailable", never a pass.
 These sentences and states are checked in a headless Chrome by `tests/test_preview_dom.py`, which builds pages from
 patched copies of the exports for the edge cases (a ratio of exactly 1.0, no reporter, a removed layer count).
+
+The page opens in a **Business** view (plain labels: "Heart failure", "Hospitals selected", "Are all source records
+accounted for?"; identifiers, source files and method references out of the way) and switches to a **Technical** view
+(CMS measure ids, source files, the M and D references, calculation details, layer names) at the top or with
+`view=technical` in the hash. One display dictionary in the template maps each label, code, coverage reason,
+mapping source and layer name; an unknown code falls back to the source's own label; database names, export keys
+and the visual 18 sentence templates never change (D75, ADR 0005 amendment). The title names the subject, the
+subtitle still says it is a rendered preview of the build sheet and not the dashboard file, and "About this report"
+holds the full disclosure; the DOM tests read both views.
 
 It is labelled, on the page and in the README, as a preview of the sheet and not as the dashboard file; the
 hand-built dashboard stays the owner's step. Nothing on it is typed: a test fails when the committed page differs

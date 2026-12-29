@@ -202,6 +202,25 @@ the four reconciliation states on page 3 visual 1 and the thresholds line from `
 preview extras, not sheet visuals: the hand-built dashboard (H3) is complete without them, and may add them as
 cards and text boxes from the same columns.
 
+The preview also reads this sheet's labels in two ways (D75): a **Business** view, the default, and a **Technical** view
+that uses the names in this sheet. Database names, export keys and codes in links never change; only what a label says.
+An unknown code falls back to the source's own label. The visual 18 templates are the same in both views (T20).
+
+| This sheet (Technical view) | Business view |
+|---|---|
+| State overview / Hospital drill-down / Data quality and coverage | Readmissions overview / Hospital profile / Data quality & coverage |
+| Measure (condition): CMS measure id | Condition or procedure; `AMI`, `CABG`, `COPD`, `HF`, `HIPKNEE`, `PN` read Heart attack, Coronary artery bypass graft surgery, Chronic obstructive pulmonary disease (COPD), Heart failure, Hip or knee replacement, Pneumonia |
+| Hospitals in scope / Hospitals reporting this measure | Hospitals selected / Hospitals with a published ratio |
+| Share of results above 1.0 / Median ratio | Hospitals above expected / Median for selected hospitals |
+| Ratio vs discharges: small volumes scatter more (M2) | Readmission ratio by discharge volume |
+| Every HRRP measure at once / Peer groups (M3) | All six conditions and procedures (the count is computed) / Who is included in the comparison? |
+| CCN / State peers / State z / National pct / Rank basis / Not reported | Hospital ID (Technical only) / Hospitals compared / Standard deviations from state mean / National percentile / (Technical only) / Why no ratio |
+| Hospital summary (visual 18 …) / Payment adjustment (M6, M7) | Hospital summary / Medicare payment adjustment |
+| Rows by layer … (Q12) with raw, stg, stg_reject, dw, dw_reject | Are all source records accounted for? with Source rows, Staged rows, Rejected during validation, Warehouse rows, Rejected during warehouse loading |
+| critical_access_exempt / present_all_suppressed / not_in_file / not_in_hospital_file | Outside this program (critical access hospital) / All results withheld / Absent from this dataset / Unmatched hospital ID |
+| ahrq_2023 / none / owner_review / name_heuristic | AHRQ 2023 affiliation / Affiliation unreviewed / Confirmed by review / Guessed from the name, for review |
+| (M2), (M3), (D15), (visual 7) and other references in titles and notes | Stated in words; the references appear in the Technical view only |
+
 ## 7. Checks before saving (H3)
 
 - Page 1 card "Hospitals in scope" equals the row count of `exports/vw_hospital.csv`.
