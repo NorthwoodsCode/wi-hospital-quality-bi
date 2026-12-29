@@ -60,4 +60,13 @@ Rows Warehouse = CALCULATE ( SUM ( vw_data_quality[rows] ), vw_data_quality[laye
 
 Reference Line 1.0 = 1.0
 
+Program FY = MAX ( vw_hrrp_scorecard[program_fy] )
+
+Period Label = FIRSTNONBLANK ( vw_hrrp_scorecard[period_label], 1 )
+
+Footer Text =
+"Source: CMS Provider Data Catalog, Hospital Readmissions Reduction Program (program FY " & [Program FY]
+    & "), performance period " & [Period Label]
+    & "; critical access hospitals are outside HRRP (M8); state peers are same-state reporting hospitals, not CMS peer groups (M3)."
+
 // Phase 6 (vw_penalty): Penalty % = (1 - factor) * 100 ; What-if Penalty $ = [Assumed Base Operating DRG Payments Value] * (1 - factor)

@@ -27,13 +27,17 @@ README_BLOCKS = ("findings", "sources", "status")
 BLOCK_RE = {name: re.compile(rf"(<!-- hqbi:{name}:start -->)(.*?)(<!-- hqbi:{name}:end -->)", re.DOTALL) for name in README_BLOCKS}
 
 
-def fmt(value) -> str:
+PLAIN_INT_RE = re.compile(r"(^|_)(fy|year|id|code|key|zip)($|_)|fy$|_fy|year", re.IGNORECASE)   # columns whose integers are labels, not counts
+README_FINDINGS = 3
+
+
+def fmt(value, column: str = "") -> str:
     if value is None:
         return "n/a"
     if isinstance(value, bool):
         return "yes" if value else "no"
     if isinstance(value, int):
-        return f"{value:,}"
+        return str(value) if PLAIN_INT_RE.search(column or "") else f"{value:,}"
     if isinstance(value, Decimal):
         return f"{value:,.{max(0, -value.as_tuple().exponent)}f}" if value == value.to_integral_value() and value.as_tuple().exponent >= 0 else f"{value:,}"
     if isinstance(value, float):
@@ -67,7 +71,7 @@ def render_table(columns: list[str], rows: list[tuple]) -> list[str]:
     if not rows:
         return ["No rows.", ""]
     out = ["| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
-    out += ["| " + " | ".join("" if v is None else fmt(v) for v in r) + " |" for r in rows]   # empty cell = NULL
+    out += ["| " + " | ".join("" if v is None else fmt(v, c) for c, v in zip(columns, r)) + " |" for r in rows]   # empty cell = NULL
     return out + [""]
 
 
@@ -76,7 +80,7 @@ def render_sentences(template: str, columns: list[str], rows: list[tuple]) -> li
         return ["No rows.", ""]
     out = []
     for r in rows:
-        values = {c: fmt(v) for c, v in zip(columns, r)}
+        values = {c: fmt(v, c) for c, v in zip(columns, r)}
         try:
             out.append("- " + template.format(**values))
         except KeyError as exc:
@@ -120,7 +124,8 @@ def replace_block(readme: str, name: str, lines: list[str]) -> str:
     return readme[: m.start()] + m.group(1) + "\n" + "\n".join(lines) + "\n" + m.group(3) + readme[m.end():]
 
 
-def write_findings() -> Path:
+def write_findings(docs_dir: Path = DOCS_DIR, readme_path: Path | None = None) -> Path:
+    """Render every finding; `docs_dir` and `readme_path` let a test write to a scratch copy."""
     st = settings()
     cfg = datasets_config()
     manifest = load_manifest()
@@ -141,17 +146,25 @@ def write_findings() -> Path:
             doc += [f"## {directives['title']}", "", f"Query: `sql/findings/{path.name}`", ""]
             body = render_finding(directives, columns, rows)
             doc += body
-            if directives.get("readme", "").lower() == "yes" and "template" in directives:
-                readme_findings += [l for l in body if l.startswith("- ")]
+            if directives.get("readme", "").lower() == "yes":
+                if "template" not in directives:
+                    raise SystemExit(f"{path.name}: a 'readme: yes' finding needs a '-- template:' sentence")
+                sentences = [l for l in body if l.startswith("- ")]
+                if not sentences:
+                    raise SystemExit(f"{path.name}: 'readme: yes' finding returned no rows; the README would lose a finding (C4)")
+                readme_findings += sentences
         status = status_block(conn)
+    if len(readme_findings) != README_FINDINGS:
+        raise SystemExit(f"README needs exactly {README_FINDINGS} finding sentences (BUILD_SPEC §16), got {len(readme_findings)}; "
+                         "adjust the 'readme: yes' directives in sql/findings/")
     doc += ["## Data sources", ""] + sources_block(manifest, cfg) + [""]
-    DOCS_DIR.mkdir(parents=True, exist_ok=True)
-    dest = DOCS_DIR / "FINDINGS.md"
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    dest = docs_dir / "FINDINGS.md"
     dest.write_text("\n".join(doc).rstrip() + "\n", encoding="utf-8")
 
-    readme_path = REPO_ROOT / "README.md"
+    readme_path = readme_path or REPO_ROOT / "README.md"
     readme = readme_path.read_text(encoding="utf-8")
-    readme = replace_block(readme, "findings", readme_findings[:3] or ["- No findings yet."])
+    readme = replace_block(readme, "findings", readme_findings)
     readme = replace_block(readme, "sources", sources_block(manifest, cfg))
     readme = replace_block(readme, "status", status)
     readme_path.write_text(readme, encoding="utf-8")

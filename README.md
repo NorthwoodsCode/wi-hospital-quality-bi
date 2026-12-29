@@ -92,7 +92,7 @@ Grain statements, every column and the reject rules are in [`docs/DATA_MODEL.md`
 
 ## Limitations and next steps
 
-- The health-system map is built from the AHRQ Compendium 2023 linkage file and a human review (BUILD_SPEC H2); until that review is done, hospitals sit under `Unreviewed` and the system scorecard is a single row. A release build fails on this (T9).
+- The health-system map is built from the AHRQ Compendium 2023 linkage file and a human review (BUILD_SPEC H2); until that review is done, hospitals sit under a single system, `Unreviewed` (one scorecard row per measure). A release build fails on this (T9).
 - Only the HRRP readmission file is modelled so far. Unplanned visits and footnotes (Phase 5) and the payment adjustment factors (Phase 6) are next; until then "what does that mean for payment" is answered by the ratio above 1.0, not by a penalty percentage.
 - One hospital in scope appears in the HRRP file but not in the general-information file; its rows are kept in a reject table and shown in the coverage view, never given a placeholder (see `docs/DEVIATIONS.md`, D30).
 - The dashboard is built by hand and its screenshots are added at H4. The build sheet covers pages 1 and 3; page 2 follows Phases 5 and 6.

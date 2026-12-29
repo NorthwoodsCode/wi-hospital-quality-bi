@@ -35,7 +35,7 @@ stats AS (
         SUM(in_peer_stats)           OVER (PARTITION BY measure_id, program_fy) AS national_peer_n,
         PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY pr) OVER (PARTITION BY measure_id, program_fy) AS national_median,
         CASE WHEN in_peer_stats = 1 THEN PERCENT_RANK() OVER (PARTITION BY measure_id, program_fy, in_peer_stats ORDER BY ratio) END AS national_pct_rank,
-        CASE WHEN in_peer_stats = 1 THEN NTILE(4)       OVER (PARTITION BY measure_id, program_fy, in_peer_stats ORDER BY ratio) END AS national_quartile
+        CASE WHEN in_peer_stats = 1 THEN NTILE(4)       OVER (PARTITION BY measure_id, program_fy, in_peer_stats ORDER BY ratio, facility_id) END AS national_quartile   -- ties at a boundary split by CCN, deterministically
     FROM peer_ratio AS s
 )
 SELECT
@@ -69,8 +69,10 @@ SELECT
          THEN CAST((st.ratio - st.state_mean) / NULLIF(st.state_sd, 0) AS DECIMAL(6,2)) END AS state_z,
     CAST(st.state_mean   AS DECIMAL(6,4))            AS state_peer_mean,
     CAST(st.state_median AS DECIMAL(6,4))            AS state_peer_median,
-    CAST(st.state_q1 - cfg.outlier_fence_multiplier * (st.state_q3 - st.state_q1) AS DECIMAL(6,4)) AS state_lower_fence,
-    CAST(st.state_q3 + cfg.outlier_fence_multiplier * (st.state_q3 - st.state_q1) AS DECIMAL(6,4)) AS state_upper_fence,
+    CASE WHEN st.state_peer_n >= cfg.min_peers_for_z
+         THEN CAST(st.state_q1 - cfg.outlier_fence_multiplier * (st.state_q3 - st.state_q1) AS DECIMAL(6,4)) END AS state_lower_fence,
+    CASE WHEN st.state_peer_n >= cfg.min_peers_for_z
+         THEN CAST(st.state_q3 + cfg.outlier_fence_multiplier * (st.state_q3 - st.state_q1) AS DECIMAL(6,4)) END AS state_upper_fence,
     CAST(CASE WHEN st.in_peer_stats = 1 AND st.state_peer_n >= cfg.min_peers_for_z
                    AND (st.ratio < st.state_q1 - cfg.outlier_fence_multiplier * (st.state_q3 - st.state_q1)
                      OR st.ratio > st.state_q3 + cfg.outlier_fence_multiplier * (st.state_q3 - st.state_q1))

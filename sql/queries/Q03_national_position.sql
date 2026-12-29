@@ -3,7 +3,8 @@
 --   program FY, then filtered to the state of interest. Grain: one row per hospital x measure.
 -- Caveats: the percentile is the share of national reporting hospitals with a lower ratio; quartile 1 holds the
 --   lowest ratios and quartile 4 the highest. Low-volume rows are excluded from the peer set (M2). National peers
---   are all reporting hospitals, which is not how CMS groups hospitals for payment (M3).
+--   are all reporting hospitals, which is not how CMS groups hospitals for payment (M3). Hospitals tied on the
+--   ratio share a percentile; a tie that straddles a quartile boundary is split by CCN order (deterministic).
 DECLARE @state      CHAR(2)  = (SELECT TOP 1 state FROM mart.scope_states ORDER BY state);
 DECLARE @program_fy SMALLINT = (SELECT MAX(program_fy) FROM dw.fact_hrrp);
 
@@ -11,7 +12,7 @@ WITH nat AS (
     SELECT h.facility_id, h.facility_name, h.state, m.condition_code,
            f.excess_readmission_ratio AS err, f.discharges,
            PERCENT_RANK() OVER (PARTITION BY m.measure_key ORDER BY f.excess_readmission_ratio) AS pct_rank,
-           NTILE(4)       OVER (PARTITION BY m.measure_key ORDER BY f.excess_readmission_ratio) AS quartile,
+           NTILE(4)       OVER (PARTITION BY m.measure_key ORDER BY f.excess_readmission_ratio, h.facility_id) AS quartile,   -- ties at a boundary split by CCN
            COUNT(*)       OVER (PARTITION BY m.measure_key)                                     AS national_peer_n
     FROM dw.fact_hrrp AS f
     JOIN dw.dim_hospital AS h ON h.hospital_key = f.hospital_key

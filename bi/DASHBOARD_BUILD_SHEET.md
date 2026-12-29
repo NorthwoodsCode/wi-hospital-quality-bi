@@ -26,7 +26,10 @@ views. The dashboard needs no database.
    `bi/measures.dax`. Tool-neutral definitions are in `bi/measures.md`.
 4. Add a table **Measure List** = `DISTINCT ( SELECTCOLUMNS ( vw_hrrp_scorecard, "measure_id", [measure_id], "condition_code", [condition_code], "measure_name", [measure_name] ) )`
    (Modeling > New table). It drives the measure slicer.
-5. Refresh after every `make export`. The file `vw_data_quality.csv` carries the load time, which page 3 shows.
+5. Add a calculated column on `vw_hrrp_scorecard` (Modeling > New column):
+   `Reporting Status = IF ( ISBLANK ( vw_hrrp_scorecard[not_reported_reason] ), "reported", vw_hrrp_scorecard[not_reported_reason] )`.
+   Page 3 visual 5 uses it as its legend.
+6. Refresh after every `make export`. The file `vw_data_quality.csv` carries the load time, which page 3 shows.
 
 ## 2. Relationships (Model view)
 
@@ -46,10 +49,9 @@ correct reading (that CCN is not in the hospital list).
 
 - Diverging colour scale centred on **1.0**, colour-blind safe (Power BI "Diverging" with blue below, orange
   above, light grey at 1.0). Never red/green alone; every colour cue also has a label or a reference line.
-- Footer text box on every page: `Source: CMS Provider Data Catalog, Hospital Readmissions Reduction Program
-  (program FY {program_fy}), performance period {period_label}; critical access hospitals are outside HRRP (M8);
-  state peers are same-state reporting hospitals, not CMS peer groups (M3).` Fill the two values from
-  `vw_hrrp_scorecard` (they are columns; use a card with `MAX(program_fy)` and `FIRSTNONBLANK(period_label, 1)`).
+- Footer on every page: a card visual bound to the measure `[Footer Text]` from `measures.dax` (it reads the
+  program FY and the performance period from `vw_hrrp_scorecard`, so nothing is typed). Card: no category label,
+  small font, full page width, bottom edge.
 - Tooltip on every ratio visual: "Excess readmission ratio: predicted / expected 30-day readmissions for this
   hospital's patients, risk-standardised. Above 1.0 = more readmissions than expected (M1)."
 - No 3-D visuals. No pie chart with more than three slices. Page 3 is not optional.
@@ -92,7 +94,7 @@ parameter for assumed base operating DRG payments (M6). The columns `state_rank`
 | 2 | Table | `vw_data_quality[source]`, `source_file`, `source_modified`, `loaded_at` | Distinct rows; title "Source files, CMS refresh date, load time (UTC)" |
 | 3 | Cards (two) | `MAX(vw_hrrp_scorecard[program_fy])`, `FIRSTNONBLANK(vw_hrrp_scorecard[period_label], 1)` | Titles "HRRP program FY", "Performance period" |
 | 4 | Matrix | Rows `vw_coverage[hospital_type]`; columns `vw_coverage[reason]`; values `COUNT(hospital_id)` | Title "Coverage by hospital type"; the `critical_access_exempt` column is the M8 story; conditional background by count |
-| 5 | Stacked bar | Axis `vw_hrrp_scorecard[condition_code]`; values count of rows by `not_reported_reason` (legend) with blanks labelled "reported" | Title "Results by reporting status"; add `readmissions_reason` as a second visual if space allows |
+| 5 | Stacked bar | Axis `vw_hrrp_scorecard[condition_code]`; values count of rows; legend `vw_hrrp_scorecard[Reporting Status]` (calculated column from §1 step 5) | Title "Results by reporting status"; add `readmissions_reason` as a second visual if space allows |
 | 6 | Table | `condition_code`, `[Results Reported]`, `[Low-Volume Results]`, `[Unknown-Volume Results]`, `[Share Low Volume]` | Title "Volumes behind the ratios (M2)" |
 | 7 | Text box | Method-change note | "From program FY 2027 CMS computes these ratios from Medicare Advantage plus fee-for-service data; earlier years are fee-for-service only. Do not trend across FY 2026 → FY 2027 without this break (M5)." |
 | 8 | Text box | Peer-group note | Same text as page 1 visual 8 (M3), plus: "Critical access hospitals are paid outside the inpatient prospective payment system and are not in HRRP; their absence is expected (M8)." |

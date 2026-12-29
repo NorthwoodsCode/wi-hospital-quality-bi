@@ -22,8 +22,8 @@ Rows with fewer discharges than `low_volume_threshold` in `config/settings.yml` 
 They are shown, flagged, and left out of every peer statistic (rank, z-score, percentile, quartile, Tukey
 fences). A withheld discharge count is unknown volume, not low volume: CMS withholds the count when the
 readmission count is too few to report, and such rows still carry a ratio, so they stay in the peer set with
-`low_volume_flag = NULL`. Q06 and finding F08 show how often each case occurs; on the current file no
-low-volume row carries a ratio, because CMS itself requires a minimum case count before computing one.
+`low_volume_flag = NULL`. Q06 and finding F08 show how often each case occurs, including how many low-volume
+rows carry a ratio at all (CMS applies its own minimum case count before computing one).
 
 ## Peer groups (M3)
 
@@ -51,8 +51,9 @@ All peer statistics use the same peer set: reporting hospitals not flagged low-v
 From program FY 2027 CMS computes the ratios from Medicare Advantage plus fee-for-service claims; earlier years
 used fee-for-service only. Any view that places two program years side by side must carry a visible break
 marker between FY 2026 and FY 2027, and no trend line may cross it unflagged. The current build holds one
-program year (`dw.dim_period` has one row); the rule is implemented in the dashboard build sheet and applies
-as soon as a second year is loaded.
+program year of HRRP ratios; the rule is stated as a note on build-sheet page 3, and the break marker itself is
+specified when a second program year is loaded (Phase 6 brings the FY 2027 payment factors, which are shown
+labelled and apart, never in one row with FY 2026 ratios, M7).
 
 ## Penalty (M6, M7) — Phase 6
 
@@ -64,8 +65,10 @@ newest factor file is a year ahead of the ratio file, both are shown, labelled, 
 
 ## Critical access hospitals (M8)
 
-Critical access hospitals are paid outside the inpatient prospective payment system and are not in HRRP. Their
-absence from `dw.fact_hrrp` is expected, not missing data. `dw.dim_hospital.is_critical_access` is derived
+HRRP applies to hospitals paid under the inpatient prospective payment system. Critical access hospitals are
+paid outside it and are not in HRRP; psychiatric, children's and Veterans Administration hospitals are outside
+it too, and the coverage view shows each by hospital type. The absence of these hospitals from `dw.fact_hrrp`
+is expected, not missing data. `dw.dim_hospital.is_critical_access` is derived
 from the hospital type (with a warn-level cross-check on CCN characters 3–4, DEVIATIONS D21);
 `mart.vw_coverage` and Q07 report the absence by hospital type with the reason `critical_access_exempt`.
 
@@ -80,6 +83,14 @@ use hospitals whose discharge count is published; the view says how many that is
 
 Where CMS publishes an interval or a comparison category (the unplanned-visit measures), the repository
 prefers it over its own z-score for "different from national". Q09 will list where the two disagree.
+
+## Sources for the program rules
+
+The rules above come from `BUILD_SPEC.md` §8, which states them as the contract for this repository; the
+program mechanics (the six measures, the three-year performance period, the dual-eligible peer groups, the
+3% cap, the FY 2027 change in the data used) are CMS program facts as described on CMS's Hospital Readmissions
+Reduction Program page (cms.gov, Acute Inpatient PPS, HRRP). Nothing in this file is derived from this
+repository's data; the data facts are in `docs/FINDINGS.md`.
 
 ## Suppression
 

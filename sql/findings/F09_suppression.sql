@@ -1,5 +1,5 @@
 -- title: Suppressed and not-reported results, by measure and reason
--- note: A ratio is not reported when CMS marks it not available (typically too few eligible cases); readmission counts are withheld when too few to report. Footnote codes are the CMS footnotes on the row (crosswalk in Phase 5).
+-- note: A ratio is not reported when CMS marks it 'Not Available'; the row's footnote says why in CMS's words (see the footnotes finding). Readmission counts are withheld when too few to report.
 SELECT s.condition_code                                                          AS measure,
        COUNT(*)                                                                  AS hospital_rows,
        SUM(CASE WHEN reported_flag = 1 THEN 1 ELSE 0 END)                        AS ratio_reported,

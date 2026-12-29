@@ -23,6 +23,8 @@ Definitions for the dashboard, in the order the build sheet uses them. Power BI 
 | Penalty % | (1 − payment adjustment factor) × 100 | `vw_penalty` (Phase 6) | Hospital-level only; capped at 3% (M6) |
 | What-if Penalty $ | Assumed base operating DRG payments × (1 − factor) | what-if parameter × `vw_penalty.factor` (Phase 6) | Dollars only from the user's own input, never from revenue fields (M6) |
 
+| Program FY, Period Label, Footer Text | Program FY and performance period read from the scorecard; the footer sentence built from them | `vw_hrrp_scorecard.program_fy`, `period_label` | Nothing in the footer is typed |
+
 Reference values that are columns, not measures: `state_rank`, `state_peer_n`, `national_percentile`,
 `national_quartile`, `state_peer_median`, `national_median`, `state_lower_fence`, `state_upper_fence`, all
 precomputed in `vw_hrrp_scorecard` so the dashboard needs no database.

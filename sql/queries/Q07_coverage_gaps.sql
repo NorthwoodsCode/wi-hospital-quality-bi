@@ -18,11 +18,11 @@ WHERE h.state = @state
 GROUP BY h.hospital_type, h.is_critical_access
 UNION ALL
 SELECT '(not in the general-information file)', 'not_in_hospital_file',
-       COUNT(DISTINCT r.facility_id), NULL,
-       STRING_AGG(x.facility_id, ', ') WITHIN GROUP (ORDER BY x.facility_id)
-FROM dw.reject_fact_hrrp AS r
-JOIN stg.hrrp AS s ON s._row_num = r._row_num
-CROSS APPLY (SELECT DISTINCT r.facility_id) AS x
-WHERE s.state = @state
+       COUNT(*), NULL,
+       STRING_AGG(d.facility_id, ', ') WITHIN GROUP (ORDER BY d.facility_id)
+FROM (SELECT DISTINCT r.facility_id
+      FROM dw.reject_fact_hrrp AS r
+      JOIN stg.hrrp AS s ON s._row_num = r._row_num
+      WHERE s.state = @state AND r.reject_reason = 'hospital_not_in_dim') AS d
 HAVING COUNT(*) > 0
 ORDER BY hospitals_without_hrrp_rows DESC, hospital_type;
