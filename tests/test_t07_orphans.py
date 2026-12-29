@@ -14,6 +14,7 @@ FACT_DIMS = {
 def test_t07_no_orphan_keys(db, fact):
     if not db.exists(fact):
         pytest.skip(f"{fact} not built yet")
+    assert db.scalar(f"SELECT COUNT(*) FROM {fact}") > 0, f"{fact} is empty"
     for col, dim in FACT_DIMS[fact]:
         nulls = db.scalar(f"SELECT COUNT(*) FROM {fact} WHERE {col} IS NULL")
         orphans = db.scalar(f"SELECT COUNT(*) FROM {fact} f LEFT JOIN {dim} d ON d.{col} = f.{col} WHERE d.{col} IS NULL")

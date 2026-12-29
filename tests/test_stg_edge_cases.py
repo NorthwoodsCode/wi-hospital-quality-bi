@@ -52,6 +52,28 @@ def _hgi(fid: str, **over: str) -> dict[str, str]:
     return row
 
 
+def _table_counts() -> dict[str, int]:
+    with db.connect() as conn:
+        cur = conn.cursor()
+        cur.execute("SELECT TABLE_SCHEMA, TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE' "
+                    "AND TABLE_SCHEMA IN ('raw', 'stg', 'dw') ORDER BY 1, 2")
+        tables = [f"{s}.{t}" for s, t in cur.fetchall()]
+        counts = {}
+        for t in tables:
+            cur.execute(f"SELECT COUNT(*) FROM {t}")
+            counts[t] = cur.fetchone()[0]
+        return counts
+
+
+@pytest.fixture(scope="module", autouse=True)
+def database_unchanged_by_this_module():
+    """Every raw/stg/dw table has the same rows after this module as before: the rollbacks hold."""
+    before = _table_counts()
+    yield
+    after = _table_counts()
+    assert after == before, {k: (before.get(k), after.get(k)) for k in set(before) | set(after) if before.get(k) != after.get(k)}
+
+
 @pytest.fixture
 def txn():
     """One non-autocommit connection; whatever the test does is rolled back."""
@@ -137,8 +159,8 @@ def test_duplicate_natural_key_fails_readably(txn):
     assert "duplicate natural key (R9)" in str(exc.value) and "9Z9911" in str(exc.value)
 
 
-def test_database_unchanged_after_rollback(db):
-    """Runs after the tests above in file order: the real counts must be intact."""
+def test_no_synthetic_row_survives(db):
+    """Runs after the tests above in file order; the module fixture also compares every table's row count."""
     assert db.scalar("SELECT COUNT(*) FROM stg.reject_hrrp WHERE _row_num >= 9000000") == 0
     assert db.scalar("SELECT COUNT(*) FROM raw.hrrp WHERE _row_num >= 9000000") == 0
     assert db.scalar("SELECT COUNT(*) FROM stg.hrrp") == db.scalar("SELECT COUNT(*) FROM raw.hrrp") - db.scalar("SELECT COUNT(*) FROM stg.reject_hrrp")

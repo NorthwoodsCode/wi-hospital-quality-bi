@@ -160,6 +160,12 @@ def load(keys: list[str] | None = None) -> dict[str, int]:
         raise SystemExit("nothing to load: no dataset in the manifest is within settings.pipeline_phase")
     for key in selected:   # every header checked before the first table is dropped
         validate_header(key, REPO_ROOT / manifest["datasets"][key]["file"], list(cfg["datasets"][key]["expected_headers"]))
+    if not keys:           # the seed files too: missing or malformed seeds must not leave raw rebuilt and stg/dw stale
+        for name, seed_cfg in cfg.get("seeds", {}).items():
+            path = REPO_ROOT / seed_cfg["file"]
+            if not path.exists():
+                raise SystemExit(f"seed file missing: {seed_cfg['file']} (run `make seedmap` for the health-system map)")
+            validate_header(f"seed_{name}", path, list(seed_cfg["expected_headers"]))
     db.ensure_database()
     loaded_at = datetime.now(timezone.utc).replace(microsecond=0)
     counts: dict[str, int] = {}

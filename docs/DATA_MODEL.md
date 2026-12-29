@@ -67,8 +67,8 @@ erDiagram
         char24 period_label
     }
     fact_hrrp {
-        int hospital_key PK_FK
-        int measure_key PK_FK
+        int hospital_key PK, FK
+        int measure_key PK, FK
         smallint program_fy PK
         int period_key FK
         int discharges
@@ -101,10 +101,21 @@ erDiagram
 2. Unmatched hospitals → `health_system_name = Unreviewed`, `mapping_source = none`.
 3. `data/seed/health_system_overrides.csv` (hand-maintained, same columns) is applied last and wins; `Independent` is only ever assigned there, by a human.
 
+`mapping_source` takes one of four values: `ahrq_2023` (matched on CCN in the AHRQ file), `none`
+(`Unreviewed`, nothing found), `owner_review` (a human confirmed the row during H2; the only source that
+may say `Independent`, and it needs a `verified_date`) and `name_heuristic` (guessed from the hospital's
+name and marked for review, as §6.4 requires). Rows in the overrides file must use one of the last two.
+
 `make load` lands both files as `raw.seed_health_system_map` and `raw.seed_health_system_overrides`;
 `dim_hospital` takes its system from the map and any hospital without a map row (out of scope, or not
-yet reviewed) is `Unreviewed`. `dim_hospital.system_mapping_source` records how each hospital got its
-system. `RELEASE=1 make test` fails while any in-scope hospital is still `Unreviewed` (T9).
+yet reviewed) is `Unreviewed` with source `none`. `dim_hospital.system_mapping_source` records how each
+hospital got its system. `RELEASE=1 make test` fails while any in-scope hospital is still `Unreviewed` (T9).
+
+Because the map is committed and reviewed, `make seedmap` protects it: it refuses to run against a
+fixtures load, refuses to replace AHRQ matches with `Unreviewed` when the linkage file is missing (unless
+`--force`), prints every row it would add, remove or change, and with `--check` writes nothing and exits 1
+when the file would change. The transform refuses a map that does not reflect every override row, so an
+edited overrides file without a `make seedmap` rerun fails loudly instead of being ignored.
 
 ## Settings in SQL
 

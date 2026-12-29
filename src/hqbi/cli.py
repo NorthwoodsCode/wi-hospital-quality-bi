@@ -61,8 +61,8 @@ def cmd_fixtures(_args: argparse.Namespace) -> int:
 def cmd_seedmap(args: argparse.Namespace) -> int:
     from hqbi.seedmap import build_seed_map
 
-    build_seed_map(write=not args.check)
-    return 0
+    _rows, changed = build_seed_map(write=not args.check, force=args.force)
+    return 1 if (args.check and changed) else 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -89,7 +89,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("fixtures", help="write real slices of the raw files to data/fixtures/").set_defaults(func=cmd_fixtures)
 
     p = sub.add_parser("seedmap", help="build data/seed/health_system_map.csv from stg.hgi, the AHRQ linkage file and the overrides")
-    p.add_argument("--check", action="store_true", help="report what would change without writing the file")
+    p.add_argument("--check", action="store_true", help="report what would change without writing the file; exit 1 when it would change")
+    p.add_argument("--force", action="store_true", help="allow replacing AHRQ matches with 'Unreviewed' when the linkage file is absent")
     p.set_defaults(func=cmd_seedmap)
 
     for name, phase in (("export", 4), ("findings", 4)):
