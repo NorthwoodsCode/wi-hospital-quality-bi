@@ -58,6 +58,13 @@ def cmd_fixtures(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_seedmap(args: argparse.Namespace) -> int:
+    from hqbi.seedmap import build_seed_map
+
+    build_seed_map(write=not args.check)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="hqbi", description="Pipeline glue for wi-hospital-quality-bi.")
     parser.add_argument("--version", action="version", version=f"hqbi {__version__}")
@@ -80,6 +87,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("transform", help="run sql/20_stg, 30_dw, 40_mart in order and print Q12").set_defaults(func=cmd_transform)
     sub.add_parser("fixtures", help="write real slices of the raw files to data/fixtures/").set_defaults(func=cmd_fixtures)
+
+    p = sub.add_parser("seedmap", help="build data/seed/health_system_map.csv from stg.hgi, the AHRQ linkage file and the overrides")
+    p.add_argument("--check", action="store_true", help="report what would change without writing the file")
+    p.set_defaults(func=cmd_seedmap)
 
     for name, phase in (("export", 4), ("findings", 4)):
         sub.add_parser(name, help=f"Phase {phase}").set_defaults(func=_not_yet(phase))

@@ -6,6 +6,17 @@ api_base: "https://data.cms.gov/provider-data/api/1"
 verified_on: "2026-12-28"   # date the ids and `verified_title`s below were read from the live catalog
 title_must_not_contain: ["State", "National"]
 
+# Hand-maintained or generated seed files (BUILD_SPEC §6.4). Landed as raw.seed_<name> on every load.
+seeds:
+  health_system_map:
+    file: data/seed/health_system_map.csv
+    natural_key: [facility_id]
+    expected_headers: [facility_id, facility_name, health_system_name, mapping_source, source_url, verified_date, note]
+  health_system_overrides:
+    file: data/seed/health_system_overrides.csv
+    natural_key: [facility_id]
+    expected_headers: [facility_id, facility_name, health_system_name, mapping_source, source_url, verified_date, note]
+
 datasets:
   hgi:
     id: "xubh-q36u"

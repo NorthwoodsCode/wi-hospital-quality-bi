@@ -16,7 +16,7 @@ export RELEASE
 -include .env
 export
 
-.PHONY: help venv up down ingest profile load transform test fixtures export findings all clean lint-ci
+.PHONY: help venv up down ingest profile load transform test fixtures seedmap export findings all clean lint-ci
 
 help: ## list targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -53,6 +53,9 @@ test: venv ## run the pytest suite (RELEASE=1 enforces the release-only checks)
 
 fixtures: venv ## write small real slices of the raw files to data/fixtures/
 	$(HQBI) fixtures
+
+seedmap: venv ## rebuild data/seed/health_system_map.csv (stg.hgi + AHRQ linkage + overrides); rerun load+transform after
+	$(HQBI) seedmap
 
 export: venv ## export the mart views to exports/*.csv
 	$(HQBI) export

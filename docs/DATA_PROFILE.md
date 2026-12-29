@@ -663,3 +663,54 @@ Suppressed values (typed column is NULL, reason kept; R3):
 | `err_reason` | `not_available` | 6,610 | 145 |
 | `predicted_rate_reason` | `not_available` | 6,610 | 145 |
 | `expected_rate_reason` | `not_available` | 6,610 | 145 |
+
+## Star schema results
+
+| table | rows (national) | rows (WI) |
+|---|---|---|
+| `dw.dim_health_system` | 2 |  |
+| `dw.dim_hospital` | 5,435 | 143 |
+| `dw.dim_measure` | 6 |  |
+| `dw.dim_period` | 1 |  |
+| `dw.fact_hrrp` | 18,108 | 384 |
+| `dw.reject_fact_hrrp` | 222 |  |
+
+Health-system mapping source on `dim_hospital` (§6.4; `none` means `Unreviewed` until H2):
+
+| mapping_source | hospitals (national) | hospitals (WI) |
+|---|---|---|
+| `none` | 5,435 | 143 |
+
+Rows of `stg.hrrp` not in `dw.fact_hrrp` (`dw.reject_fact_hrrp`):
+
+| reason | rows | hospitals | meaning |
+|---|---|---|---|
+| `hospital_not_in_dim` | 222 | 37 | The fact's CCN is not in the general-information file, so there is no dim_hospital row; no placeholder is created (§7). |
+
+By state (the state is the one the measure file carries):
+
+| state | hospitals | rows |
+|---|---|---|
+| AL | 6 | 36 |
+| TX | 4 | 24 |
+| AR | 3 | 18 |
+| CA | 3 | 18 |
+| IN | 3 | 18 |
+| PA | 3 | 18 |
+| FL | 2 | 12 |
+| MO | 2 | 12 |
+| NY | 2 | 12 |
+| OK | 2 | 12 |
+| CT | 1 | 6 |
+| IL | 1 | 6 |
+| KS | 1 | 6 |
+| MI | 1 | 6 |
+| MN | 1 | 6 |
+| OH | 1 | 6 |
+| WI | 1 | 6 |
+
+In WI:
+
+| facility id | name (as in the measure file) | rows | rows with a ratio |
+|---|---|---|---|
+| `520215` | MARSHFIELD MEDICAL CENTER - RIVER REGION | 6 | 0 |

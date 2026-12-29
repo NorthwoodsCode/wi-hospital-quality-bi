@@ -1,0 +1,79 @@
+-- dw: star schema (BUILD_SPEC §7). Full rebuild on every run: facts dropped first, then dimensions.
+-- No date dimension: measures are reported over multi-year windows (ADR 0002). No SCD, no incremental load.
+DROP TABLE IF EXISTS dw.reject_fact_hrrp;
+DROP TABLE IF EXISTS dw.fact_hrrp;
+DROP TABLE IF EXISTS dw.dim_hospital;
+DROP TABLE IF EXISTS dw.dim_health_system;
+DROP TABLE IF EXISTS dw.dim_measure;
+DROP TABLE IF EXISTS dw.dim_period;
+
+CREATE TABLE dw.dim_health_system (
+    health_system_key  INT IDENTITY(1,1) CONSTRAINT pk_dim_health_system PRIMARY KEY,
+    health_system_name NVARCHAR(150) NOT NULL CONSTRAINT uq_dim_health_system_name UNIQUE,
+    mapping_source     NVARCHAR(40)  NOT NULL,
+    verified_date      DATE          NULL
+);
+
+CREATE TABLE dw.dim_hospital (
+    hospital_key           INT IDENTITY(1,1) CONSTRAINT pk_dim_hospital PRIMARY KEY,
+    facility_id            CHAR(6)       NOT NULL CONSTRAINT uq_dim_hospital_facility_id UNIQUE,
+    facility_name          NVARCHAR(150) NOT NULL,
+    city                   NVARCHAR(60)  NULL,
+    state                  CHAR(2)       NOT NULL,
+    zip_code               CHAR(5)       NULL,
+    county                 NVARCHAR(60)  NULL,
+    hospital_type          NVARCHAR(60)  NOT NULL,
+    ownership              NVARCHAR(80)  NULL,
+    has_emergency_services BIT           NULL,
+    overall_rating         TINYINT       NULL,
+    is_critical_access     BIT           NOT NULL,
+    health_system_key      INT           NOT NULL
+        CONSTRAINT fk_dim_hospital_system REFERENCES dw.dim_health_system (health_system_key),
+    system_mapping_source  NVARCHAR(40)  NOT NULL     -- how this hospital got its system: ahrq_2023 | owner_review | none ...
+);
+
+CREATE TABLE dw.dim_measure (
+    measure_key      INT IDENTITY(1,1) CONSTRAINT pk_dim_measure PRIMARY KEY,
+    measure_id       NVARCHAR(40)  NOT NULL CONSTRAINT uq_dim_measure_id UNIQUE,
+    measure_name     NVARCHAR(250) NOT NULL,
+    measure_family   NVARCHAR(20)  NOT NULL,   -- HRRP | UNPLANNED | HCAHPS | MSPB
+    condition_code   NVARCHAR(20)  NULL,       -- AMI | HF | PN | COPD | CABG | HIPKNEE | HWR ...
+    unit             NVARCHAR(30)  NOT NULL,   -- ratio | rate_pct | days_per_100 | stars | index
+    better_direction CHAR(6)       NOT NULL    -- lower | higher
+);
+
+CREATE TABLE dw.dim_period (
+    period_key   INT IDENTITY(1,1) CONSTRAINT pk_dim_period PRIMARY KEY,
+    start_date   DATE     NOT NULL,
+    end_date     DATE     NOT NULL,
+    period_label CHAR(24) NOT NULL,            -- 'YYYY-MM-DD to YYYY-MM-DD'
+    CONSTRAINT uq_dim_period UNIQUE (start_date, end_date)
+);
+
+CREATE TABLE dw.fact_hrrp (
+    hospital_key             INT NOT NULL CONSTRAINT fk_fact_hrrp_hospital REFERENCES dw.dim_hospital (hospital_key),
+    measure_key              INT NOT NULL CONSTRAINT fk_fact_hrrp_measure  REFERENCES dw.dim_measure (measure_key),
+    period_key               INT NOT NULL CONSTRAINT fk_fact_hrrp_period   REFERENCES dw.dim_period (period_key),
+    program_fy               SMALLINT NOT NULL,
+    discharges               INT NULL,
+    readmissions             INT NULL,
+    excess_readmission_ratio DECIMAL(6,4) NULL,
+    predicted_rate           DECIMAL(7,4) NULL,
+    expected_rate            DECIMAL(7,4) NULL,
+    footnote_codes           NVARCHAR(40) NULL,
+    not_reported_reason      NVARCHAR(40) NULL,   -- NULL when the ratio is present
+    discharges_reason        NVARCHAR(40) NULL,   -- why discharges is NULL (not_available)
+    readmissions_reason      NVARCHAR(40) NULL,   -- why readmissions is NULL (too_few_to_report | not_available)
+    low_volume_flag          BIT NULL,
+    excess_flag              BIT NULL,
+    CONSTRAINT pk_fact_hrrp PRIMARY KEY (hospital_key, measure_key, program_fy)
+);
+
+-- Facts whose hospital is missing from dim_hospital (BUILD_SPEC §7: no placeholder hospitals). stg = dw + these.
+CREATE TABLE dw.reject_fact_hrrp (
+    _row_num      INT          NOT NULL CONSTRAINT pk_reject_fact_hrrp PRIMARY KEY,
+    facility_id   CHAR(6)      NOT NULL,
+    measure_id    NVARCHAR(40) NOT NULL,
+    program_fy    SMALLINT     NOT NULL,
+    reject_reason NVARCHAR(100) NOT NULL
+);

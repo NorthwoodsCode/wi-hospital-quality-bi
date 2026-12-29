@@ -460,6 +460,86 @@ def staging_section(entries: dict, states: list[str]) -> list[str]:
     return L
 
 
+DW_REJECT_REASONS = {
+    "hospital_not_in_dim": "The fact's CCN is not in the general-information file, so there is no dim_hospital row; no placeholder is created (§7).",
+}
+
+
+def dw_section(states: list[str]) -> list[str]:
+    """Row counts of the star schema and the fact rows rejected on the way, from the live database."""
+    from hqbi import db
+
+    L = ["## Star schema results", ""]
+    try:
+        conn = db.connect()
+    except Exception as exc:  # noqa: BLE001 - reported in the document instead of crashing
+        L.append(f"Database not reachable when this profile was written ({str(exc).splitlines()[0][:160]}).")
+        L.append("")
+        return L
+    scope = "/".join(states)
+    scope_sql = ", ".join(repr(s) for s in states)
+    with conn:
+        cur = conn.cursor()
+        cur.execute("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'dw' AND TABLE_TYPE = 'BASE TABLE' ORDER BY 1")
+        tables = [r[0] for r in cur.fetchall()]
+        if not tables:
+            L.append("Schema `dw` is not built yet (`make transform`).")
+            L.append("")
+            return L
+        rows = []
+        for t in tables:
+            cur.execute(f"SELECT COUNT(*) FROM dw.[{t}]")
+            n = cur.fetchone()[0]
+            in_scope = ""
+            if t == "dim_hospital":
+                cur.execute(f"SELECT COUNT(*) FROM dw.dim_hospital WHERE state IN ({scope_sql})")
+                in_scope = f"{cur.fetchone()[0]:,}"
+            elif t.startswith("fact_"):
+                cur.execute(f"SELECT COUNT(*) FROM dw.[{t}] f JOIN dw.dim_hospital h ON h.hospital_key = f.hospital_key WHERE h.state IN ({scope_sql})")
+                in_scope = f"{cur.fetchone()[0]:,}"
+            rows.append([f"`dw.{t}`", f"{n:,}", in_scope])
+        L += _table(["table", "rows (national)", f"rows ({scope})"], rows)
+        L.append("")
+        if "dim_hospital" in tables:
+            cur.execute(f"SELECT system_mapping_source, COUNT(*), SUM(CASE WHEN state IN ({scope_sql}) THEN 1 ELSE 0 END) "
+                        "FROM dw.dim_hospital GROUP BY system_mapping_source ORDER BY 1")
+            L.append("Health-system mapping source on `dim_hospital` (§6.4; `none` means `Unreviewed` until H2):")
+            L.append("")
+            L += _table(["mapping_source", "hospitals (national)", f"hospitals ({scope})"], [[f"`{a}`", f"{b:,}", f"{c or 0:,}"] for a, b, c in cur.fetchall()])
+            L.append("")
+        for t in [t for t in tables if t.startswith("reject_fact_")]:
+            fact = t[len("reject_"):]
+            stg_key = fact[len("fact_"):]
+            cur.execute(f"SELECT reject_reason, COUNT(*), COUNT(DISTINCT facility_id) FROM dw.[{t}] GROUP BY reject_reason ORDER BY 2 DESC")
+            reasons = cur.fetchall()
+            L.append(f"Rows of `stg.{stg_key}` not in `dw.{fact}` (`dw.{t}`):")
+            L.append("")
+            if not reasons:
+                L.append("None.")
+                L.append("")
+                continue
+            L += _table(["reason", "rows", "hospitals", "meaning"], [[f"`{r}`", f"{n:,}", f"{h:,}", DW_REJECT_REASONS.get(r, "")] for r, n, h in reasons])
+            L.append("")
+            cur.execute(f"SELECT s.state, COUNT(DISTINCT s.facility_id), COUNT(*) FROM dw.[{t}] r JOIN stg.[{stg_key}] s ON s._row_num = r._row_num "
+                        "GROUP BY s.state ORDER BY 2 DESC, 1")
+            by_state = cur.fetchall()
+            L.append("By state (the state is the one the measure file carries):")
+            L.append("")
+            L += _table(["state", "hospitals", "rows"], [[a, f"{b:,}", f"{c:,}"] for a, b, c in by_state])
+            L.append("")
+            cur.execute(f"SELECT s.facility_id, MIN(s.facility_name), COUNT(*), SUM(CASE WHEN s.excess_readmission_ratio IS NOT NULL THEN 1 ELSE 0 END) "
+                        f"FROM dw.[{t}] r JOIN stg.[{stg_key}] s ON s._row_num = r._row_num WHERE s.state IN ({scope_sql}) GROUP BY s.facility_id ORDER BY 1")
+            in_scope_rej = cur.fetchall()
+            L.append(f"In {scope}:")
+            L.append("")
+            if in_scope_rej:
+                L += _table(["facility id", "name (as in the measure file)", "rows", "rows with a ratio"], [[f"`{a}`", _cell(b), f"{c:,}", f"{d:,}"] for a, b, c, d in in_scope_rej])
+            else:
+                L.append("None.")
+            L.append("")
+    return L
+
+
 def write_profile() -> Path:
     manifest = load_manifest()
     cfg = datasets_config()
@@ -500,6 +580,7 @@ def write_profile() -> Path:
     out.append("")
     out += sections
     out += staging_section({k: v for k, v in entries.items() if k in cfg["datasets"]}, states)
+    out += dw_section(states)
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
     dest = DOCS_DIR / "DATA_PROFILE.md"
     dest.write_text("\n".join(out).rstrip() + "\n", encoding="utf-8")

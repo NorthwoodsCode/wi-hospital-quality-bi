@@ -14,6 +14,7 @@ Working notes for AI pair-programming in this repo. The contract is `BUILD_SPEC.
 | `make transform` | run `sql/` in lexical order: `stg` → `dw` → `mart` |
 | `make test` | pytest; `RELEASE=1 make test` adds the release-only checks |
 | `make fixtures` / `make export` / `make findings` | fixtures to `data/fixtures/`, mart views to `exports/`, numbers to `docs/FINDINGS.md` |
+| `make seedmap` | rebuild `data/seed/health_system_map.csv` from `stg.hgi`, the AHRQ linkage file (if saved under `data/raw/ahrq/2023/`) and the overrides; then `make load` and `make transform` again |
 | `make all` | up → ingest → load → transform → test → export → findings; idempotent |
 
 The CLI behind these is `PYTHONPATH=src .venv/bin/python -m hqbi <command>`.
