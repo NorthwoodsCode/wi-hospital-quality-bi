@@ -7,6 +7,8 @@ import pytest
 STG_KEYS = {
     "hgi": ["facility_id"],
     "hrrp": ["facility_id", "measure_id", "program_fy"],
+    "unplanned": ["facility_id", "measure_id"],
+    "footnotes": ["footnote_code"],
 }
 DW_KEYS = {
     "dw.dim_hospital": ["facility_id"],
@@ -14,6 +16,8 @@ DW_KEYS = {
     "dw.dim_measure": ["measure_id"],
     "dw.dim_period": ["start_date", "end_date"],
     "dw.fact_hrrp": ["hospital_key", "measure_key", "program_fy"],
+    "dw.fact_unplanned_visit": ["hospital_key", "measure_key", "period_key"],
+    "dw.dim_footnote": ["footnote_code"],
 }
 
 

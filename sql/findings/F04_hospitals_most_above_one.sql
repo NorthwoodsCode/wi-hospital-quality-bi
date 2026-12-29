@@ -1,6 +1,6 @@
 -- title: Hospitals by number of measures above 1.0
 -- template: Of the {hospitals_reporting} {state} hospitals reporting at least one HRRP measure for program FY {program_fy} (period {period_label}), {four_or_more_above_1} have four or more of their reported ratios above 1.0, {none_above_1} have none above 1.0, and {all_six_reported} report all six measures.
--- readme: yes
+-- readme: no
 -- note: Counts above 1.0 are out of the measures each hospital reports (a suppressed result is not a zero). See Q04 for the per-hospital pivot.
 WITH per_hospital AS (
     SELECT hospital_id, MAX(program_fy) AS program_fy, MAX(period_label) AS period_label,

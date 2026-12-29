@@ -30,3 +30,16 @@ def test_t05_stg_equals_dw_plus_rejects(db):
     assert stg == fact + rej, f"stg.hrrp {stg} <> fact_hrrp {fact} + rejects {rej}"
     bad_reason = db.scalar("SELECT COUNT(*) FROM dw.reject_fact_hrrp WHERE reject_reason <> 'hospital_not_in_dim'")
     assert bad_reason == 0
+
+
+def test_t05_stg_equals_dw_plus_rejects_phase5(db):
+    if not db.exists("dw.fact_unplanned_visit"):
+        pytest.skip("Phase 5 facts not built yet")
+    stg = db.scalar("SELECT COUNT(*) FROM stg.unplanned")
+    fact = db.scalar("SELECT COUNT(*) FROM dw.fact_unplanned_visit")
+    rej = db.scalar("SELECT COUNT(*) FROM dw.reject_fact_unplanned_visit")
+    assert stg > 0 and stg == fact + rej, f"stg.unplanned {stg} <> fact_unplanned_visit {fact} + rejects {rej}"
+    assert db.scalar("SELECT COUNT(*) FROM dw.reject_fact_unplanned_visit WHERE reject_reason <> 'hospital_not_in_dim'") == 0
+    stg_f = db.scalar("SELECT COUNT(*) FROM stg.footnotes")
+    dim_f = db.scalar("SELECT COUNT(*) FROM dw.dim_footnote")
+    assert stg_f > 0 and stg_f == dim_f, f"stg.footnotes {stg_f} <> dw.dim_footnote {dim_f}"

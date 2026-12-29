@@ -1,7 +1,7 @@
 -- Q12  Did every row survive the pipeline?
 -- Technique: per-source COUNT(*) across layers in one result. Two identities must hold (R12, T5):
 --   raw = stg + stg rejects, and stg = dw + dw rejects (dimensions have no reject path: stg = dw).
--- Grain: one row per source. Caveat: unplanned visits and penalties join this list in Phases 5 and 6.
+-- Grain: one row per source. Caveat: penalties join this list in Phase 6.
 SELECT 'hgi' AS source,
        (SELECT COUNT(*) FROM raw.hgi)         AS raw_rows,
        (SELECT COUNT(*) FROM stg.hgi)         AS stg_rows,
@@ -18,4 +18,22 @@ SELECT 'hrrp',
        (SELECT COUNT(*) FROM raw.hrrp) - (SELECT COUNT(*) FROM stg.hrrp) - (SELECT COUNT(*) FROM stg.reject_hrrp),
        (SELECT COUNT(*) FROM dw.fact_hrrp),
        (SELECT COUNT(*) FROM dw.reject_fact_hrrp),
-       (SELECT COUNT(*) FROM stg.hrrp) - (SELECT COUNT(*) FROM dw.fact_hrrp) - (SELECT COUNT(*) FROM dw.reject_fact_hrrp);
+       (SELECT COUNT(*) FROM stg.hrrp) - (SELECT COUNT(*) FROM dw.fact_hrrp) - (SELECT COUNT(*) FROM dw.reject_fact_hrrp)
+UNION ALL
+SELECT 'unplanned',
+       (SELECT COUNT(*) FROM raw.unplanned),
+       (SELECT COUNT(*) FROM stg.unplanned),
+       (SELECT COUNT(*) FROM stg.reject_unplanned),
+       (SELECT COUNT(*) FROM raw.unplanned) - (SELECT COUNT(*) FROM stg.unplanned) - (SELECT COUNT(*) FROM stg.reject_unplanned),
+       (SELECT COUNT(*) FROM dw.fact_unplanned_visit),
+       (SELECT COUNT(*) FROM dw.reject_fact_unplanned_visit),
+       (SELECT COUNT(*) FROM stg.unplanned) - (SELECT COUNT(*) FROM dw.fact_unplanned_visit) - (SELECT COUNT(*) FROM dw.reject_fact_unplanned_visit)
+UNION ALL
+SELECT 'footnotes',
+       (SELECT COUNT(*) FROM raw.footnotes),
+       (SELECT COUNT(*) FROM stg.footnotes),
+       (SELECT COUNT(*) FROM stg.reject_footnotes),
+       (SELECT COUNT(*) FROM raw.footnotes) - (SELECT COUNT(*) FROM stg.footnotes) - (SELECT COUNT(*) FROM stg.reject_footnotes),
+       (SELECT COUNT(*) FROM dw.dim_footnote),
+       0,
+       (SELECT COUNT(*) FROM stg.footnotes) - (SELECT COUNT(*) FROM dw.dim_footnote);

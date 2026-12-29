@@ -2,10 +2,13 @@
 -- No date dimension: measures are reported over multi-year windows (ADR 0002). No SCD, no incremental load.
 DROP TABLE IF EXISTS dw.reject_fact_hrrp;
 DROP TABLE IF EXISTS dw.fact_hrrp;
+DROP TABLE IF EXISTS dw.reject_fact_unplanned_visit;
+DROP TABLE IF EXISTS dw.fact_unplanned_visit;
 DROP TABLE IF EXISTS dw.dim_hospital;
 DROP TABLE IF EXISTS dw.dim_health_system;
 DROP TABLE IF EXISTS dw.dim_measure;
 DROP TABLE IF EXISTS dw.dim_period;
+DROP TABLE IF EXISTS dw.dim_footnote;
 
 CREATE TABLE dw.dim_health_system (
     health_system_key  INT IDENTITY(1,1) CONSTRAINT pk_dim_health_system PRIMARY KEY,
@@ -75,5 +78,37 @@ CREATE TABLE dw.reject_fact_hrrp (
     facility_id   CHAR(6)      NOT NULL,
     measure_id    NVARCHAR(40) NOT NULL,
     program_fy    SMALLINT     NOT NULL,
+    reject_reason NVARCHAR(100) NOT NULL
+);
+
+CREATE TABLE dw.dim_footnote (
+    footnote_key  INT IDENTITY(1,1) CONSTRAINT pk_dim_footnote PRIMARY KEY,
+    footnote_code NVARCHAR(5)   NOT NULL CONSTRAINT uq_dim_footnote_code UNIQUE,
+    footnote_text NVARCHAR(400) NOT NULL
+);
+
+-- Hospital x unplanned-visit measure x period (BUILD_SPEC §7). CMS's interval and comparison category are kept
+-- as published (M10); the footnote string stays raw (R7).
+CREATE TABLE dw.fact_unplanned_visit (
+    hospital_key        INT NOT NULL CONSTRAINT fk_fact_unplanned_hospital REFERENCES dw.dim_hospital (hospital_key),
+    measure_key         INT NOT NULL CONSTRAINT fk_fact_unplanned_measure  REFERENCES dw.dim_measure (measure_key),
+    period_key          INT NOT NULL CONSTRAINT fk_fact_unplanned_period   REFERENCES dw.dim_period (period_key),
+    denominator         INT NULL,
+    score               DECIMAL(9,4) NULL,
+    lower_estimate      DECIMAL(9,4) NULL,
+    higher_estimate     DECIMAL(9,4) NULL,
+    comparison_category NVARCHAR(20) NOT NULL,   -- R11: better | no_different | worse | too_few | not_available
+    comparison_label    NVARCHAR(60) NOT NULL,   -- 'Compared to National' as published
+    patients            INT NULL,
+    patients_returned   INT NULL,
+    footnote_codes      NVARCHAR(40) NULL,
+    not_reported_reason NVARCHAR(40) NULL,       -- NULL when the score is present
+    CONSTRAINT pk_fact_unplanned_visit PRIMARY KEY (hospital_key, measure_key, period_key)
+);
+
+CREATE TABLE dw.reject_fact_unplanned_visit (
+    _row_num      INT           NOT NULL CONSTRAINT pk_reject_fact_unplanned PRIMARY KEY,
+    facility_id   CHAR(6)       NOT NULL,
+    measure_id    NVARCHAR(40)  NOT NULL,
     reject_reason NVARCHAR(100) NOT NULL
 );

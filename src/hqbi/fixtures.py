@@ -42,7 +42,9 @@ def select_rows(header: list[str], rows: list[list[str]], ds_cfg: dict, states: 
     num_idx = [idx[c] for c in ds_cfg.get("numeric_columns", []) if c in idx]
     group_i = fid_i if ds_cfg.get("fixture_group_by_facility") else None
 
-    in_scope = [r for r in rows if state_i is not None and r[state_i].strip() in states]
+    if state_i is None:                       # a lookup file (no State column): copy it whole, it is small
+        return list(rows)
+    in_scope = [r for r in rows if r[state_i].strip() in states]
     chosen_keys: set[str] = {r[fid_i] for r in in_scope} if fid_i is not None else set()
 
     still_wanted = _wanted_sentinels(rows, num_idx) - _wanted_sentinels(in_scope, num_idx)

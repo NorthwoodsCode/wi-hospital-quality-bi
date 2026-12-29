@@ -20,6 +20,12 @@ TYPED = {
     ("hrrp", "excess_readmission_ratio"): ("excess_readmission_ratio", "err_reason"),
     ("hrrp", "predicted_readmission_rate"): ("predicted_rate", "predicted_rate_reason"),
     ("hrrp", "expected_readmission_rate"): ("expected_rate", "expected_rate_reason"),
+    ("unplanned", "denominator"): ("denominator", "denominator_reason"),
+    ("unplanned", "score"): ("score", "score_reason"),
+    ("unplanned", "lower_estimate"): ("lower_estimate", "lower_estimate_reason"),
+    ("unplanned", "higher_estimate"): ("higher_estimate", "higher_estimate_reason"),
+    ("unplanned", "number_of_patients"): ("patients", "patients_reason"),
+    ("unplanned", "number_of_patients_returned"): ("patients_returned", "patients_returned_reason"),
 }
 NUMERIC_TYPES = {"int", "tinyint", "smallint", "bigint", "decimal", "numeric"}
 
@@ -29,6 +35,8 @@ def test_t03_no_unmapped_non_numeric_in_raw(db, datasets, staged_keys):
     problems = []
     for key in staged_keys:
         cols = datasets["datasets"][key].get("numeric_columns", [])
+        if key == "footnotes":
+            continue   # a lookup file with no numeric column
         assert cols, f"{key}: numeric_columns not configured"
         for col in cols:
             rows = db.rows(
@@ -44,7 +52,7 @@ def test_t03_no_unmapped_non_numeric_in_raw(db, datasets, staged_keys):
 def test_t03_typed_columns_are_numeric_types(db, staged_keys):
     expected = {(t, typed) for (t, _), (typed, _) in TYPED.items() if t in staged_keys}
     found = {(t, c): dt for t, c, dt in db.rows(
-        "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'stg' AND TABLE_NAME IN ('hgi', 'hrrp')")}
+        "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'stg' AND TABLE_NAME IN ('hgi', 'hrrp', 'unplanned')")}
     missing = [c for c in expected if c not in found]
     assert not missing, f"typed columns missing from stg: {missing}"
     not_numeric = [(c, found[c]) for c in expected if found[c] not in NUMERIC_TYPES]

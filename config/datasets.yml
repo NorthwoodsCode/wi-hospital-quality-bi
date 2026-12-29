@@ -122,6 +122,9 @@ datasets:
     title_must_not_contain: ["PPS-Exempt", "Rural Emergency"]   # look-alike hospital-level files in the catalog
     phase: 5
     required: true
+    fixture_group_by_facility: true      # fixtures keep whole hospitals (all 14 measures)
+    numeric_columns: [denominator, score, lower_estimate, higher_estimate, number_of_patients, number_of_patients_returned]
+    date_columns: [start_date, end_date]
     expected_headers:
       - Facility ID
       - Facility Name

@@ -2,8 +2,8 @@
 
 A person builds the dashboard by hand from this sheet in **Power BI Desktop** (the BUILD_SPEC §13 default; H1
 may change the tool, in which case the same steps apply to the tool's equivalents). Nothing here is generated
-and no dashboard file is committed (BUILD_SPEC §1.2). Pages 1 and 3 are specified now (Phase 4); page 2 follows
-Phases 5 and 6, when the unplanned-visit and penalty views exist.
+and no dashboard file is committed (BUILD_SPEC §1.2). Pages 1, 2 and 3 are specified; the penalty card and the
+what-if parameter on page 2 follow Phase 6, when `vw_penalty` exists.
 
 Every number the dashboard shows comes from the CSVs in `exports/`, written by `make export` from the `mart`
 views. The dashboard needs no database.
@@ -11,16 +11,18 @@ views. The dashboard needs no database.
 ## 1. Data source
 
 1. **Get data > Text/CSV** for each file in `exports/`, in this order, keeping the file name as the table name:
-   `vw_hospital.csv`, `vw_hrrp_scorecard.csv`, `vw_system_scorecard.csv`, `vw_coverage.csv`, `vw_data_quality.csv`.
+   `vw_hospital.csv`, `vw_hrrp_scorecard.csv`, `vw_system_scorecard.csv`, `vw_unplanned_visits.csv`,
+   `vw_coverage.csv`, `vw_data_quality.csv`. Text columns are quoted in the files, numbers are not.
 2. In Power Query, for every table: first row as headers (default); set types explicitly:
    - every `*_id` column and `zip_code` → **Text** (CCNs keep leading zeros);
-   - `*_flag`, `is_critical_access`, `has_emergency_services`, `has_hrrp_rows`, `excess_flag`, `low_volume_flag`,
-     `reported_flag`, `state_tukey_outlier` → **Whole number** (0/1; blank stays blank);
+   - `*_flag`, `is_critical_access`, `has_emergency_services`, `has_hrrp_rows`, `has_unplanned_rows`, `excess_flag`,
+     `low_volume_flag`, `reported_flag`, `state_tukey_outlier` → **Whole number** (0/1; blank stays blank);
    - `excess_readmission_ratio`, `predicted_rate`, `expected_rate`, `state_z`, `state_peer_mean`,
      `state_peer_median`, `state_lower_fence`, `state_upper_fence`, `national_percentile`, `national_median`,
-     `weighted_ratio`, `simple_mean_ratio` → **Decimal number**;
+     `weighted_ratio`, `simple_mean_ratio`, `score`, `lower_estimate`, `higher_estimate` → **Decimal number**;
    - `discharges`, `readmissions`, `state_rank`, `state_peer_n`, `national_quartile`, `national_peer_n`,
-     `program_fy`, `rows`, `layer_order`, `measures_present`, `measures_reported`, counts → **Whole number**;
+     `program_fy`, `rows`, `layer_order`, `measures_present`, `measures_reported`, `denominator`, `patients`,
+     `patients_returned`, counts → **Whole number**;
    - `period_start`, `period_end`, `source_modified` → **Date**; `loaded_at` → **Date/Time** (UTC).
 3. Add a table **Measures** (Home > Enter data, one empty column, rename) and paste every measure from
    `bi/measures.dax`. Tool-neutral definitions are in `bi/measures.md`.
@@ -37,6 +39,7 @@ views. The dashboard needs no database.
 |---|---|---|---|
 | `vw_hrrp_scorecard[hospital_id]` | `vw_hospital[hospital_id]` | many-to-one | single (hospital → scorecard) |
 | `vw_coverage[hospital_id]` | `vw_hospital[hospital_id]` | many-to-one | single |
+| `vw_unplanned_visits[hospital_id]` | `vw_hospital[hospital_id]` | many-to-one | single (hospital → unplanned visits) |
 | `vw_hrrp_scorecard[measure_id]` | `Measure List[measure_id]` | many-to-one | single |
 | `vw_system_scorecard[measure_id]` | `Measure List[measure_id]` | many-to-one | single |
 | `vw_system_scorecard[health_system]` | `vw_hospital[health_system]` | many-to-many | single (hospital → system scorecard) |
@@ -77,12 +80,25 @@ Slicers (top strip, horizontal): `Measure List[condition_code]` (single select, 
 
 Footer as in §3.
 
-## 5. Page 2 — Hospital and system drill-down (after Phases 5 and 6)
+## 5. Page 2 — Hospital and system drill-down
 
-Specified when `vw_unplanned_visits` and `vw_penalty` exist: six-measure matrix with the diverging scale,
-state rank and national percentile, unplanned-visit comparison categories, penalty percentage, and the what-if
-parameter for assumed base operating DRG payments (M6). The columns `state_rank`, `state_peer_n`,
-`national_percentile`, `national_quartile` and `state_z` are already in `vw_hrrp_scorecard` for it.
+**Title (text box):** *How does this hospital compare with its peers?*
+
+Slicers (top strip): `vw_hospital[hospital_name]` (single select, search box on, no default: the page says
+"choose a hospital" until one is picked), `vw_hospital[health_system]` (narrows the hospital list).
+
+| # | Visual | Fields | Settings |
+|---|---|---|---|
+| 1 | Multi-row card | `vw_hospital[hospital_name]`, `hospital_type`, `health_system`, `system_mapping_source`, `is_critical_access`, `overall_rating` | Title "Hospital"; `system_mapping_source` stays visible so an `Unreviewed` system is read as unreviewed, not as independent |
+| 2 | Matrix | Rows `vw_hrrp_scorecard[condition_code]`; values `MAX(excess_readmission_ratio)`, `MAX(state_rank)`, `MAX(state_peer_n)`, `MAX(national_percentile)`, `MAX(national_quartile)`, `MAX(state_z)`, `FIRSTNONBLANK(rank_basis, 1)` | Title "Six HRRP measures, program FY {program_fy}" (bind the title to `[Program FY]`); conditional background on the ratio with the diverging scale centred 1.0; blank ratio shows `not_reported_reason` in the tooltip; a `low_volume_flag` of 1 shows the ratio in grey text (M2) |
+| 3 | Clustered bar | Axis `condition_code`; values `MAX(excess_readmission_ratio)` and `MAX(state_peer_median)` | Title "This hospital against the state median"; constant line at 1.0; legend labels "hospital", "state median (reporting, not low-volume)" |
+| 4 | Table | `vw_unplanned_visits[measure_name]`, `unit`, `score`, `lower_estimate`, `higher_estimate`, `denominator`, `comparison_label`, `period_label` | Title "Unplanned visits, as published by CMS"; sort by `measure_id`; conditional font colour on `comparison_label` only for the three published categories (blue "Better", grey "No Different", orange "Worse"; `Not Available` and `Too Few` stay default), each with its label, so colour is never the only cue; blank `score` rows keep `not_reported_reason` in the tooltip |
+| 5 | Table (narrow) | `vw_unplanned_visits[measure_id]`, `footnote_texts` | Title "Footnotes on this hospital's rows (CMS wording)"; filter `footnote_codes` is not blank; word wrap on |
+| 6 | Text box | Comparison note | "CMS publishes the 'Compared to National' category for the four outpatient measures only in this release; readmission rows show the rate and its interval with 'Not Available' as the category. The comparison to expected for readmissions is the HRRP ratio above (M10, D39)." |
+| 7 | Card + what-if | Penalty percentage and assumed base operating DRG payments (M6) | **Phase 6**: bound to `vw_penalty` when it exists; until then leave a placeholder text box "Payment adjustment: Phase 6" |
+
+Footer as in §3. Interactions: slicer 1 filters visuals 1 to 5; visual 2 and 3 do not cross-filter visual 4
+(Edit interactions: none), because the two sources have different measure lists.
 
 ## 6. Page 3 — Data quality and coverage
 
@@ -105,6 +121,8 @@ Footer as in §3.
 
 - Page 1 card "Hospitals in scope" equals the row count of `exports/vw_hospital.csv`.
 - Page 1 table visual 7, summed over measures, equals the F02 finding in `docs/FINDINGS.md`.
+- Page 2 visual 4, for any hospital with unplanned-visit rows, lists as many rows as that hospital has in
+  `exports/vw_unplanned_visits.csv`; its `comparison_label` values are CMS's text, not a recoloured scale.
 - Page 3 matrix visual 1 equals `exports/vw_data_quality.csv`.
 - Every page shows the footer and the 1.0 reference lines; the colour scale is centred on 1.0.
 - Export to PDF and save one PNG per page to `bi/screenshots/` (H4); the README then links the page 1 image.

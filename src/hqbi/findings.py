@@ -4,7 +4,7 @@ numbers). Each finding is one SQL file in sql/findings/, with directives in its 
     -- title: <section heading>
     -- template: <sentence with {column} placeholders, rendered once per result row>   (optional: else a table)
     -- note: <caveat line printed under the section>                                     (optional)
-    -- readme: yes                                                                        (optional: also in README)
+    -- readme: yes | first                                                                (optional: every sentence, or only the first, also in README)
 
 Numbers are formatted here (thousands separators, percentages as given); nothing is computed in Python.
 """
@@ -146,17 +146,18 @@ def write_findings(docs_dir: Path = DOCS_DIR, readme_path: Path | None = None) -
             doc += [f"## {directives['title']}", "", f"Query: `sql/findings/{path.name}`", ""]
             body = render_finding(directives, columns, rows)
             doc += body
-            if directives.get("readme", "").lower() == "yes":
+            mode = directives.get("readme", "").lower()
+            if mode in ("yes", "first"):
                 if "template" not in directives:
-                    raise SystemExit(f"{path.name}: a 'readme: yes' finding needs a '-- template:' sentence")
+                    raise SystemExit(f"{path.name}: a 'readme: {mode}' finding needs a '-- template:' sentence")
                 sentences = [l for l in body if l.startswith("- ")]
                 if not sentences:
-                    raise SystemExit(f"{path.name}: 'readme: yes' finding returned no rows; the README would lose a finding (C4)")
-                readme_findings += sentences
+                    raise SystemExit(f"{path.name}: 'readme: {mode}' finding returned no rows; the README would lose a finding (C4)")
+                readme_findings += sentences if mode == "yes" else sentences[:1]
         status = status_block(conn)
     if len(readme_findings) != README_FINDINGS:
         raise SystemExit(f"README needs exactly {README_FINDINGS} finding sentences (BUILD_SPEC §16), got {len(readme_findings)}; "
-                         "adjust the 'readme: yes' directives in sql/findings/")
+                         "adjust the 'readme:' directives in sql/findings/")
     doc += ["## Data sources", ""] + sources_block(manifest, cfg) + [""]
     docs_dir.mkdir(parents=True, exist_ok=True)
     dest = docs_dir / "FINDINGS.md"
@@ -168,5 +169,6 @@ def write_findings(docs_dir: Path = DOCS_DIR, readme_path: Path | None = None) -
     readme = replace_block(readme, "sources", sources_block(manifest, cfg))
     readme = replace_block(readme, "status", status)
     readme_path.write_text(readme, encoding="utf-8")
-    print(f"wrote {dest.relative_to(REPO_ROOT)} ({len(files)} findings) and the generated README blocks")
+    shown = dest.relative_to(REPO_ROOT) if dest.is_relative_to(REPO_ROOT) else dest
+    print(f"wrote {shown} ({len(files)} findings) and the generated README blocks")
     return dest

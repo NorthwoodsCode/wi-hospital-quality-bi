@@ -5,5 +5,7 @@ SELECT start_date, end_date,
        CONCAT(CONVERT(char(10), start_date, 23), ' to ', CONVERT(char(10), end_date, 23))
 FROM (
     SELECT DISTINCT start_date, end_date FROM stg.hrrp
+    UNION
+    SELECT DISTINCT start_date, end_date FROM stg.unplanned
 ) AS p
 ORDER BY start_date, end_date;

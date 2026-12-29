@@ -10,11 +10,11 @@ The warehouse is a small star schema in schema `dw`, rebuilt in full on every `m
 |---|---|---|
 | `dw.dim_hospital` | One row per CCN (`facility_id`), national | `stg.hgi` + the health-system seed map |
 | `dw.dim_health_system` | One row per health-system name, including the fixed rows `Independent` and `Unreviewed` | `raw.seed_health_system_map` |
-| `dw.dim_measure` | One row per normalised measure (`measure_id`), across families | `stg.hrrp` (HRRP); later phases add other families |
-| `dw.dim_period` | One row per distinct (`start_date`, `end_date`) reporting window | `stg.hrrp`; later phases add other windows |
-| `dw.dim_footnote` | One row per footnote code | Phase 5 (the footnote crosswalk dataset) |
+| `dw.dim_measure` | One row per normalised measure (`measure_id`), across families | `stg.hrrp` (family `HRRP`) and `stg.unplanned` (family `UNPLANNED`, D38) |
+| `dw.dim_period` | One row per distinct (`start_date`, `end_date`) reporting window | `stg.hrrp` and `stg.unplanned` (the unplanned file has several windows) |
+| `dw.dim_footnote` | One row per footnote code, with CMS's text | `stg.footnotes` (the footnote crosswalk) |
 | `dw.fact_hrrp` | Hospital × HRRP measure × program fiscal year | `stg.hrrp` |
-| `dw.fact_unplanned_visit` | Hospital × measure × period | Phase 5 |
+| `dw.fact_unplanned_visit` | Hospital × unplanned-visit measure × period | `stg.unplanned` |
 | `dw.fact_hrrp_penalty` | Hospital × program fiscal year | Phase 6 |
 
 There is no date dimension: every measure is reported over a multi-year window, so the window
@@ -28,6 +28,9 @@ erDiagram
     dim_hospital ||--o{ fact_hrrp : "hospital_key"
     dim_measure  ||--o{ fact_hrrp : "measure_key"
     dim_period   ||--o{ fact_hrrp : "period_key"
+    dim_hospital ||--o{ fact_unplanned_visit : "hospital_key"
+    dim_measure  ||--o{ fact_unplanned_visit : "measure_key"
+    dim_period   ||--o{ fact_unplanned_visit : "period_key"
 
     dim_health_system {
         int health_system_key PK
@@ -83,7 +86,31 @@ erDiagram
         bit low_volume_flag
         bit excess_flag
     }
+    fact_unplanned_visit {
+        int hospital_key PK, FK
+        int measure_key PK, FK
+        int period_key PK, FK
+        int denominator
+        decimal score
+        decimal lower_estimate
+        decimal higher_estimate
+        nvarchar comparison_category
+        nvarchar comparison_label
+        int patients
+        int patients_returned
+        nvarchar footnote_codes
+        nvarchar not_reported_reason
+    }
+    dim_footnote {
+        int footnote_key PK
+        nvarchar footnote_code UK
+        nvarchar footnote_text
+    }
 ```
+
+`dim_footnote` has no foreign key from the facts: a fact row carries CMS's footnote string as published
+(`footnote_codes`, for example `1, 29`), and the codes are split with `STRING_SPLIT` where they are needed
+(`vw_unplanned_visits`, Q10; R7).
 
 ## Keys and rules
 
@@ -91,7 +118,9 @@ erDiagram
 - `fact_hrrp.not_reported_reason` is `NULL` whenever the ratio is present; `discharges_reason` and `readmissions_reason` carry the sentinel behind a `NULL` count (`not_available`, `too_few_to_report`), because a suppressed readmission count is not the same thing as a missing ratio.
 - `low_volume_flag` is `NULL` when discharges are unknown, `1` when below `settings.low_volume_threshold`, else `0`. `excess_flag` is `1` when the ratio is above 1.0 (M1, M2).
 - A staged HRRP row whose hospital is not in `dim_hospital` goes to `dw.reject_fact_hrrp` with reason `hospital_not_in_dim`; no placeholder hospitals are created. Reconciliation (Q12, T5): `raw = stg + stg rejects` and `stg = dw + dw rejects`; dimensions have no reject path, so `stg.hgi` and `dim_hospital` have the same row count.
-- Critical access hospitals are in `dim_hospital` and absent from `fact_hrrp` by design (M8); the coverage view (Phase 4) shows this by hospital type.
+- Critical access hospitals are in `dim_hospital` and absent from `fact_hrrp` by design (M8); the coverage view shows this by hospital type.
+- `fact_unplanned_visit.comparison_category` is CMS's 'Compared to National' label normalised to `better`, `no_different`, `worse`, `too_few`, `not_available` through `stg.comparison_map` (R11, built from the profiled labels; an unmapped label fails the transform). `comparison_label` keeps the published text. `not_reported_reason` is `NULL` whenever `score` is present. The same `hospital_not_in_dim` reject path applies (`dw.reject_fact_unplanned_visit`).
+- `dim_measure.condition_code` and `unit` for the unplanned-visit measures are derived in staging from the published measure id (D38); every measure in the warehouse is better when lower.
 
 ## Health-system map (§6.4)
 
@@ -131,12 +160,13 @@ ordered by every column so the files are byte-identical across runs over the sam
 
 | View | Grain | Notes |
 |---|---|---|
-| `mart.vw_hospital` | in-scope hospital | type, critical access flag, system and its mapping source, `has_hrrp_rows` |
+| `mart.vw_hospital` | in-scope hospital | type, critical access flag, system and its mapping source, `has_hrrp_rows`, `has_unplanned_rows` |
 | `mart.vw_hrrp_scorecard` | in-scope hospital × HRRP measure × program FY | ratio, counts, flags, `state_rank`, `state_z`, state median and Tukey fences, `national_percentile`, `national_quartile`, peer counts, `rank_basis` (M3) |
 | `mart.vw_system_scorecard` | health system × HRRP measure × program FY | discharge-weighted and simple mean ratios, hospitals reporting, count above 1.0 (M9) |
-| `mart.vw_coverage` | in-scope hospital × dataset | `present_flag` and `reason`: `reported`, `present_all_suppressed`, `critical_access_exempt`, `not_in_file`, `not_in_hospital_file` (M8, D30) |
+| `mart.vw_coverage` | in-scope hospital × dataset (`hrrp`, `unplanned`) | `present_flag` and `reason`: `reported`, `present_all_suppressed`, `critical_access_exempt` (HRRP only), `not_in_file`, `not_in_hospital_file` (M8, D30) |
 | `mart.vw_data_quality` | source × layer | row counts, source file, CMS modified date, load time (Q12 identities) |
-| `mart.vw_unplanned_visits`, `mart.vw_penalty` | | Phases 5 and 6 |
+| `mart.vw_unplanned_visits` | in-scope hospital × unplanned-visit measure × period | score, interval, denominator and patient counts as published, `comparison_category` and `comparison_label` (M10, D39), `reported_flag`, `not_reported_reason`, `footnote_codes` and the matching `footnote_texts` from `dim_footnote` |
+| `mart.vw_penalty` | | Phase 6 |
 
 Peer statistics in the scorecard use one peer set: hospitals that report the measure and are not flagged
 low-volume (M2). State statistics partition by state, measure and program FY; national statistics by measure

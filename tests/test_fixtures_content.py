@@ -42,6 +42,11 @@ def test_fixtures_cover_scope_and_edge_cases(fx_manifest, datasets, settings):
     for key, entry in fx_manifest["datasets"].items():
         header, rows = _read(REPO_ROOT / entry["file"])
         idx = {snake(h): i for i, h in enumerate(header)}
+        if "state" not in idx:                 # a lookup file copied whole (footnote crosswalk)
+            raw_path = REPO_ROOT / entry["sliced_from"]
+            if raw_path.exists():
+                assert _read(raw_path)[1] == rows, f"{key}: lookup fixture must equal the raw file"
+            continue
         fid, st = idx["facility_id"], idx["state"]
         in_scope = [r for r in rows if r[st] in states]
         out = [r for r in rows if r[st] not in states]

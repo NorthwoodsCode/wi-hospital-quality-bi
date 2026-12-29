@@ -1,6 +1,26 @@
 {
   "api_base": "https://data.cms.gov/provider-data/api/1",
   "datasets": {
+    "footnotes": {
+      "bytes": 3456,
+      "columns": 2,
+      "download_url": "https://data.cms.gov/provider-data/sites/default/files/resources/f29bb7c812e242f6edfef0a4b7d0eaca_1760630713/Footnote_Crosswalk.csv",
+      "downloaded_at": "2026-12-29T02:02:35Z",
+      "file": "data/raw/footnotes/2025-09-18/Footnote_Crosswalk.csv",
+      "header": [
+        "Footnote",
+        "Footnote Text"
+      ],
+      "id": "y9us-9xdf",
+      "key": "footnotes",
+      "modified": "2025-09-18",
+      "ragged_rows": 0,
+      "released": "2026-11-12",
+      "resolved_by": "id",
+      "rows": 32,
+      "sha256": "5214e1468fb04c5cdeac8920f2c446cccaa65e2f6f929424cd228042a52d963e",
+      "title": "Footnote Crosswalk"
+    },
     "hgi": {
       "bytes": 1461350,
       "columns": 38,
@@ -87,6 +107,44 @@
       "rows": 18330,
       "sha256": "7e7915dd2751a1e59ac46dbc9194fb781e820962a04d47c31344ea2bb30c91f6",
       "title": "Hospital Readmissions Reduction Program"
+    },
+    "unplanned": {
+      "bytes": 18761989,
+      "columns": 20,
+      "download_url": "https://data.cms.gov/provider-data/sites/default/files/resources/30edc1d0417a34b58affcc2495a02b0a_1792599927/Unplanned_Hospital_Visits-Hospital.csv",
+      "downloaded_at": "2026-12-29T02:02:34Z",
+      "file": "data/raw/unplanned/2026-10-20/Unplanned_Hospital_Visits-Hospital.csv",
+      "header": [
+        "Facility ID",
+        "Facility Name",
+        "Address",
+        "City/Town",
+        "State",
+        "ZIP Code",
+        "County/Parish",
+        "Telephone Number",
+        "Measure ID",
+        "Measure Name",
+        "Compared to National",
+        "Denominator",
+        "Score",
+        "Lower Estimate",
+        "Higher Estimate",
+        "Number of Patients",
+        "Number of Patients Returned",
+        "Footnote",
+        "Start Date",
+        "End Date"
+      ],
+      "id": "632h-zaca",
+      "key": "unplanned",
+      "modified": "2026-10-20",
+      "ragged_rows": 0,
+      "released": "2026-11-12",
+      "resolved_by": "id",
+      "rows": 67018,
+      "sha256": "c89470bb1fa175dbe4765c4f61609cc02d14bf321006eb2408886a8173b029d7",
+      "title": "Unplanned Hospital Visits - Hospital"
     }
   }
 }

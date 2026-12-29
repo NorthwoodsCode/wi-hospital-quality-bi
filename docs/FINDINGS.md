@@ -60,22 +60,22 @@ Query: `sql/findings/F05_hospital_pivot.sql`
 
 *One row per hospital, measures across; an empty cell is a suppressed or not-reported result (Q04). Ratios are risk-standardised (M1); this is not a ranking by CMS.*
 
-## Results that stand out among state peers (|z| of 2 or more, or outside the Tukey fences)
+## Results with |z| of 2 or more among state peers, or outside the Tukey fences
 
 Query: `sql/findings/F06_state_outliers.sql`
 
 | measure | hospital_id | hospital_name | ratio | discharges | state_z | state_peer_n | outside_tukey_fences | state_lower_fence | state_upper_fence | national_percentile | program_fy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| AMI | 520177 | FROEDTERT MEMORIAL LUTHERAN HOSPITAL | 1.1482 | 152 | 2.55 | 35 | yes | 0.8372 | 1.1268 | 97.7 | 2,026 |
-| CABG | 520177 | FROEDTERT MEMORIAL LUTHERAN HOSPITAL | 1.1628 | 72 | 2.02 | 19 | no | 0.7039 | 1.2613 | 94.9 | 2,026 |
-| COPD | 520177 | FROEDTERT MEMORIAL LUTHERAN HOSPITAL | 1.0558 | 176 | 2.36 | 50 | yes | 0.9012 | 1.0549 | 88.7 | 2,026 |
-| COPD | 520033 | ASPIRUS RIVERVIEW HOSPITAL & CLINICS INC | 1.0553 |  | 2.34 | 50 | yes | 0.9012 | 1.0549 | 88.4 | 2,026 |
-| COPD | 520037 | MARSHFIELD MEDICAL CENTER | 1.0492 | 80 | 2.15 | 50 | no | 0.9012 | 1.0549 | 85.4 | 2,026 |
-| COPD | 520070 | MAYO CLINIC HEALTH SYSTEM EAU CLAIRE HOSPITAL | 0.9006 | 127 | -2.57 | 50 | yes | 0.9012 | 1.0549 | 1.0 | 2,026 |
-| HF | 520113 | AURORA MEDICAL CENTER BAY AREA | 1.1404 | 184 | 2.61 | 59 | yes | 0.8261 | 1.1239 | 98.0 | 2,026 |
-| HF | 520103 | COMMUNITY MEMORIAL HOSPITAL | 1.1283 | 380 | 2.42 | 59 | yes | 0.8261 | 1.1239 | 97.4 | 2,026 |
-| PN | 520037 | MARSHFIELD MEDICAL CENTER | 1.1737 | 231 | 3.38 | 60 | yes | 0.8420 | 1.1084 | 99.0 | 2,026 |
-| PN | 520138 | AURORA ST LUKES MEDICAL CENTER | 1.1373 | 504 | 2.74 | 60 | yes | 0.8420 | 1.1084 | 96.7 | 2,026 |
+| AMI | 520177 | FROEDTERT MEMORIAL LUTHERAN HOSPITAL | 1.1482 | 152 | 2.55 | 35 | yes | 0.8372 | 1.1268 | 97.7 | 2026 |
+| CABG | 520177 | FROEDTERT MEMORIAL LUTHERAN HOSPITAL | 1.1628 | 72 | 2.02 | 19 | no | 0.7039 | 1.2613 | 94.9 | 2026 |
+| COPD | 520177 | FROEDTERT MEMORIAL LUTHERAN HOSPITAL | 1.0558 | 176 | 2.36 | 50 | yes | 0.9012 | 1.0549 | 88.7 | 2026 |
+| COPD | 520033 | ASPIRUS RIVERVIEW HOSPITAL & CLINICS INC | 1.0553 |  | 2.34 | 50 | yes | 0.9012 | 1.0549 | 88.4 | 2026 |
+| COPD | 520037 | MARSHFIELD MEDICAL CENTER | 1.0492 | 80 | 2.15 | 50 | no | 0.9012 | 1.0549 | 85.4 | 2026 |
+| COPD | 520070 | MAYO CLINIC HEALTH SYSTEM EAU CLAIRE HOSPITAL | 0.9006 | 127 | -2.57 | 50 | yes | 0.9012 | 1.0549 | 1.0 | 2026 |
+| HF | 520113 | AURORA MEDICAL CENTER BAY AREA | 1.1404 | 184 | 2.61 | 59 | yes | 0.8261 | 1.1239 | 98.0 | 2026 |
+| HF | 520103 | COMMUNITY MEMORIAL HOSPITAL | 1.1283 | 380 | 2.42 | 59 | yes | 0.8261 | 1.1239 | 97.4 | 2026 |
+| PN | 520037 | MARSHFIELD MEDICAL CENTER | 1.1737 | 231 | 3.38 | 60 | yes | 0.8420 | 1.1084 | 99.0 | 2026 |
+| PN | 520138 | AURORA ST LUKES MEDICAL CENTER | 1.1373 | 504 | 2.74 | 60 | yes | 0.8420 | 1.1084 | 96.7 | 2026 |
 
 *z = (ratio - state peer mean) / state peer sample standard deviation, NULL below the minimum peer count; fences = Q1 - k x IQR and Q3 + k x IQR (M4). State peers are not CMS peer groups (M3). A statistical outlier is not a CMS judgement.*
 
@@ -122,7 +122,7 @@ Query: `sql/findings/F09_suppression.sql`
 | HIPKNEE | 64 | 22 | 42 | 19 | 61 | 46 | 1, 29, 5 |
 | PN | 64 | 60 | 4 | 16 | 20 | 9 | 1, 29, 5 |
 
-*A ratio is not reported when CMS marks it not available (typically too few eligible cases); readmission counts are withheld when too few to report. Footnote codes are the CMS footnotes on the row (crosswalk in Phase 5).*
+*A ratio is not reported when CMS marks it 'Not Available'; the row's footnote says why in CMS's words (see the footnotes finding). Readmission counts are withheld when too few to report.*
 
 ## Health systems: discharge-weighted and simple mean ratios
 
@@ -130,12 +130,12 @@ Query: `sql/findings/F10_systems.sql`
 
 | health_system | system_mapping_source | measure | program_fy | hospitals_with_rows | hospitals_reporting | hospitals_in_weighted_mean | weighted_ratio | simple_mean_ratio | count_above_1 |
 |---|---|---|---|---|---|---|---|---|---|
-| Unreviewed | none | AMI | 2,026 | 64 | 35 | 20 | 0.9864 | 0.9851 | 12 |
-| Unreviewed | none | CABG | 2,026 | 64 | 19 | 7 | 1.0074 | 0.9854 | 9 |
-| Unreviewed | none | COPD | 2,026 | 64 | 50 | 21 | 0.9847 | 0.9815 | 12 |
-| Unreviewed | none | HF | 2,026 | 64 | 59 | 50 | 0.9756 | 0.9762 | 18 |
-| Unreviewed | none | HIPKNEE | 2,026 | 64 | 22 | 3 | 0.8926 | 0.9956 | 11 |
-| Unreviewed | none | PN | 2,026 | 64 | 60 | 44 | 1.0004 | 0.9803 | 20 |
+| Unreviewed | none | AMI | 2026 | 64 | 35 | 20 | 0.9864 | 0.9851 | 12 |
+| Unreviewed | none | CABG | 2026 | 64 | 19 | 7 | 1.0074 | 0.9854 | 9 |
+| Unreviewed | none | COPD | 2026 | 64 | 50 | 21 | 0.9847 | 0.9815 | 12 |
+| Unreviewed | none | HF | 2026 | 64 | 59 | 50 | 0.9756 | 0.9762 | 18 |
+| Unreviewed | none | HIPKNEE | 2026 | 64 | 22 | 3 | 0.8926 | 0.9956 | 11 |
+| Unreviewed | none | PN | 2026 | 64 | 60 | 44 | 1.0004 | 0.9803 | 20 |
 
 *Descriptive, not a CMS measure (M9). The weighted mean uses only hospitals whose discharge count is published. Until the H2 review is complete, hospitals sit under 'Unreviewed' (DEVIATIONS D28).*
 
@@ -145,6 +145,11 @@ Query: `sql/findings/F11_data_quality.sql`
 
 | source | layer | rows | source_file | source_modified |
 |---|---|---|---|---|
+| footnotes | raw | 32 | Footnote_Crosswalk.csv | 2025-09-18 |
+| footnotes | stg | 32 | Footnote_Crosswalk.csv | 2025-09-18 |
+| footnotes | stg_reject | 0 | Footnote_Crosswalk.csv | 2025-09-18 |
+| footnotes | dw | 32 | Footnote_Crosswalk.csv | 2025-09-18 |
+| footnotes | dw_reject | 0 | Footnote_Crosswalk.csv | 2025-09-18 |
 | hgi | raw | 5,435 | Hospital_General_Information_2.csv | 2026-10-26 |
 | hgi | stg | 5,435 | Hospital_General_Information_2.csv | 2026-10-26 |
 | hgi | stg_reject | 0 | Hospital_General_Information_2.csv | 2026-10-26 |
@@ -155,13 +160,75 @@ Query: `sql/findings/F11_data_quality.sql`
 | hrrp | stg_reject | 0 | FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv | 2026-01-26 |
 | hrrp | dw | 18,108 | FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv | 2026-01-26 |
 | hrrp | dw_reject | 222 | FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv | 2026-01-26 |
+| unplanned | raw | 67,018 | Unplanned_Hospital_Visits-Hospital.csv | 2026-10-20 |
+| unplanned | stg | 67,018 | Unplanned_Hospital_Visits-Hospital.csv | 2026-10-20 |
+| unplanned | stg_reject | 0 | Unplanned_Hospital_Visits-Hospital.csv | 2026-10-20 |
+| unplanned | dw | 67,018 | Unplanned_Hospital_Visits-Hospital.csv | 2026-10-20 |
+| unplanned | dw_reject | 0 | Unplanned_Hospital_Visits-Hospital.csv | 2026-10-20 |
 
 *raw = stg + stg rejects and stg = dw + dw rejects hold for every source (Q12, T5). dw rejects on hrrp are rows whose CCN is not in the general-information file (D30).*
+
+## Unplanned hospital visits: CMS comparison categories by measure
+
+Query: `sql/findings/F12_unplanned_categories.sql`
+
+| measure_id | condition_code | unit | period | hospital_rows | score_reported | better | no_different | worse | too_few | not_available |
+|---|---|---|---|---|---|---|---|---|---|---|
+| EDAC_30_AMI | AMI | days_per_100 | 2022-07-01 to 2025-06-30 | 127 | 32 | 0 | 0 | 0 | 0 | 127 |
+| EDAC_30_HF | HF | days_per_100 | 2022-07-01 to 2025-06-30 | 127 | 90 | 0 | 0 | 0 | 0 | 127 |
+| EDAC_30_PN | PN | days_per_100 | 2022-07-01 to 2025-06-30 | 127 | 98 | 0 | 0 | 0 | 0 | 127 |
+| Hybrid_HWR | HWR | rate_pct | 2024-07-01 to 2025-06-30 | 127 | 123 | 0 | 0 | 0 | 0 | 127 |
+| OP_32 | COLONOSCOPY | per_1000 | 2022-01-01 to 2024-12-31 | 127 | 82 | 0 | 82 | 0 | 11 | 34 |
+| OP_35_ADM | CHEMO_ADM | rate_pct | 2024-01-01 to 2024-12-31 | 127 | 55 | 0 | 53 | 2 | 53 | 19 |
+| OP_35_ED | CHEMO_ED | rate_pct | 2024-01-01 to 2024-12-31 | 127 | 55 | 0 | 53 | 2 | 53 | 19 |
+| OP_36 | OUTPATIENT_SURGERY | ratio | 2024-01-01 to 2024-12-31 | 127 | 67 | 0 | 65 | 2 | 32 | 28 |
+| READM_30_AMI | AMI | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 39 | 0 | 0 | 0 | 0 | 127 |
+| READM_30_CABG | CABG | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 21 | 0 | 0 | 0 | 0 | 127 |
+| READM_30_COPD | COPD | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 89 | 0 | 0 | 0 | 0 | 127 |
+| READM_30_HF | HF | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 100 | 0 | 0 | 0 | 0 | 127 |
+| READM_30_HIP_KNEE | HIPKNEE | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 27 | 0 | 0 | 0 | 0 | 127 |
+| READM_30_PN | PN | rate_pct | 2023-07-01 to 2025-06-30 | 127 | 107 | 0 | 0 | 0 | 0 | 127 |
+
+*Categories are CMS's own 'Compared to National' labels normalised (R11); where CMS publishes a category it is preferred over a home-made statistic (M10). In this release the category is published for the four outpatient measures (OP_*) only; every inpatient row carries 'Not Available' even where the score is reported (D39). 'too_few' and 'not_available' are not results.*
+
+## HRRP ratios against the published 30-day readmission rates, by condition
+
+Query: `sql/findings/F13_hrrp_vs_unplanned.sql`
+
+- For PN, 60 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.398, and the mean rate is 17.22% where the ratio is above 1.0 against 16.79% where it is at or below 1.0. 0 hospitals have a ratio but no rate, 47 a rate but no ratio.
+- For HF, 59 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.392, and the mean rate is 21.95% where the ratio is above 1.0 against 20.84% where it is at or below 1.0. 0 hospitals have a ratio but no rate, 41 a rate but no ratio.
+- For COPD, 50 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.339, and the mean rate is 20.15% where the ratio is above 1.0 against 19.66% where it is at or below 1.0. 0 hospitals have a ratio but no rate, 39 a rate but no ratio.
+- For AMI, 35 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.480, and the mean rate is 14.48% where the ratio is above 1.0 against 13.77% where it is at or below 1.0. 0 hospitals have a ratio but no rate, 4 a rate but no ratio.
+- For CABG, 19 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.339, and the mean rate is 10.93% where the ratio is above 1.0 against 10.26% where it is at or below 1.0. 0 hospitals have a ratio but no rate, 2 a rate but no ratio.
+- For HIPKNEE, 19 WI hospitals have both an HRRP excess readmission ratio (program FY 2026, period 2021-07-01 to 2024-06-30) and a published 30-day readmission rate (period 2023-07-01 to 2025-06-30); the correlation between the two is 0.449, and the mean rate is 5.91% where the ratio is above 1.0 against 5.53% where it is at or below 1.0. 3 hospitals have a ratio but no rate, 8 a rate but no ratio.
+
+*One sentence per HRRP condition, most hospitals with both statistics first. CMS publishes a 'Compared to National' category for the four outpatient measures only in this release, so the comparison the spec asked for (ratio against category) is not possible for readmissions (D39); the correlation describes how alike the two statistics rank hospitals and labels no hospital (M10). Different statistics over different windows, see Q09.*
+
+## Footnotes behind the results, in CMS's words
+
+Query: `sql/findings/F14_footnotes.sql`
+
+| dataset | footnote_code | footnote_text | rows_with_code | rows_not_reported | rows_reported |
+|---|---|---|---|---|---|
+| hrrp | (none) | no footnote on the row | 220 | 0 | 220 |
+| hrrp | 1 | The number of cases/patients is too few to report. | 79 | 79 | 0 |
+| hrrp | 5 | Results are not available for this reporting period. | 60 | 60 | 0 |
+| hrrp | 29 | This measure was calculated using partial performance period data due to a CMS-approved exception. | 25 | 0 | 25 |
+| unplanned | (none) | no footnote on the row | 920 | 0 | 920 |
+| unplanned | 1 | The number of cases/patients is too few to report. | 473 | 473 | 0 |
+| unplanned | 5 | Results are not available for this reporting period. | 267 | 267 | 0 |
+| unplanned | 29 | This measure was calculated using partial performance period data due to a CMS-approved exception. | 70 | 5 | 65 |
+| unplanned | 19 | Data are shown only for hospitals that participate in the Inpatient Quality Reporting (IQR) and Outpatient Quality Reporting (OQR) programs. | 28 | 28 | 0 |
+| unplanned | 7 | No cases met the criteria for this measure. | 25 | 25 | 0 |
+
+*One row per dataset x footnote code over the in-scope hospitals' fact rows; a row with several codes counts once per code (R7, Q10). 'Not reported' means the ratio or score is NULL.*
 
 ## Data sources
 
 | Source | Dataset | Refreshed by CMS | Downloaded | Rows |
 |---|---|---|---|---|
+| CMS Provider Data Catalog | [Footnote Crosswalk](https://data.cms.gov/provider-data/dataset/y9us-9xdf) (`footnotes`) | 2025-09-18 | 2026-12-29 | 32 |
 | CMS Provider Data Catalog | [Hospital General Information](https://data.cms.gov/provider-data/dataset/xubh-q36u) (`hgi`) | 2026-10-26 | 2026-12-29 | 5,435 |
 | CMS Provider Data Catalog | [Hospital Readmissions Reduction Program](https://data.cms.gov/provider-data/dataset/9n3s-kdb3) (`hrrp`) | 2026-01-26 | 2026-12-29 | 18,330 |
+| CMS Provider Data Catalog | [Unplanned Hospital Visits - Hospital](https://data.cms.gov/provider-data/dataset/632h-zaca) (`unplanned`) | 2026-10-20 | 2026-12-29 | 67,018 |
 | AHRQ | [Compendium of U.S. Health Systems, hospital linkage file](https://www.ahrq.gov/chsp/data-resources/compendium-2023.html) | 2023 compendium | owner download (DEVIATIONS D11) | seed map, see `data/seed/` |

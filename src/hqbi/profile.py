@@ -356,6 +356,12 @@ REJECT_REASONS = {
     "facility_id_missing": "Facility ID is blank after trimming.",
     "facility_id_too_long": "Facility ID is longer than six characters; R2 pads shorter values and never truncates.",
     "facility_id_invalid_chars": "Facility ID holds a character outside 0-9 and A-Z after padding (T2 shape).",
+    "measure_id_missing": "Measure ID is empty.",
+    "comparison_label_missing": "'Compared to National' is empty; every published row carries a label (R11).",
+    "footnote_missing": "Footnote code is empty.",
+    "footnote_too_long": "Footnote code is longer than five characters.",
+    "footnote_text_missing": "Footnote text is empty.",
+    "footnote_text_too_long": "Footnote text is longer than 400 characters.",
     "rating_out_of_range": "Overall rating converts to a number outside 1 to 5.",
     "facility_name_missing": "Facility Name is blank.",
     "state_invalid": "State is blank or not two characters.",
@@ -422,12 +428,12 @@ def staging_section(entries: dict, states: list[str]) -> list[str]:
                 L += _table(["reason", "rows", "meaning"], [[f"`{r}`", f"{n:,}", _explain(r)] for r, n in reasons])
                 L.append("")
                 if rej_n <= MAX_LISTED_REJECTS:
-                    cols = "facility_id_raw, " + ("measure_name_raw" if key == "hrrp" else "facility_name_raw") + ", state_raw, reject_reason"
-                    cur.execute(f"SELECT _row_num, {cols} FROM stg.[reject_{key}] ORDER BY _row_num")
+                    cur.execute(f"SELECT * FROM stg.[reject_{key}] ORDER BY _row_num")
+                    names = [d[0] for d in cur.description]
                     L.append("Rejected rows:")
                     L.append("")
-                    L += _table(["row", "facility id (raw)", "name / measure (raw)", "state (raw)", "reasons"],
-                                [[str(a), _code(b or ""), _code(c or ""), _code(d or ""), e] for a, b, c, d, e in cur.fetchall()])
+                    L += _table([n.replace("_raw", " (raw)").replace("_", " ") for n in names],
+                                [[str(v) if n in ("_row_num", "reject_reason") else _code(v or "") for n, v in zip(names, row)] for row in cur.fetchall()])
                     L.append("")
             else:
                 L.append("No rejected rows.")
@@ -436,7 +442,7 @@ def staging_section(entries: dict, states: list[str]) -> list[str]:
                         "AND COLUMN_NAME LIKE '%%[_]reason' ORDER BY ORDINAL_POSITION", (key,))
             reason_cols = [r[0] for r in cur.fetchall()]
             rows = []
-            has_state = key in ("hgi", "hrrp")
+            has_state = key in ("hgi", "hrrp", "unplanned")
             for col in reason_cols:
                 scope_sql = f"SUM(CASE WHEN state IN ({', '.join(repr(s) for s in states)}) THEN 1 ELSE 0 END)" if has_state else "NULL"
                 cur.execute(f"SELECT [{col}], COUNT(*), {scope_sql} FROM stg.[{key}] WHERE [{col}] IS NOT NULL GROUP BY [{col}] ORDER BY 1")

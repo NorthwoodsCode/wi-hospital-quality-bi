@@ -1,5 +1,24 @@
 {
   "datasets": {
+    "footnotes": {
+      "columns": 2,
+      "download_url": "https://data.cms.gov/provider-data/sites/default/files/resources/f29bb7c812e242f6edfef0a4b7d0eaca_1760630713/Footnote_Crosswalk.csv",
+      "file": "data/fixtures/footnotes.csv",
+      "header": [
+        "Footnote",
+        "Footnote Text"
+      ],
+      "id": "y9us-9xdf",
+      "key": "footnotes",
+      "modified": "2025-09-18",
+      "released": "2026-11-12",
+      "resolved_by": "id",
+      "rows": 32,
+      "sha256": "3c1c822f5ce58b2de4dbf35c2b5de4f37b5798aa7e41d58718e885de7d1ccc49",
+      "sliced_from": "data/raw/footnotes/2025-09-18/Footnote_Crosswalk.csv",
+      "source_sha256": "5214e1468fb04c5cdeac8920f2c446cccaa65e2f6f929424cd228042a52d963e",
+      "title": "Footnote Crosswalk"
+    },
     "hgi": {
       "columns": 38,
       "download_url": "https://data.cms.gov/provider-data/sites/default/files/resources/d3bf87c5505155f549d603688414f3c6_1793059553/Hospital_General_Information_2.csv",
@@ -49,8 +68,8 @@
       "modified": "2026-10-26",
       "released": "2026-11-12",
       "resolved_by": "id",
-      "rows": 175,
-      "sha256": "81c04bf1f1a1f4d5feaabf34b7af7aa6c6d9909be89b8643edc1e0ddeb9882fa",
+      "rows": 173,
+      "sha256": "c215a094a97268b5357bbe983c3a85bfec8add5e4c654fb509013a3729450c71",
       "sliced_from": "data/raw/hgi/2026-10-26/Hospital_General_Information_2.csv",
       "source_sha256": "ff2a82a7149975fb86348e7f901aa3bcd9f3701e8b0ecd0ab34702df193ff559",
       "title": "Hospital General Information"
@@ -84,6 +103,43 @@
       "sliced_from": "data/raw/hrrp/2026-01-26/FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv",
       "source_sha256": "7e7915dd2751a1e59ac46dbc9194fb781e820962a04d47c31344ea2bb30c91f6",
       "title": "Hospital Readmissions Reduction Program"
+    },
+    "unplanned": {
+      "columns": 20,
+      "download_url": "https://data.cms.gov/provider-data/sites/default/files/resources/30edc1d0417a34b58affcc2495a02b0a_1792599927/Unplanned_Hospital_Visits-Hospital.csv",
+      "file": "data/fixtures/unplanned.csv",
+      "header": [
+        "Facility ID",
+        "Facility Name",
+        "Address",
+        "City/Town",
+        "State",
+        "ZIP Code",
+        "County/Parish",
+        "Telephone Number",
+        "Measure ID",
+        "Measure Name",
+        "Compared to National",
+        "Denominator",
+        "Score",
+        "Lower Estimate",
+        "Higher Estimate",
+        "Number of Patients",
+        "Number of Patients Returned",
+        "Footnote",
+        "Start Date",
+        "End Date"
+      ],
+      "id": "632h-zaca",
+      "key": "unplanned",
+      "modified": "2026-10-20",
+      "released": "2026-11-12",
+      "resolved_by": "id",
+      "rows": 1820,
+      "sha256": "5af3189e63696d42db9c604b394db083ddc08578c809260d26909658aec3eee5",
+      "sliced_from": "data/raw/unplanned/2026-10-20/Unplanned_Hospital_Visits-Hospital.csv",
+      "source_sha256": "c89470bb1fa175dbe4765c4f61609cc02d14bf321006eb2408886a8173b029d7",
+      "title": "Unplanned Hospital Visits - Hospital"
     }
   },
   "note": "real rows sliced from data/raw by `hqbi fixtures`; see BUILD_SPEC \u00a711",
