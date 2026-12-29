@@ -16,7 +16,7 @@ same thing:
 |---|---|---|
 | R1 to R12 | Cleaning rules for the staging layer (trim, sentinels, keys, rejects) | [BUILD_SPEC.md](../BUILD_SPEC.md) section 6, applied in [`sql/20_stg/`](../sql/20_stg/) |
 | M1 to M12 | Method rules (what a ratio is, peers, the method change, the penalty) | [METHODOLOGY.md](METHODOLOGY.md) |
-| D01 to D73 | Deviations: places where the data or the environment overrode the spec | [DEVIATIONS.md](DEVIATIONS.md) |
+| D01 to D74 | Deviations: places where the data or the environment overrode the spec | [DEVIATIONS.md](DEVIATIONS.md) |
 | T1 to T20 | The numbered tests | [`tests/`](../tests/), summarised in section 6 below |
 | C1 to C8, H0 to H6 | Hard constraints and the steps only the owner can do | [BUILD_SPEC.md](../BUILD_SPEC.md) sections 2 and 14 |
 

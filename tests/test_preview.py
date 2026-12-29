@@ -120,9 +120,11 @@ def test_settings_row_ties_the_page_to_the_run_that_wrote_the_exports(payload):
     cfg = settings()
     assert row["penalty_recompute_tolerance_pct"] == pytest.approx(cfg["penalty_recompute_tolerance_pct"])
     assert row["low_volume_threshold"] == cfg["low_volume_threshold"]
+    assert row["min_peers_for_z"] == cfg["min_peers_for_z"]
+    assert row["outlier_fence_multiplier"] == pytest.approx(cfg["outlier_fence_multiplier"])
     assert row["method_break_after_fy"] == cfg["method_break_after_fy"]
-    assert row["states"] == ",".join(cfg["states"])
-    assert isinstance(row["current_hrrp_fy"], int)
+    assert row["states"] == ",".join(sorted(cfg["states"]))
+    assert row["current_hrrp_fy"] == max(int(r["program_fy"]) for r in _csv_rows("vw_hrrp_scorecard"))
 
 
 def test_demo_hospital_is_the_first_by_name_with_rows_in_every_source(payload):

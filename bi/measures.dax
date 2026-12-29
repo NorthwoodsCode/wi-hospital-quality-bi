@@ -152,12 +152,11 @@ RETURN
         _guard,
         SWITCH (
             TRUE (),
-            ISBLANK ( [Penalty Recomputed %] ), "not recomputable: a per-condition input is withheld on an indicator row (D69)",
-            _cap = 1,
-                "uncapped sum " & FORMAT ( [Penalty Uncapped %], "0.000" ) & " before the 3% cap"
-                    & IF ( _matches = 1, "; matches the published factor", "; differs from the published reduction by " & FORMAT ( _residual, "+0.0000;-0.0000" ) & " points" ),
-            _matches = 1, "recomputed from the per-condition inputs; matches the published factor",
-            "differs from the published reduction by " & FORMAT ( _residual, "+0.0000;-0.0000" ) & " points"
+            ISBLANK ( [Penalty Recomputed %] ), "Cannot recompute: a per-condition input is withheld on an indicator row (D69)",
+            IF ( _matches = 1, "Within tolerance", "Outside tolerance" )
+                & ": recomputed minus published = " & FORMAT ( _residual, "+0.0000;-0.0000" ) & " percentage points; the configured tolerance is "
+                & FORMAT ( [Recompute Tolerance], "0.0000" ) & " percentage points (vw_scope_settings)"
+                & IF ( _cap = 1, "; uncapped sum " & FORMAT ( [Penalty Uncapped %], "0.000" ) & "% before the 3% cap", "" )
         )
     )
 

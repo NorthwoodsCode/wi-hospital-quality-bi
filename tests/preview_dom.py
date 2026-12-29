@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import csv
 import html
+import os
 import re
 import shutil
 import subprocess
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -26,9 +28,13 @@ Rows = list[dict[str, str]]
 
 
 def chrome_or_skip() -> str:
+    """The Chrome `make screenshots` uses. Skipped on a machine without one; on a CI runner (CI set) a missing Chrome
+    is a failure, so a runner image change cannot turn these checks into silent skips."""
     try:
         return find_chrome()
     except PreviewError:
+        if os.environ.get("CI"):
+            raise AssertionError("CI runner has no Chrome or Chromium on PATH; the DOM checks cannot run") from None
         pytest.skip("no Chrome or Chromium on PATH; the DOM checks run where make screenshots does")
 
 
@@ -69,9 +75,11 @@ def render_page(exports_dir: Path, tmp_path: Path) -> Path:
 def dom(page: Path, fragment: str = "", width: int = 1280, height: int = 900, chrome: str | None = None) -> str:
     """The DOM Chrome produced for the page at this URL hash, as serialised HTML."""
     chrome = chrome or chrome_or_skip()
-    cmd = [chrome, "--headless=new", "--disable-gpu", "--no-sandbox", f"--window-size={width},{height}", "--virtual-time-budget=5000",
-           "--dump-dom", page.resolve().as_uri() + fragment]
-    result = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
+    # --no-sandbox because the test may run as root in a container; a throwaway profile so Chrome leaves nothing in /tmp
+    with tempfile.TemporaryDirectory(prefix="hqbi-dom-") as profile:
+        cmd = [chrome, "--headless=new", "--disable-gpu", "--no-sandbox", f"--user-data-dir={profile}", f"--window-size={width},{height}",
+               "--virtual-time-budget=5000", "--dump-dom", page.resolve().as_uri() + fragment]
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
     assert result.returncode == 0, result.stderr[-400:]
     assert result.stdout.strip(), "Chrome produced no DOM"
     return result.stdout

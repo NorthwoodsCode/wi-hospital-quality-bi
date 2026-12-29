@@ -192,6 +192,16 @@ while visuals 9 and 10 read `vw_hrrp_trend` and keep both years.
 
 Footer as in §3.
 
+## 6a. What the rendered preview adds (D74)
+
+The preview (`bi/preview/index.html`, ADR 0005) renders the visuals above and adds, on top of them: three findings
+sentences at the head of page 1 computed for the selection (hospitals above expected out of those with a ratio, a
+ratio of exactly 1.0 counted at expected; the selection's median beside the warehouse's state median; how many
+ratios carry a discharge count), a one-line meaning of 1.0 beside visual 2, a Reset filters control on every page,
+the four reconciliation states on page 3 visual 1 and the thresholds line from `vw_scope_settings.csv`. These are
+preview extras, not sheet visuals: the hand-built dashboard (H3) is complete without them, and may add them as
+cards and text boxes from the same columns.
+
 ## 7. Checks before saving (H3)
 
 - Page 1 card "Hospitals in scope" equals the row count of `exports/vw_hospital.csv`.
@@ -213,7 +223,12 @@ Footer as in §3.
   low-volume) and the lowest and highest ratio shown in visual 2, with the condition that comes first alphabetically
   on a tie; one payment line per row of visual 9, with the percentage visual 8 shows for that year and the condition at
   rank 1 in visual 16 with its share; a critical access hospital's sentence names M8. No word in it is a judgement.
-- Page 3 matrix visual 1 equals `exports/vw_data_quality.csv`.
+- Page 3 matrix visual 1 equals `exports/vw_data_quality.csv`, and for every source both identities hold with every
+  layer present: a missing layer count is "Check unavailable", never a pass; a balanced source with rejects is "Review
+  rejected rows" (the preview computes these four states live, D74).
+- Visual 17's caption names the tolerance it was judged against, read from `vw_scope_settings.csv`, and "Within
+  tolerance" agrees with |recomputed − published| ≤ that tolerance on every recomputable row (half a unit of the
+  exported four decimals allowed, D74).
 - Page 1, page 2 and page 3 ratio visuals show one program FY (the maximum in `exports/vw_hrrp_scorecard.csv`),
   and the page 3 "Performance period" card shows that year's period, the later of the two in the file; page 3
   visual 9 shows two, and its table (visual 10) has as many rows as the current-FY rows of
