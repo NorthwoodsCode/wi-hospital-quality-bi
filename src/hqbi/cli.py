@@ -6,7 +6,7 @@ import argparse
 
 from hqbi import __version__
 
-COMMANDS = ("ingest", "profile", "load", "transform", "export", "findings", "fixtures", "query", "preview", "screenshots", "wait-db")
+COMMANDS = ("ingest", "profile", "load", "transform", "export", "findings", "fixtures", "query", "preview", "screenshots", "media", "wait-db")
 
 
 def cmd_wait_db(args: argparse.Namespace) -> int:
@@ -97,6 +97,13 @@ def cmd_screenshots(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_media(args: argparse.Namespace) -> int:
+    from hqbi.preview import media
+
+    media(chrome=args.chrome)
+    return 0
+
+
 def cmd_query(args: argparse.Namespace) -> int:
     from hqbi.query import print_query
 
@@ -145,6 +152,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("screenshots", help="render the preview's three pages to bi/screenshots/ with a headless Chrome")
     p.add_argument("--chrome", help="path to a Chrome or Chromium binary (default: the first found on PATH)")
     p.set_defaults(func=cmd_screenshots)
+    p = sub.add_parser("media", help="render docs/media/*.html (social preview card, architecture slide) to PNG with a headless Chrome")
+    p.add_argument("--chrome", help="path to a Chrome or Chromium binary (default: the first one found)")
+    p.set_defaults(func=cmd_media)
 
     p = sub.add_parser("query", help="run one catalog query standalone and print its result sets (Q08, or a .sql path)")
     p.add_argument("name", help="catalog id such as Q08, a file name in sql/queries/, or a path to a .sql file")

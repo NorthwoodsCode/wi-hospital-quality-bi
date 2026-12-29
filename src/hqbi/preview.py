@@ -25,6 +25,8 @@ from hqbi.config import EXPORTS_DIR, REPO_ROOT
 PREVIEW_DIR = REPO_ROOT / "bi" / "preview"
 PREVIEW_PATH = PREVIEW_DIR / "index.html"
 SCREENSHOTS_DIR = REPO_ROOT / "bi" / "screenshots"
+MEDIA_DIR = REPO_ROOT / "docs" / "media"
+MEDIA = (("social-preview", 1280, 640), ("architecture", 1920, 1080))   # docs/media/<name>.html -> <name>.png at this size
 TEMPLATE_PATH = Path(__file__).with_name("preview_template.html")
 DATA_TOKEN = "__HQBI_DATA_JSON__"
 
@@ -346,4 +348,26 @@ def screenshots(
         written.append(out)
         if verbose:
             print(f"wrote {out.relative_to(REPO_ROOT)} ({out.stat().st_size:,} bytes) from {fragment}")
+    return written
+
+
+def media(dest_dir: Path = MEDIA_DIR, chrome: str | None = None, verbose: bool = True) -> list[Path]:
+    """Render the hand-written pages under docs/media/ (the social preview card and the architecture slide) to
+    PNG beside their source, each at the size MEDIA fixes, with a headless Chrome."""
+    binary = find_chrome(chrome)
+    written = []
+    for name, width, height in MEDIA:
+        src = dest_dir / f"{name}.html"
+        if not src.exists():
+            raise PreviewError(f"{src} is missing")
+        out = dest_dir / f"{name}.png"
+        out.unlink(missing_ok=True)
+        cmd = [binary, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
+               f"--window-size={width},{height}", "--virtual-time-budget=5000", f"--screenshot={out}", src.resolve().as_uri()]
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
+        if result.returncode != 0 or not out.exists():
+            raise PreviewError(f"media {name} failed (exit {result.returncode}): {result.stderr.strip()[-400:]}")
+        written.append(out)
+        if verbose:
+            print(f"wrote {out.relative_to(REPO_ROOT)} ({out.stat().st_size:,} bytes, {width}x{height})")
     return written

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The build on one slide, 1920 by 1080</title>
+<!-- Hand-written source of the architecture slide. `make media` renders it to architecture.png beside this file.
+     It describes the build, never the data: no statistic appears here (C4); CMS and AHRQ are named only as the
+     data sources (C2). -->
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #ffffff;
+    font-family: "Noto Sans", "DejaVu Sans", "Segoe UI", Arial, sans-serif; color: #191919; }
+  .slide { box-sizing: border-box; width: 1920px; height: 1080px; padding: 32px 56px 28px; display: flex; flex-direction: column; gap: 14px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px solid #257de0; padding-bottom: 8px; }
+  header h1 { font-size: 38px; margin: 0; font-weight: 700; }
+  header .tag { font-size: 20px; color: #5f6368; }
+  .body { display: grid; grid-template-columns: 400px 56px 1fr 56px 500px; flex: 1; min-height: 0; }
+  .col h2 { font-size: 20px; margin: 0 0 10px; color: #0e3d7e; text-transform: uppercase; letter-spacing: .05em; }
+  .box { border: 1px solid rgba(11, 11, 11, .14); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; background: #fff; }
+  .box b { display: block; font-size: 19px; margin-bottom: 3px; }
+  .box span { font-size: 17px; color: #3c4043; line-height: 1.32; }
+  .arrow { display: flex; align-items: center; justify-content: center; font-size: 56px; color: #257de0; }
+  .layers { display: flex; flex-direction: column; gap: 7px; }
+  .layer { display: grid; grid-template-columns: 96px 1fr 330px; gap: 14px; align-items: center;
+    border: 1px solid rgba(11, 11, 11, .14); border-radius: 10px; padding: 10px 16px; background: #f4f5f7; }
+  .layer .name { font-size: 28px; font-weight: 700; color: #0e3d7e; }
+  .layer .what { font-size: 17.5px; line-height: 1.3; }
+  .layer .tests { font-size: 15.5px; color: #5f6368; line-height: 1.3; border-left: 2px dashed #c2c2c2; padding-left: 12px; }
+  .human { border: 2px dashed #f2a600; border-radius: 10px; padding: 10px 14px; font-size: 16px; line-height: 1.3; background: #fff8e6; }
+  .human b { color: #8a5b00; }
+  .gates { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .gates .box { margin: 0; background: #f4f5f7; }
+  .rules { border-top: 3px solid #257de0; padding-top: 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 20px; font-size: 17px; line-height: 1.3; }
+  .rules div::before { content: "■ "; color: #257de0; }
+</style>
+</head>
+<body>
+<div class="slide">
+  <header>
+    <h1>wi-hospital-quality-bi · the build on one slide</h1>
+    <div class="tag">spec-first · SQL-first · every published number comes from a query</div>
+  </header>
+  <div class="body">
+    <div class="col">
+      <h2>Inputs</h2>
+      <div class="box"><b>CMS Provider Data Catalog</b><span>HRRP readmission ratios for two program years, unplanned visits, the HCAHPS survey, MSPB spending, the footnote crosswalk, hospital general information</span></div>
+      <div class="box"><b>CMS IPPS final-rule files</b><span>payment adjustment factors for two program years, with the per-condition inputs behind each one</span></div>
+      <div class="box"><b>AHRQ Compendium linkage file</b><span>hospital to health-system map, saved by hand because the build cannot fetch it</span></div>
+      <div class="box"><b>config/settings.yml</b><span>scope, thresholds and the recompute tolerance; no literal in the SQL</span></div>
+      <div class="human"><b>Human step H2.</b> The health-system review: a worksheet that needs a source, a URL and a date for every decision. A hospital nobody has reviewed stays labelled as such, never guessed.</div>
+    </div>
+    <div class="arrow">›</div>
+    <div class="col">
+      <h2>Pipeline: T-SQL in SQL Server, Python only moves files</h2>
+      <div class="layers">
+        <div class="layer"><div class="name">raw</div><div class="what">every column NVARCHAR, as published, nothing changed</div><div class="tests">T1 headers match config</div></div>
+        <div class="layer"><div class="name">stg</div><div class="what">typed; sentinel text becomes NULL plus a reason; a row that fails a rule goes to a reject table; the settings land here</div><div class="tests">T2 CCN shape · T3 no sentinel text · T4 natural keys unique · T5 raw = stg + rejects</div></div>
+        <div class="layer"><div class="name">dw</div><div class="what">star schema: hospital, measure, period and health-system dimensions, one fact table per file, surrogate keys over unique natural keys, national</div><div class="tests">T4 · T5 stg = dw + rejects · T7 no orphans · T9 no unreviewed hospital in scope (release gate)</div></div>
+        <div class="layer"><div class="name">mart</div><div class="what">flat vw_* views scoped to the state: peer statistics with guards, coverage by reason, the trend with its method-break flag, the payment reduction recomputed beside the published factor, one summary row per hospital</div><div class="tests">T12 rebuild twice, identical · T14 same-year join · T18 recomputation equals the published factor · T20 summary equals the scorecard</div></div>
+      </div>
+      <div class="box" style="margin-top:10px"><b>Query catalog Q01 to Q16</b><span>one business question per file, with question, technique, grain and caveats in its header: windows, PERCENTILE_CONT, conditional pivots, anti-joins, LAG over program years, attribution with a reconciliation</span></div>
+    </div>
+    <div class="arrow">›</div>
+    <div class="col">
+      <h2>Outputs</h2>
+      <div class="box"><b>exports/*.csv</b><span>one file per mart view; the only thing the dashboard reads</span></div>
+      <div class="box"><b>Power BI build sheet + measures.dax</b><span>every page, visual, field, format and check written down; measures with grain guards; the dashboard itself is built by hand from the sheet (H3)</span></div>
+      <div class="box"><b>Rendered preview on GitHub Pages</b><span>one static page that computes every card in the browser from the embedded exports; a test fails when it drifts from them</span></div>
+      <div class="box"><b>docs/FINDINGS.md and the README sentences</b><span>rendered from SQL by make findings; nothing is typed</span></div>
+      <div class="box"><b>Docs a reviewer can audit</b><span>walkthrough, method rules M1 to M12, deviations D01 to D73, six ADRs, the data model with its ERD, the request log, a generated data profile</span></div>
+    </div>
+  </div>
+  <div class="gates">
+    <div class="box"><b>make all</b><span>up, ingest, load, transform, test, export, preview, findings: one idempotent rebuild from the public files on a clean machine with Docker</span></div>
+    <div class="box"><b>make test, RELEASE=1 make test</b><span>the numbered tests T1 to T20 and the unit files; warn-level checks become failures at release; synthetic rows only as labelled edge cases rolled back in a transaction</span></div>
+    <div class="box"><b>CI and Pages</b><span>CI loads the committed fixtures with no network and runs the suite; Pages rebuilds the preview, diffs it against the committed page and publishes it</span></div>
+    <div class="box"><b>Human steps</b><span>H2 the health-system review, H3 the dashboard built from the sheet, H4 its own screenshots, H6 the owner's term list grepped across the repository; each marked where it is open</span></div>
+  </div>
+  <div class="rules">
+    <div>Public aggregate data only</div>
+    <div>No organization named in prose</div>
+    <div>Neutral language, never a judgement word</div>
+    <div>Every published number comes from a query</div>
+    <div>Never invent data</div>
+    <div>No push without a human</div>
+    <div>Decide, don't ask, inside the spec</div>
+    <div>Not affiliated with CMS, AHRQ or any health system</div>
+  </div>
+</div>
+</body>
+</html>

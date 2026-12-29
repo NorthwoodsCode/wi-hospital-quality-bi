@@ -1193,3 +1193,4 @@ quoted in it true.
 - Check why something is the way it is: its D-number in [DEVIATIONS.md](DEVIATIONS.md).
 - Check what the files look like: [DATA_PROFILE.md](DATA_PROFILE.md), written by `make profile`.
 - See a request turned into a definition before any query is written: [REQUESTS.md](REQUESTS.md).
+- See the whole build on one slide: [media/architecture.png](media/architecture.png), rendered by `make media` from its HTML source beside it.

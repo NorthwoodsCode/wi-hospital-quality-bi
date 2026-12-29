@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Social preview card, 1280 by 640</title>
+<!-- Hand-written source of the GitHub social preview card. `make media` renders it to social-preview.png beside
+     this file; the owner uploads the PNG in the repository settings (Social preview). No number from the data,
+     no organization named except the data sources (C2, C4). -->
+<style>
+  html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; background: #ffffff;
+    font-family: "Noto Sans", "DejaVu Sans", "Segoe UI", Arial, sans-serif; color: #191919; }
+  .card { position: relative; width: 1280px; height: 640px; box-sizing: border-box; padding: 58px 0 0 72px;
+    background: linear-gradient(135deg, #ffffff 0%, #f4f5f7 100%); }
+  .bar { position: absolute; left: 0; top: 0; width: 14px; height: 640px; background: #257de0; }
+  .kicker { font-size: 22px; color: #5f6368; letter-spacing: .02em; }
+  h1 { font-size: 56px; line-height: 1.08; margin: 14px 0 18px; max-width: 690px; font-weight: 700; }
+  .sub { font-size: 23px; line-height: 1.35; color: #3c4043; max-width: 670px; }
+  .chips { margin-top: 26px; display: flex; gap: 10px; flex-wrap: wrap; max-width: 690px; }
+  .chip { font-size: 19px; padding: 7px 15px; border-radius: 999px; background: #e6f0fb; color: #0e3d7e; font-weight: 600; }
+  .foot { position: absolute; left: 72px; bottom: 38px; font-size: 17px; color: #5f6368; max-width: 690px; line-height: 1.4; }
+  .shot { position: absolute; right: 48px; top: 70px; width: 440px; height: 500px; overflow: hidden; background: #fff;
+    border: 1px solid rgba(11, 11, 11, .14); border-radius: 10px; box-shadow: 0 12px 30px rgba(11, 11, 11, .14); }
+  .shot img { position: absolute; left: -8px; top: -8px; width: 960px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="bar"></div>
+  <div class="kicker">NorthwoodsCode / wi-hospital-quality-bi</div>
+  <h1>Wisconsin hospital quality BI</h1>
+  <div class="sub">Spec-first healthcare BI: CMS hospital quality data in SQL Server, a T-SQL star schema and query catalog,
+    flat views for a hand-built dashboard.</div>
+  <div class="chips">
+    <span class="chip">T-SQL star schema</span>
+    <span class="chip">Query catalog Q01 to Q16</span>
+    <span class="chip">Power BI build sheet</span>
+    <span class="chip">Rendered preview on GitHub Pages</span>
+    <span class="chip">Every README number from a query</span>
+  </div>
+  <div class="foot">Public CMS and AHRQ data · suppression kept as NULL plus a reason · not affiliated with CMS, AHRQ or any health system</div>
+  <div class="shot"><img src="../../bi/screenshots/page1.png" alt=""></div>
+</div>
+</body>
+</html>

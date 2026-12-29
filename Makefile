@@ -24,7 +24,7 @@ RELEASE := $(ENV_RELEASE)
 endif
 export
 
-.PHONY: help venv up down ingest profile load transform test fixtures seedmap worksheet seedmap-apply export findings query preview screenshots all clean lint-ci
+.PHONY: help venv up down ingest profile load transform test fixtures seedmap worksheet seedmap-apply export findings query preview screenshots media all clean lint-ci
 
 help: ## list targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -82,6 +82,9 @@ preview: venv ## write bi/preview/index.html, the rendered dashboard preview, fr
 
 screenshots: venv ## render the preview's three pages to bi/screenshots/*.png with a headless Chrome (CHROME=/path overrides)
 	$(HQBI) screenshots $(if $(CHROME),--chrome $(CHROME),)
+
+media: venv ## render docs/media/*.html (the social preview card, the architecture slide) to PNG beside the source with a headless Chrome (CHROME=/path overrides)
+	$(HQBI) media $(if $(CHROME),--chrome $(CHROME),)
 
 query: venv ## run one catalog query standalone: make query Q=Q08 [LIMIT=20]
 	$(if $(Q),,$(error usage: make query Q=Q08 [LIMIT=20]; the catalog is sql/queries/))
