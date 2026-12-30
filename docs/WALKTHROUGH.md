@@ -16,7 +16,7 @@ same thing:
 |---|---|---|
 | R1 to R12 | Cleaning rules for the staging layer (trim, sentinels, keys, rejects) | [BUILD_SPEC.md](../BUILD_SPEC.md) section 6, applied in [`sql/20_stg/`](../sql/20_stg/) |
 | M1 to M12 | Method rules (what a ratio is, peers, the method change, the penalty) | [METHODOLOGY.md](METHODOLOGY.md) |
-| D01 to D75 | Deviations: places where the data or the environment overrode the spec | [DEVIATIONS.md](DEVIATIONS.md) |
+| D01 to D76 | Deviations: places where the data or the environment overrode the spec | [DEVIATIONS.md](DEVIATIONS.md) |
 | T1 to T20 | The numbered tests | [`tests/`](../tests/), summarised in section 6 below |
 | C1 to C8, H0 to H6 | Hard constraints and the steps only the owner can do | [BUILD_SPEC.md](../BUILD_SPEC.md) sections 2 and 14 |
 
@@ -1084,6 +1084,16 @@ mapping source and layer name; an unknown code falls back to the source's own la
 and the visual 18 sentence templates never change (D75, ADR 0005 amendment). The title names the subject, the
 subtitle still says it is a rendered preview of the build sheet and not the dashboard file, and "About this report"
 holds the full disclosure; the DOM tests read both views.
+
+"Why these counts?" under the page 1 tiles walks from the hospitals selected to the published ratios to the plotted
+points and names every hospital left out at each step with its reason (the scorecard's own reason, else the coverage
+reason, else "needs review"), each name a link to its profile; the equations are printed so the steps reconcile by
+eye. The profile answers "how has this hospital changed?" from the current-FY row of `vw_hrrp_trend`: both
+measurement windows and their overlap in months, both ratios, discharges and state medians, and the signed change only
+when both ratios exist and the method did not change between the years (M5); otherwise the card says "Change not
+stated" and why. A critical access hospital's profile opens with the coverage explanation (M8) and every blank cell
+carries the reason. The visits, payment and survey/spending visuals sit in three expandable sections under the fixed
+summary; the star tile counts the hospitals that share the rating instead of ranking them (D76).
 
 It is labelled, on the page and in the README, as a preview of the sheet and not as the dashboard file; the
 hand-built dashboard stays the owner's step. Nothing on it is typed: a test fails when the committed page differs

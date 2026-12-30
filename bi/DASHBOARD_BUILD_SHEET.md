@@ -198,7 +198,11 @@ The preview (`bi/preview/index.html`, ADR 0005) renders the visuals above and ad
 sentences at the head of page 1 computed for the selection (hospitals above expected out of those with a ratio, a
 ratio of exactly 1.0 counted at expected; the selection's median beside the warehouse's state median; how many
 ratios carry a discharge count), a one-line meaning of 1.0 beside visual 2, a Reset filters control on every page,
-the four reconciliation states on page 3 visual 1 and the thresholds line from `vw_scope_settings.csv`. These are
+the four reconciliation states on page 3 visual 1 and the thresholds line from `vw_scope_settings.csv`; and (D76) the
+"Why these counts?" breakdown under the page 1 tiles, profile links from every hospital name, the page 2 condition
+filter and "Back to overview", the lead card for a critical access hospital, the change card from `vw_hrrp_trend`
+(windows, overlap, signed change or "Change not stated"), the three expandable sections, the star tile's "k of N
+reporting hospitals share this rating" and the duplicate-key check on page 3. These are
 preview extras, not sheet visuals: the hand-built dashboard (H3) is complete without them, and may add them as
 cards and text boxes from the same columns.
 
