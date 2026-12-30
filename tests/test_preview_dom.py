@@ -11,6 +11,7 @@ chosen system is not kept selected. Skipped where no Chrome is on PATH.
 from __future__ import annotations
 
 import html
+import os
 import re
 from urllib.parse import quote
 
@@ -848,7 +849,8 @@ def test_a_tap_pins_the_tooltip_with_a_close_action_and_escape_returns_focus(chr
       tip.querySelector('.tipclose').click();
       document.body.dataset.afterClose = String(tip.hidden) + '/' + String(document.activeElement === mark);
       mark.focus(); mark.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
-      document.body.dataset.byKey = String(!tip.hidden && tip.classList.contains('pinned'));
+      document.body.dataset.byKey = String(!tip.hidden && tip.classList.contains('pinned')) + '/' + String(document.activeElement === tip.querySelector('.tipclose'));
+      var bottom = tip.getBoundingClientRect().bottom; document.body.dataset.inView = String(bottom <= window.innerHeight);
     """
     markup = _run_script(script, "#page=1", tmp_path, chrome)
     assert _data(markup, "pinned") == "true", "a click pins the tooltip and shows Close"
@@ -856,7 +858,19 @@ def test_a_tap_pins_the_tooltip_with_a_close_action_and_escape_returns_focus(chr
     assert _data(markup, "stays") == "true", "leaving the mark does not hide a pinned tooltip"
     assert _data(markup, "after-esc") == "true/true", "Escape hides it and returns focus to the mark"
     assert _data(markup, "after-close") == "true/true", "Close hides it and returns focus to the mark"
-    assert _data(markup, "by-key") == "true", "Enter on a focused mark pins it too"
+    assert _data(markup, "by-key") == "true/true", "Enter on a focused mark pins it and moves focus to Close"
+    assert _data(markup, "in-view") == "true", "a pinned tip is measured with its Close button, so it stays inside the viewport"
+    slope = """
+      var hit = document.querySelector('svg line.mark'); hit.focus();
+      document.body.dataset.slopeFocus = String(document.activeElement === hit);
+      hit.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+      document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+      document.body.dataset.slopeBack = String(document.activeElement === hit) + '/' + String(document.getElementById('tip').hidden);
+      var tw = document.querySelector('#tv-ratios'); document.body.dataset.tvCue = String(!!tw);
+    """
+    markup = _run_script(slope, "#page=3&open=all", tmp_path / "slope", chrome)
+    assert _data(markup, "slope-focus") == "true", "a slope line hit holds keyboard focus (it is not re-appended on focus)"
+    assert _data(markup, "slope-back") == "true/true", "Escape releases the pinned slope tip and returns focus"
     css = re.search(r"<style>(.*?)</style>", markup, re.S).group(1)
     assert "button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--focus)" in css
     assert "@media (pointer:coarse){" in css and "min-height:44px" in css
@@ -875,7 +889,7 @@ def test_focus_and_open_panels_survive_a_theme_change_and_a_tab_change(chrome, t
     assert _data(markup, "after-tab") == "true/Hospital profile", "the clicked tab keeps focus after the tabs are rebuilt"
     script2 = """
       var d = document.getElementById('sec-payment'); var c = d.querySelector('.chart');
-      c.dataset.width = '900';   // as a browser that lays out nothing inside a closed panel leaves it (the fallback width)
+      c.dataset.width = '900';   // simulated: Chrome lays out a closed panel, so the fallback width (a browser that does not) is set by hand
       d.open = true; d.dispatchEvent(new Event('toggle'));
       setTimeout(function() {
         var c2 = d.querySelector('.chart'); document.body.dataset.chart = c2.dataset.width + '/' + c2.clientWidth;
@@ -887,6 +901,26 @@ def test_focus_and_open_panels_survive_a_theme_change_and_a_tab_change(chrome, t
     after, width = _data(markup, "chart").split("/")
     assert after == width and int(width) > 0 and width != "900", "the chart is redrawn at its real width once the panel opens"
     assert _data(markup, "still-open") == "true", "an opened panel stays open across the theme re-render"
+    script3 = """
+      var tv = document.getElementById('tv-ratios'); tv.open = true; tv.dispatchEvent(new Event('toggle'));
+      var mark = document.querySelector('svg rect.mark'); mark.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: 300, clientY: 400}));
+      window.dispatchEvent(new Event('resize'));
+      setTimeout(function() {
+        document.body.dataset.afterResize = String(!document.getElementById('tip').hidden) + '/' + String(document.getElementById('tv-ratios').open);
+        document.getElementById('theme').click();
+        document.body.dataset.tvOpen = String(document.getElementById('tv-ratios').open);
+      }, 300);
+    """
+    markup = _run_script(script3, "#page=1", tmp_path / "three", chrome)
+    assert _data(markup, "after-resize") == "true/true", "a height-only resize re-renders nothing: the pinned tip and the open table view stay"
+    assert _data(markup, "tv-open") == "true", "an opened table view stays open across the theme re-render"
+    calc = """
+      var d = document.querySelector('details.calc'); var sm = d.querySelector('summary'); sm.focus(); d.open = true; d.dispatchEvent(new Event('toggle'));
+      document.getElementById('theme').click();
+      var again = document.getElementById(d.id); document.body.dataset.calc = String(again && again.open) + '/' + String(document.activeElement === (again && again.querySelector('summary')));
+    """
+    markup = _run_script(calc, "#page=3", tmp_path / "calc", chrome)
+    assert _data(markup, "calc") == "true/true", "an opened calculation keeps its state and its summary keeps focus across a re-render"
 
 
 def test_pages_fit_the_tablet_viewports(chrome, tmp_path, demo):
@@ -908,12 +942,29 @@ def test_pages_fit_the_tablet_viewports(chrome, tmp_path, demo):
     css = re.search(r"<style>(.*?)</style>", dom(committed_page(), "#page=1", chrome=chrome), re.S).group(1)
     assert ".card.tile{grid-column:span 6 !important}" in css, "two tiles per row below 1000 px"
     assert "@media (max-height:820px) and (min-width:1000px)" in css
+    coarse = css.split("@media (pointer:coarse){")[1].split("}}")[0]
+    assert "summary{min-height:44px;padding:6px 0;box-sizing:border-box}" in coarse and "summary{min-height:44px;display:flex" not in coarse, "the touch rule keeps the disclosure marker of About and Table view"
+    narrow = text_of(dom(committed_page(), f"#page=2&hospital={demo}&open=all", width=1024, height=768, chrome=chrome))
+    assert "Wider than the screen: the table scrolls sideways" in narrow, "a table wider than its card says so at 1024 px"
+    assert "Wider than the screen" not in text_of(dom(committed_page(), "#page=1", width=1440, height=900, chrome=chrome)), "the all-conditions table fits its card once its headings wrap"
+
+
+def test_screenshot_viewports_hold_the_whole_page(chrome):
+    if os.environ.get("CI"):
+        pytest.skip("page height follows the machine's fonts: make screenshots refuses a short viewport where the PNGs are rendered")
+    from hqbi.preview import _page_height, build_payload, screenshot_targets
+    url = committed_page().resolve().as_uri()
+    for name, fragment, width, height in screenshot_targets(build_payload()):
+        recorded = _page_height(chrome, url + fragment, width, height)   # the flags `make screenshots` renders with (no scrollbar)
+        assert recorded <= height, f"{name}: the page is {recorded} px tall at its viewport of {height}; re-measure VIEWPORTS"
+        assert recorded > height - 160, f"{name}: a viewport far taller than the page leaves a blank band ({recorded} of {height})"
 
 
 def test_long_tables_say_they_scroll_and_open_all_opens_every_panel(chrome, demo):
     text = text_of(dom(committed_page(), "#page=3", chrome=chrome))
     rows = sum(1 for r in read_csv("vw_hrrp_trend") if int(r["program_fy"]) == _current_fy("vw_hrrp_trend"))   # the year-over-year table lists every condition
-    assert f"{rows} rows: the table scrolls inside this card" in text
+    assert rows > 12 and "Longer than its box: the table scrolls inside it" in text, "a table taller than its box says so"
+    assert "rows: the table scrolls" not in text, "no second row count beside a Table view summary"
     markup = dom(committed_page(), f"#page=2&hospital={demo}&open=all", chrome=chrome)
     for sid in ("sec-unplanned", "sec-payment", "sec-experience"):
         assert re.search(rf'<details class="section" id="{sid}" open', markup), sid

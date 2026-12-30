@@ -125,16 +125,17 @@ details.tv{margin-top:8px}
 details.tv summary{cursor:pointer;color:var(--ink2);font-size:12.5px}
 table.t{border-collapse:collapse;width:100%;font-size:12.5px}
 table.t th,table.t td{padding:5px 8px;border-bottom:1px solid var(--grid);text-align:left;vertical-align:top}
-table.t th{color:var(--ink2);font-weight:600;white-space:nowrap}
-table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t th{color:var(--ink2);font-weight:600}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.t td.n,table.t.nowrap th{white-space:nowrap}
 table.t td.cell{border-radius:4px}
 table.t tr.lowvol td{color:var(--ink2)}
 table.t .blank{color:var(--ink2)}
 table.t .wrap{white-space:normal;min-width:240px}
 table.t .brk{white-space:normal;overflow-wrap:anywhere;min-width:160px}
 table.t .nw{white-space:nowrap}
-.tw{overflow-x:auto}
-.scroll{overflow:auto;max-height:520px;background:linear-gradient(var(--surface) 30%,transparent),linear-gradient(transparent,var(--surface) 70%) 0 100%,radial-gradient(farthest-side at 50% 0,var(--shadow),transparent),radial-gradient(farthest-side at 50% 100%,var(--shadow),transparent) 0 100%;background-repeat:no-repeat;background-size:100% 30px,100% 30px,100% 12px,100% 12px;background-attachment:local,local,scroll,scroll}
+.tw{overflow-x:auto;background:linear-gradient(90deg,var(--surface) 30%,transparent),linear-gradient(90deg,transparent,var(--surface) 70%) 100% 0,radial-gradient(farthest-side at 0 50%,var(--shadow),transparent),radial-gradient(farthest-side at 100% 50%,var(--shadow),transparent) 100% 0;background-repeat:no-repeat;background-size:30px 100%,30px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
+.scroll{overflow:auto;max-height:520px;background:linear-gradient(var(--surface) 30%,transparent),linear-gradient(transparent,var(--surface) 70%) 0 100%,radial-gradient(farthest-side at 50% 0,var(--shadow),transparent),radial-gradient(farthest-side at 50% 100%,var(--shadow),transparent) 0 100%,linear-gradient(90deg,var(--surface) 30%,transparent),linear-gradient(90deg,transparent,var(--surface) 70%) 100% 0,radial-gradient(farthest-side at 0 50%,var(--shadow),transparent),radial-gradient(farthest-side at 100% 50%,var(--shadow),transparent) 100% 0;background-repeat:no-repeat;background-size:100% 30px,100% 30px,100% 12px,100% 12px,30px 100%,30px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll,local,local,scroll,scroll}
 .cue{font-size:11.5px;color:var(--ink2);margin:4px 0 0}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:baseline}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
@@ -156,7 +157,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 .tip .tipclose{position:absolute;top:4px;right:4px;border:1px solid rgba(255,255,255,.4);background:transparent;color:inherit;border-radius:6px;font:inherit;font-size:12px;line-height:1;padding:4px 6px;cursor:pointer}
 :root[data-theme="dark"] .tip .tipclose{border-color:rgba(0,0,0,.35)}
 /* touch: targets around 44 px, two tiles per row, roomier rows (D78) */
-@media (pointer:coarse){.tabs button,.tools button,.filters select,.filters input,.reset,.linkbox button,.tip .tipclose{min-height:44px}summary{min-height:44px;display:flex;align-items:center;flex-wrap:wrap}table.t th,table.t td{padding:9px 8px}td a,.why a{display:inline-block;padding:6px 0}}
+@media (pointer:coarse){.tabs button,.tools button,.filters select,.filters input,.reset,.linkbox button,.tip .tipclose{min-height:44px}summary{min-height:44px;padding:6px 0;box-sizing:border-box}details.why summary,details.how summary,details.section summary{align-items:center}table.t th,table.t td{padding:9px 8px}td a,.why a{display:inline-block;padding:6px 0}}
 /* landscape tablet heights: the selected context, the findings and the first chart heading fit the opening screen (D78) */
 @media (max-height:820px) and (min-width:1000px){.top{padding-top:8px;gap:8px 20px}.top .sub{font-size:12px}details.about{margin-top:6px;padding:4px 14px;font-size:12.5px}.pagehead{margin:6px 0 2px}.pagehead h2{font-size:19px}.filters{padding:6px 12px;margin:4px 0 8px;gap:6px 14px}.filters .hint{font-size:11.5px}.grid{gap:10px}.card{padding:10px 14px}.findings p{font-size:14px;margin:2px 0}.tile .value{font-size:24px}.tile .sub{font-size:11.5px}details.why{padding:6px 14px}}
 .site{max-width:1440px;margin:0 auto;padding:4px 24px 28px;font-size:12px;color:var(--ink2)}
@@ -365,7 +366,7 @@ function moveTip(ev) {
 let pinnedMark = null;   // the mark whose tooltip a tap or a key pinned (D78)
 const hideTip = () => { tip.hidden = true; tip.classList.remove('pinned'); pinnedMark = null; };
 const closeBtn = h('button', { type: 'button', class: 'tipclose', text: 'Close', 'aria-label': 'Close this detail', onclick: () => { const m = pinnedMark; if (m) m.focus({ preventScroll: true }); hideTip(); } });
-function pinTip(el, linesFn, ev) { showTip(ev, linesFn()); tip.classList.add('pinned'); tip.append(closeBtn); pinnedMark = el; }
+function pinTip(el, linesFn, ev) { pinnedMark = el; showTip(ev, linesFn()); tip.classList.add('pinned'); tip.append(closeBtn); moveTip(ev); }
 function hover(el, linesFn) {
   el.classList.add('mark');
   el.setAttribute('tabindex', '0');
@@ -376,7 +377,7 @@ function hover(el, linesFn) {
   el.addEventListener('blur', () => { if (!pinnedMark) hideTip(); });
   /* a tap or a click pins the detail (a link keeps navigating); Enter or Space on a focused mark does the same */
   el.addEventListener('click', ev => { if (el.closest('a')) return; if (pinnedMark === el) hideTip(); else pinTip(el, linesFn, ev); });
-  el.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && !el.closest('a')) { ev.preventDefault(); if (pinnedMark === el) hideTip(); else pinTip(el, linesFn, ev); } });
+  el.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && !el.closest('a')) { ev.preventDefault(); if (pinnedMark === el) hideTip(); else { pinTip(el, linesFn, ev); closeBtn.focus({ preventScroll: true }); } } });
 }
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !tip.hidden) { const m = pinnedMark; if (m) m.focus({ preventScroll: true }); hideTip(); } });
 document.addEventListener('pointerdown', ev => { if (pinnedMark && !tip.contains(ev.target) && ev.target !== pinnedMark) hideTip(); });
@@ -396,17 +397,23 @@ function table(cols, rows, opts = {}) {
   }))));
   const t = h('table', { class: 't' }, thead, tbody);
   const wrap = h('div', { class: opts.scroll ? 'tw scroll' : 'tw' }, t);
-  return opts.scroll && rows.length > 12 ? h('div', null, wrap, h('p', { class: 'cue', text: `${fInt(rows.length)} rows: the table scrolls inside this card` })) : wrap;
+  return wrap;
 }
-const tableView = (cols, rows, label) => h('details', { class: 'tv' }, h('summary', { text: `${label || 'Table view'} (${rows.length} rows)` }), table(cols, rows, { scroll: true }));
+const tableView = (id, cols, rows, label) => openDetails(id, { class: 'tv', id }, h('summary', { text: `${label || 'Table view'} (${rows.length} rows)` }), table(cols, rows, { scroll: true }));
 
 /* ---------- chart scaffolding ---------- */
 const pending = [];
 function chart(draw) { const div = h('div', { class: 'chart' }); div.draw = draw; pending.push([div, draw]); return div; }
-const drawChart = div => { const w = Math.max(320, div.clientWidth || 900); div.dataset.width = String(w); div.replaceChildren(div.draw(w)); };
-function flushCharts() { while (pending.length) drawChart(pending.shift()[0]); }
+const drawChart = div => { if (pinnedMark && div.contains(pinnedMark)) hideTip(); const w = Math.max(320, div.clientWidth || 900); div.dataset.width = String(w); div.replaceChildren(div.draw(w)); };
+/* a table wider than its card says so (D78); checked after the charts are drawn and after every redraw, so a resize updates it */
+const cueTables = () => { const tws = [...main.querySelectorAll('.tw')]; tws.forEach(tw => tw.firstElementChild.classList.remove('nowrap')); tws.filter(tw => tw.scrollWidth > tw.clientWidth + 1).forEach(tw => tw.firstElementChild.classList.add('nowrap'));
+  tws.forEach(tw => { const wide = tw.scrollWidth > tw.clientWidth + 1, tall = tw.scrollHeight > tw.clientHeight + 1, next = tw.nextElementSibling, cue = next && next.classList.contains('cue-x') ? next : null;
+  const text = wide && tall ? 'The table scrolls inside its box, down and sideways' : wide ? 'Wider than the screen: the table scrolls sideways' : tall ? 'Longer than its box: the table scrolls inside it' : null;
+  if (text && !cue) tw.after(h('p', { class: 'cue cue-x', text })); else if (text && cue) cue.textContent = text; else if (!text && cue) cue.remove(); }); };
+function flushCharts() { while (pending.length) drawChart(pending.shift()[0]); cueTables(); document.documentElement.dataset.height = String(document.documentElement.scrollHeight); }
 /* a chart built inside a closed panel was drawn at the fallback width: redraw it at the real width once the panel opens (D78) */
-const redrawCharts = root => setTimeout(() => root.querySelectorAll('.chart').forEach(div => { if (div.draw && div.clientWidth && div.dataset.width !== String(Math.max(320, div.clientWidth))) drawChart(div); }), 0);
+const redrawCharts = root => setTimeout(() => root.querySelectorAll('.chart').forEach(div => { if (div.draw && div.clientWidth && div.dataset.width !== String(Math.max(320, div.clientWidth))) drawChart(div); cueTables(); }), 0);
+// the page records its own height once the charts are drawn (make screenshots refuses a viewport shorter than it)
 const niceTicks = (lo, hi, n) => {
   const span = hi - lo || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw)), norm = raw / mag;
   const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
@@ -549,7 +556,7 @@ function slopes(pairs, { yearA, yearB, ref, refLabel, marker, height = 420 }) {
       if (da) g.append(da); if (db) g.append(db);
       const hit = line ? s('line', { x1: xa, x2: xb, y1: y(p.a), y2: y(p.b), stroke: 'transparent', 'stroke-width': 12 }) : s('circle', { cx: p.a != null ? xa : xb, cy: y(p.a ?? p.b), r: 12, fill: 'transparent' });
       hover(hit, () => p.tip);
-      const on = () => { if (line) { line.setAttribute('stroke', P.blue); line.setAttribute('stroke-width', '3'); } [da, db].forEach(d => d && d.setAttribute('fill', P.blue)); svg.append(g, hit); };
+      const on = () => { if (line) { line.setAttribute('stroke', P.blue); line.setAttribute('stroke-width', '3'); } [da, db].forEach(d => d && d.setAttribute('fill', P.blue)); svg.append(g); if (document.activeElement !== hit) svg.append(hit); };
       const off = () => { if (line) { line.setAttribute('stroke', P.dim); line.setAttribute('stroke-width', '1.5'); } [da, db].forEach(d => d && d.setAttribute('fill', P.dim)); };
       hit.addEventListener('pointerenter', on); hit.addEventListener('pointerleave', off); hit.addEventListener('focus', on); hit.addEventListener('blur', off);
       svg.append(g, hit);
@@ -590,7 +597,7 @@ function writeHash() {
 const profileHref = id => hashOf({ page: '2', hospital: id });
 /* expandable sections (page 2): the ones a viewer opened stay open across re-renders (filters, view, theme) */
 const OPEN = new Set();
-const openDetails = (id, attrs, ...kids) => { const d = h('details', { ...attrs, open: OPEN.has(id) || null }, ...kids); d.addEventListener('toggle', () => { if (d.open) { OPEN.add(id); redrawCharts(d); } else OPEN.delete(id); }); return d; };
+const openDetails = (id, attrs, ...kids) => { const d = h('details', { ...attrs, open: OPEN.has(id) || null }, ...kids); d.addEventListener('toggle', () => { if (d.open) { OPEN.add(id); redrawCharts(d); } else { OPEN.delete(id); if (pinnedMark && d.contains(pinnedMark)) hideTip(); } cueTables(); }); return d; };
 const section = (id, title, hint, ...kids) => {
   const d = openDetails(id, { class: 'section', id: `sec-${id}` }, h('summary', null, title, hint ? h('small', { text: hint }) : null), h('div', { class: 'grid' }, ...kids));
   return d;
@@ -720,13 +727,13 @@ function page1() {
         h('p', { class: 'note', text: refs('1.0 = as many readmissions as expected for this hospital\'s patients (predicted over expected, risk-standardised, M1). The share above 1.0 counts hospitals, not patients readmitted.') }),
         divLegend(1, SPAN, 'ratio'),
         bars.length ? hbars(bars, { ref: 1, refLabel: 'expected = 1.0' }) : pick('No reported result for this measure in the current filters.'),
-        tableView(ratioCols(), rated.slice().sort(by('excess_readmission_ratio', true)))),
+        tableView('tv-ratios', ratioCols(), rated.slice().sort(by('excess_readmission_ratio', true)))),
       h('div', { class: 'card span5', style: { display: 'grid', gap: '12px', alignContent: 'start' } },
         h('h3', null, lab('scatter'), h('small', { text: `${fInt(pts.length)} of ${fInt(rated.length)} plotted${TECH() ? '' : '; fewer discharges, more scatter'}` })),
         legend([[P.blue, 'not low volume'], [P.aqua, SETTINGS.low_volume_threshold != null ? `low volume (fewer than ${fInt(SETTINGS.low_volume_threshold)} discharges)` : 'low volume (under the configured threshold)']]),
         pts.length ? scatter(pts, { xLabel: 'discharges (index admissions in the period)', yLabel: 'excess readmission ratio', ref: 1, refLabel: 'expected = 1.0' }) : pick('No reported result with a published discharge count.'),
         h('div', { class: 'tile', style: { borderTop: '1px solid var(--border)', paddingTop: '10px' } }, h('div', { class: 'label', text: 'Reported ratios with a withheld discharge count' }), h('div', { class: 'value', text: fInt(unknownVolume) }), h('div', { class: 'sub', text: refs('unknown volume, not low volume: left out of the scatter, kept in the bars (D15)') })),
-        tableView(ratioCols(), rated.filter(r => r.discharges != null).slice().sort(by('discharges', true)))),
+        tableView('tv-volume', ratioCols(), rated.filter(r => r.discharges != null).slice().sort(by('discharges', true)))),
       card(7, h('span', null, lab('sixRow'), h('small', { text: 'system and type apply; the condition filter does not' })), table(codeCols, perCode)),
       note(5, lab('peers'), TECH() ? 'State rank and z-score compare same-state hospitals reporting the measure. These are not CMS peer groups (M3).' : 'State rank and the standard-deviation score compare hospitals in the same state that report the condition, low-volume results excluded. These are not CMS peer groups.', 'Colour is a cue, never the only one: every ratio sits beside the 1.0 line, and the table views carry the numbers.'),
       footer(refs(FOOT))),
@@ -763,7 +770,7 @@ function page2() {
   const shown = sysHosp.filter(x => !hospitalSearch || x.hospital_name.toLowerCase().includes(hospitalSearch) || x.hospital_id.includes(hospitalSearch) || (x.city || '').toLowerCase().includes(hospitalSearch));
   const hosp = HOSP.get(S.hospital);
   if (hosp && !shown.includes(hosp)) shown.unshift(hosp);
-  const search = h('input', { type: 'search', placeholder: TECH() ? 'type part of a name, city or CCN' : 'type part of a name, city or hospital id', value: hospitalSearch, oninput: e => { hospitalSearch = e.target.value.trim().toLowerCase(); render(true); } });
+  const search = h('input', { type: 'search', placeholder: TECH() ? 'name, city or CCN' : 'name, city or hospital id', value: hospitalSearch, oninput: e => { hospitalSearch = e.target.value.trim().toLowerCase(); render(true); } });
   const filters = h('div', { class: 'filters' },
     systemSelect('Health system (narrows the list)'),
     h('label', null, 'Find', search),
@@ -946,7 +953,7 @@ function page2() {
       summary && summary.value == null ? `withheld: ${word(summary.not_reported_reason) || ''}` : summary ? `${fInt(starShare)} of ${fInt(starN)} reporting hospitals share this rating (same survey period, every hospital in the file)${TECH() ? `; state rank ${fInt(summary.state_rank)} of ${fInt(summary.state_peer_n)}: ${summary.rank_basis || ''}; hospitals with the same stars share a rank` : ''}` : 'no survey rows', !(summary && summary.value != null)),
     card(9, `Patient experience, HCAHPS survey ${HC_PERIOD} (stars are CMS's 1 to 5 summary; a blank star is withheld, not low)`,
       stars.length ? table(starCols, stars) : pick('No survey rows for this hospital.'),
-      h('details', { class: 'tv' }, h('summary', { text: `Answer percentages behind the stars (${pct.length} rows)` }), table(pctCols, pct, { scroll: true }))),
+      openDetails('tv-pct', { class: 'tv', id: 'tv-pct' }, h('summary', { text: `Answer percentages behind the stars (${pct.length} rows)` }), table(pctCols, pct, { scroll: true }))),
     tile(3, 'Medicare spending per beneficiary', ms && ms.score != null ? fmt(ms.score, 3) : 'not published', ms ? (ms.score == null ? refs(`withheld: ${word(ms.not_reported_reason) || ''} (D61)`) : '1.0 = national median; lower is less spending') : 'no row in the file', !(ms && ms.score != null)),
     card(9, 'Medicare spending per beneficiary (1.0 = national median, lower is less spending)', ms ? table(msCols, [ms]) : pick('No spending row for this hospital.')),
     note(12, refs('Experience and spending note (M11)'), refs('Stars are patient-reported experience and the spending score is Medicare episode spending over the national median; neither is a readmission result. Each sits on its own period (shown in its title) and is read beside the ratios in the HRRP table, never combined with them (M11).')),
@@ -978,7 +985,7 @@ function page3() {
   const dqCount = st => dqRows.filter(r => r.result.status === st).length;
   /* Show calculation: both equations with the actual counts, the differences first, and the source's CMS refresh date */
   const calcNode = (v, r) => h('div', null, h('span', { class: `status ${v.status}`, text: v.label }), ' ', h('span', { class: 'note', text: v.detail }),
-    v.calc ? openDetails(`calc-${r.source}`, { class: 'calc' }, h('summary', { text: 'Show calculation' }),
+    v.calc ? openDetails(`calc-${r.source}`, { class: 'calc', id: `calc-${r.source}` }, h('summary', { text: 'Show calculation' }),
       h('p', { class: `eqn diff${v.calc.d1 || v.calc.d2 ? ' off' : ''}`, text: `Differences: ${signedInt(v.calc.d1)} and ${signedInt(v.calc.d2)}` }),
       h('p', { class: 'eqn', text: `Source rows ${fInt(v.calc.raw)} = staged rows ${fInt(v.calc.stg)} + validation rejects ${fInt(v.calc.sr)} (difference ${signedInt(v.calc.d1)})` }),
       h('p', { class: 'eqn', text: `Staged rows ${fInt(v.calc.stg)} = warehouse rows ${fInt(v.calc.dw)} + warehouse rejects ${fInt(v.calc.dr)} (difference ${signedInt(v.calc.d2)})` }),
@@ -1190,7 +1197,7 @@ document.getElementById('copy').addEventListener('click', ev => {
   else showLink(url, false);
 });
 window.addEventListener('hashchange', () => { readHash(); render(true); });
-let resizeTimer; window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => render(true), 150); });
+let resizeTimer, lastWidth = window.innerWidth; window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (window.innerWidth === lastWidth) return; lastWidth = window.innerWidth; render(true); }, 150); });
 try { readHash(); render(true); } catch (err) { main.replaceChildren(h('pre', { class: 'err', text: 'The preview failed to render: ' + (err && err.stack || err) })); }
 })();
 </script>

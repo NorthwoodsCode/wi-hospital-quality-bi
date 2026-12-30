@@ -1105,8 +1105,8 @@ in the Technical view. Browser checks compute from the exports; the warehouse te
 
 On a tablet (D78) a tap pins a chart mark's tooltip with a Close button (Escape or a tap elsewhere releases it and
 focus returns to the mark), every control shows a visible focus ring, focus and open panels survive a filter, view,
-theme or orientation change, a panel that opens redraws its charts at their real width, long tables say they
-scroll, controls are at least 44 px tall under a coarse pointer, and at landscape heights the spacing is compact so
+theme or orientation change, a panel that opens redraws its charts at their real width, a table that overflows its box says it
+scrolls, controls are at least 44 px tall under a coarse pointer, and at landscape heights the spacing is compact so
 the findings and the first chart heading fit the opening screen. The DOM tests measure these in a headless Chrome
 at 1280 by 800, 1024 by 768 and 800 by 1280; a test also checks the page loads nothing from the network.
 

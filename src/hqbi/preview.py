@@ -181,7 +181,7 @@ TABLES: dict[str, tuple[str, tuple[str, ...], dict[str, str] | None]] = {
 
 # The screenshot targets: page, URL hash and viewport. Page 2 needs a hospital; the rule picks one without
 # ranking anything: the first by name (then CCN) among the hospitals with rows in every source.
-VIEWPORTS = {1: (1440, 2130), 2: (1440, 4810), 3: (1440, 4720)}
+VIEWPORTS = {1: (1440, 2280), 2: (1440, 4963), 3: (1440, 4948)}
 CHROME_CANDIDATES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome")
 ALL_SOURCE_FLAGS = ("has_hrrp_rows", "has_unplanned_rows", "has_penalty_rows", "has_hcahps_rows", "has_mspb_rows")
 
@@ -343,6 +343,22 @@ def _render_page(binary: str, url: str, width: int, height: int, out: Path, budg
     os.replace(tmp, out)
 
 
+def _page_height(binary: str, url: str, width: int, height: int, budget_ms: int = 5000) -> int:
+    """The height the preview records for itself (data-height on <html>, written once its charts are drawn) when
+    laid out in a window of this size; the screenshot viewport must be at least this tall (D78)."""
+    cmd = [binary, *CHROME_FLAGS, f"--window-size={width},{height}", f"--virtual-time-budget={budget_ms}", "--dump-dom", url]
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
+    except subprocess.TimeoutExpired as exc:
+        raise PreviewError(f"measuring {url} timed out") from exc
+    if result.returncode != 0:
+        raise PreviewError(f"measuring {url} failed (exit {result.returncode}): {result.stderr.strip()[-400:]}")
+    found = re.search(r'<html[^>]*\sdata-height="(\d+)"', result.stdout)
+    if not found:
+        raise PreviewError(f"{url} did not record its height (data-height on <html>); did the page render?")
+    return int(found.group(1))
+
+
 def _page_overflows(binary: str, url: str, width: int, height: int, budget_ms: int = 5000) -> bool:
     """True when the page's own load script marked its title with [OVERFLOW] (content past the fixed frame)."""
     cmd = [binary, *CHROME_FLAGS, f"--window-size={width},{height}", f"--virtual-time-budget={budget_ms}", "--dump-dom", url]
@@ -372,7 +388,12 @@ def screenshots(
     written = []
     for name, fragment, width, height in screenshot_targets(payload):
         out = dest_dir / name
-        _render_page(binary, preview.resolve().as_uri() + fragment, width, height, out)
+        url = preview.resolve().as_uri() + fragment
+        tall = _page_height(binary, url, width, height)
+        if tall > height:
+            raise PreviewError(f"{name}: the page is {tall} px tall at {width} px wide, taller than its viewport ({height}); "
+                               f"set VIEWPORTS[{name[4]}] to at least {tall} in src/hqbi/preview.py and run `make screenshots` again")
+        _render_page(binary, url, width, height, out)
         written.append(out)
         if verbose:
             print(f"wrote {out.relative_to(REPO_ROOT)} ({out.stat().st_size:,} bytes) from {fragment}")
