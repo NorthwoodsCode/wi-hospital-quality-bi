@@ -181,7 +181,7 @@ TABLES: dict[str, tuple[str, tuple[str, ...], dict[str, str] | None]] = {
 
 # The screenshot targets: page, URL hash and viewport. Page 2 needs a hospital; the rule picks one without
 # ranking anything: the first by name (then CCN) among the hospitals with rows in every source.
-VIEWPORTS = {1: (1440, 2280), 2: (1440, 4963), 3: (1440, 4948)}
+VIEWPORTS = {1: (1440, 2280), 2: (1440, 4963), 3: (1440, 4966)}
 CHROME_CANDIDATES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome")
 ALL_SOURCE_FLAGS = ("has_hrrp_rows", "has_unplanned_rows", "has_penalty_rows", "has_hcahps_rows", "has_mspb_rows")
 

@@ -1137,7 +1137,7 @@ function page3() {
       card(12, titled(refs('Year over year, current program FY rows (Q15)'), 'state'), table(trendCols, trendRows, { scroll: true }), h('p', { class: 'note', text: 'Sorted by change, largest rise first; a blank change keeps the change status visible so a change in reporting is never read as a change in readmissions. Colour is centred on 0.' })),
       howChecked(),
       card(TECH() ? 7 : 12, lab('checks'),
-        h('table', { class: 't check' }, h('tbody', null, checks.map(([what, ok, detail]) => h('tr', null, h('td', { text: ok ? 'holds' : 'does not hold', class: ok ? 'ok' : 'bad' }), h('td', { class: 'wrap', text: refs(what) }), h('td', { class: 'n', text: refs(detail) })))))),
+        h('table', { class: 't check' }, h('tbody', null, checks.map(([what, ok, detail]) => h('tr', null, h('td', { text: ok ? 'holds' : 'does not hold', class: ok ? 'ok' : 'bad' }), h('td', { class: 'wrap', text: refs(what) }), h('td', { class: 'wrap', text: refs(detail) })))))),   // sentences, so they wrap (a nowrap detail spilled past an 800 px screen under wider fonts)
       !TECH() ? null : card(5, 'Build details', h('dl', { class: 'kv' },
         h('dt', { text: 'Built by' }), h('dd', { text: RAW.generator }), h('dt', { text: 'From' }), h('dd', { text: RAW.built_from }), h('dt', { text: 'Laid out from' }), h('dd', { text: RAW.sheet }), h('dt', { text: 'Exports loaded (UTC)' }), h('dd', { text: plain(RAW.loaded_at) })),
         table([{ key: 'file', label: 'Export' }, { key: 'rows', label: 'Rows', num: true, fmt: fInt }, { key: 'columns', label: 'Columns', num: true, fmt: fInt }, { key: 'kept', label: 'Columns used here', num: true, fmt: fInt }],
