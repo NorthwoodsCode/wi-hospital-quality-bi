@@ -51,12 +51,12 @@ details.about b{font-weight:650}
 .filters button.reset{border:1px solid var(--border);background:var(--surface);padding:6px 10px;border-radius:8px;cursor:pointer;color:var(--ink2);align-self:center}
 .findings p{font-size:15px;line-height:1.5;margin:4px 0}
 .findings p b{font-weight:650}
-details.why,details.section{grid-column:span 12;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 16px;min-width:0}
-details.why summary,details.section summary{cursor:pointer;font-size:14px;font-weight:650;list-style:none;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-details.why summary::-webkit-details-marker,details.section summary::-webkit-details-marker{display:none}
-details.why summary::before,details.section summary::before{content:'\25B8';color:var(--ink2);font-weight:400}
-details.why[open] summary::before,details.section[open] summary::before{content:'\25BE'}
-details.why summary small,details.section summary small{color:var(--ink2);font-weight:400}
+details.why,details.how,details.section{grid-column:span 12;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 16px;min-width:0}
+details.why,details.how summary,details.section summary{cursor:pointer;font-size:14px;font-weight:650;list-style:none;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+details.why,details.how summary::-webkit-details-marker,details.section summary::-webkit-details-marker{display:none}
+details.why,details.how summary::before,details.section summary::before{content:'\25B8';color:var(--ink2);font-weight:400}
+details.why[open],details.how[open] summary::before,details.section[open] summary::before{content:'\25BE'}
+details.why,details.how summary small,details.section summary small{color:var(--ink2);font-weight:400}
 details.section>.grid{margin-top:12px}
 .why ol{margin:8px 0 0;padding-left:22px;font-size:13.5px;line-height:1.5}
 .why ol li{margin:4px 0}
@@ -64,7 +64,18 @@ details.section>.grid{margin-top:12px}
 .why ul{margin:2px 0 4px;padding-left:18px;color:var(--ink2);font-size:12.5px}
 .why a,.t a{color:var(--c1);text-decoration:none}
 .why a:hover,.t a:hover{text-decoration:underline}
-.why .eq{font-variant-numeric:tabular-nums;color:var(--ink2);font-size:12.5px;margin:8px 0 0}
+.why .eq,.how .eq{font-variant-numeric:tabular-nums;color:var(--ink2);font-size:12.5px;margin:8px 0 0}
+.how ol{margin:8px 0 0;padding-left:22px;font-size:13.5px;line-height:1.5}
+.how ol li{margin:4px 0}
+.how ol b{font-weight:650}
+.scope{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:5px;font-size:11.5px;font-weight:400;color:var(--ink2);border:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+details.calc{margin-top:4px;font-size:12px}
+details.calc summary{cursor:pointer;color:var(--c1)}
+details.calc .eqn{font-variant-numeric:tabular-nums;margin:2px 0;color:var(--ink)}
+details.calc .diff{font-weight:650}
+details.calc .diff.off{color:var(--c2)}
+.pagehead .back.sub{margin-left:0}
+
 .why .warn{color:var(--c2);font-weight:650;margin:6px 0 0}
 .pagehead .back{font-size:13px;border:1px solid var(--border);border-radius:8px;padding:4px 10px;background:var(--surface);color:var(--ink);text-decoration:none;margin-left:auto}
 .pagehead .back:hover{text-decoration:underline}
@@ -568,6 +579,14 @@ function set(k, v) {
 /* Reset filters: the page's own filter keys go back to their defaults; the page, the theme and the view stay */
 function reset(keys) { keys.forEach(k => { S[k] = DEFAULTS[k]; }); if (keys.includes('hospital')) hospitalSearch = ''; render(); }
 const resetButton = keys => h('button', { type: 'button', class: 'reset', onclick: () => reset(keys), text: 'Reset filters', title: 'Back to the default filters on this page; the palette stays' });
+/* scope chips (D77): every card on the data quality page says which hospitals its counts cover */
+const SCOPE = { selected: 'Selected hospital', state: () => `Statewide (${STATES || 'in scope'})`, files: 'Full source files (every state)' };
+const scope = kind => h('span', { class: 'scope', text: typeof SCOPE[kind] === 'function' ? SCOPE[kind]() : SCOPE[kind] });
+const titled = (text, kind) => h('span', null, text, scope(kind));
+/* where the health-system labels come from, beside the system filter (H2): counts by mapping source, and that a historical map may differ from current ownership */
+const affiliationHint = () => { const src = {}; T.hospital.forEach(x => { const k = x.system_mapping_source || 'none'; src[k] = (src[k] || 0) + 1; });
+  const parts = Object.entries(src).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, v]) => `${word(k)} ${fInt(v)}`);
+  return refs(`Health-system labels for ${fInt(T.hospital.length)} hospitals: ${parts.join(', ')}. A historical affiliation map may differ from current ownership; the review is the owner's step (H2).`); };
 /* the hospitals the system and type filters keep: the denominator of every count on page 1 */
 const scopeHospitals = () => T.hospital.filter(x => (!S.system || x.health_system === S.system) && (!S.type || x.hospital_type === S.type));
 
@@ -664,7 +683,8 @@ function page1() {
       systemSelect(lab('system')),
       select(lab('type'), 'type', TYPES, { all: 'All hospital types' }),
       resetButton(['measure', 'system', 'type']),
-      h('span', { class: 'hint', text: TECH() ? `The ${MEASURES.length}-row table ignores the condition filter on purpose, as the sheet says (visual 7).` : `The ${MEASURES.length}-row table ignores the condition filter on purpose.` })),
+      h('span', { class: 'hint', text: TECH() ? `The ${MEASURES.length}-row table ignores the condition filter on purpose, as the sheet says (visual 7).` : `The ${MEASURES.length}-row table ignores the condition filter on purpose.` }),
+      h('span', { class: 'hint', text: affiliationHint() })),
     h('div', { class: 'grid' },
       card(12, h('span', null, `Findings for this selection, ${condShort(S.measure)}`, h('small', { text: `program FY ${CUR_FY}; computed from the embedded exports` })), h('div', { class: 'findings' }, ...findings)),
       tile(3, lab('inScope'), fInt(inScope.length), S.system || S.type ? (TECH() ? 'distinct hospital ids after the system and type filters' : 'after the system and type filters') : 'every hospital in the hospital file for the state'),
@@ -727,7 +747,8 @@ function page2() {
     resetButton(['system', 'hospital', 'fy', 'measure']),
     h('label', null, `Hospital (${shown.length} listed)`, h('select', { onchange: e => set('hospital', e.target.value) },
       h('option', { value: '', selected: !hosp || null, text: 'choose a hospital' }),
-      shown.map(x => h('option', { value: x.hospital_id, selected: x.hospital_id === S.hospital || null, text: TECH() ? `${x.hospital_name} (${x.city || ''}, ${x.hospital_id})` : `${x.hospital_name} (${x.city || ''})` })))));
+      shown.map(x => h('option', { value: x.hospital_id, selected: x.hospital_id === S.hospital || null, text: TECH() ? `${x.hospital_name} (${x.city || ''}, ${x.hospital_id})` : `${x.hospital_name} (${x.city || ''})` })))),
+    h('span', { class: 'hint', text: affiliationHint() }));
   const back = h('a', { class: 'back', href: hashOf({ page: '1' }), text: 'Back to overview', title: 'the overview with the current condition, system and type filters' });
   const head = h('div', { class: 'pagehead' }, h('h2', { text: 'How has this hospital changed, and how does it compare with its peers?' }), h('span', { class: 'ask', text: TECH() ? 'Page 2 of the build sheet: hospital and system drill-down' : `Program FY ${CUR_FY}; one hospital at a time, never summed across hospitals` }), back);
   if (!hosp) return [head, filters, h('div', { class: 'grid' }, card(12, null, pick(`Choose a hospital above, or open one from a name on the overview page. The page stays empty until one is picked${TECH() ? ', as the sheet says' : ''}: hospital-level values are never summed across hospitals.`)), footer(refs(FOOT)))];
@@ -855,9 +876,9 @@ function page2() {
   };
   const whatifInput = h('input', { type: 'number', min: '0', step: '1000000', value: String(S.whatif), oninput: e => { S.whatif = Math.max(0, Number(e.target.value) || 0); render(true); } });
   return [head, filters, h('div', { class: 'grid' },
-    exempt ? note(12, TECH() ? 'Outside the readmissions program (critical_access_exempt, M8)' : 'Outside the readmissions program',
-      refs('This is a critical access hospital. CMS pays it outside the inpatient prospective payment system, so the readmissions program publishes no ratio, rank or payment adjustment for it (M8). A blank cell below is expected: it is not a zero and not a rank.'),
-      refs('The files that do carry this hospital are shown in the sections below, as published (the spending file carries it with every score withheld, D61).')) : null,
+    exempt ? card(12, TECH() ? 'Outside the readmissions program (critical_access_exempt, M8)' : 'Outside the readmissions program', h('div', { class: 'text' },
+      h('p', { text: refs('This is a critical access hospital. CMS pays it outside the inpatient prospective payment system, so the readmissions program publishes no ratio, rank or payment adjustment for it (M8). A blank cell below is expected: it is not a zero and not a rank.') }),
+      h('p', null, refs('The files that do carry this hospital are shown in the sections below, as published (the spending file carries it with every score withheld, D61). '), h('a', { href: hashOf({ page: '3' }), text: 'Which files carry this hospital?' }), '.'))) : null,
     card(4, 'Hospital', h('dl', { class: 'kv' },
       ...[['Name', hosp.hospital_name], TECH() ? ['CCN', hosp.hospital_id] : null, ['City', hosp.city], ['Type', hosp.hospital_type], ['Health system', hosp.health_system], TECH() ? ['System mapping source', hosp.system_mapping_source] : ['Affiliation source', word(hosp.system_mapping_source)], ['Critical access', yesno(hosp.is_critical_access)], ['Overall hospital rating (CMS, all measures)', hosp.overall_rating == null ? 'not published' : fInt(hosp.overall_rating)]].filter(Boolean)
         .flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { text: plain(v) })])),
@@ -920,15 +941,26 @@ function page3() {
   const reconcile = src => {
     const raw = cell(src, 'raw'), stg = cell(src, 'stg'), sr = cell(src, 'stg_reject'), dw = cell(src, 'dw'), dr = cell(src, 'dw_reject');
     const missing = [['raw', raw], ['stg', stg], ['stg_reject', sr], ['dw', dw], ['dw_reject', dr]].filter(([, v]) => v == null).map(([l]) => l);
-    if (missing.length) return { status: 'unavailable', label: 'Check unavailable', detail: `no ${missing.join(', ')} count in the file` };
-    const d1 = raw - (stg + sr), d2 = stg - (dw + dr);
-    if (d1 !== 0 || d2 !== 0) return { status: 'broken', label: 'Counts do not reconcile', detail: `raw − (stg + rejects) = ${signedInt(d1)}; stg − (dw + rejects) = ${signedInt(d2)}` };
-    if (sr + dr > 0) return { status: 'rejects', label: 'Review rejected rows', detail: `${fInt(sr + dr)} rows rejected and listed in the reject tables; both identities hold` };
-    return { status: 'ok', label: 'All rows accounted for', detail: 'no rejects; both identities hold' };
+    if (missing.length) return { status: 'unavailable', label: 'Check unavailable', detail: `no ${missing.join(', ')} count in the file`, calc: null };
+    const d1 = raw - (stg + sr), d2 = stg - (dw + dr), calc = { raw, stg, sr, dw, dr, d1, d2 };
+    if (d1 !== 0 || d2 !== 0) return { status: 'broken', label: 'Counts do not reconcile', detail: `raw − (stg + rejects) = ${signedInt(d1)}; stg − (dw + rejects) = ${signedInt(d2)}`, calc };
+    if (sr + dr > 0) return { status: 'rejects', label: 'Review rejected rows', detail: `${fInt(sr + dr)} rows rejected and listed in the reject tables; both identities hold`, calc };
+    return { status: 'ok', label: 'All rows accounted for', detail: 'no rejects; both identities hold', calc };
   };
-  const dqRows = sources.map(src => { const o = { source: src }; layers.forEach(l => { o[l] = cell(src, l); }); o.result = reconcile(src); return o; });
+  const SEVERITY = { broken: 0, unavailable: 1, rejects: 2, ok: 3 };   // differences first, then rejects, then the clean sources
+  const modifiedOf = src => (dq.find(q => q.source === src && q.source_modified) || {}).source_modified || null;
+  const dqRows = sources.map(src => { const o = { source: src, modified: modifiedOf(src) }; layers.forEach(l => { o[l] = cell(src, l); }); o.result = reconcile(src); return o; })
+    .sort((a, b) => SEVERITY[a.result.status] - SEVERITY[b.result.status] || a.source.localeCompare(b.source));
+  const dqCount = st => dqRows.filter(r => r.result.status === st).length;
+  /* Show calculation: both equations with the actual counts, the differences first, and the source's CMS refresh date */
+  const calcNode = (v, r) => h('div', null, h('span', { class: `status ${v.status}`, text: v.label }), ' ', h('span', { class: 'note', text: v.detail }),
+    v.calc ? h('details', { class: 'calc' }, h('summary', { text: 'Show calculation' }),
+      h('p', { class: `eqn diff${v.calc.d1 || v.calc.d2 ? ' off' : ''}`, text: `Differences: ${signedInt(v.calc.d1)} and ${signedInt(v.calc.d2)}` }),
+      h('p', { class: 'eqn', text: `Source rows ${fInt(v.calc.raw)} = staged rows ${fInt(v.calc.stg)} + validation rejects ${fInt(v.calc.sr)} (difference ${signedInt(v.calc.d1)})` }),
+      h('p', { class: 'eqn', text: `Staged rows ${fInt(v.calc.stg)} = warehouse rows ${fInt(v.calc.dw)} + warehouse rejects ${fInt(v.calc.dr)} (difference ${signedInt(v.calc.d2)})` }),
+      h('p', { class: 'eqn', text: `CMS refresh date ${r.modified || 'unknown'}` })) : null);
   const dqMax = Math.max(1, ...dq.map(r => r.rows ?? 0));
-  const dqCols = [{ key: 'source', label: 'Source', fmt: word }, ...layers.map(l => ({ key: l, label: word(l), num: true, fmt: fInt, bg: v => (v ? seqColor(Math.log10(v + 1), 0, Math.log10(dqMax + 1)) : null) })), { key: 'result', label: lab('result'), node: v => h('span', null, h('span', { class: `status ${v.status}`, text: v.label }), ' ', h('span', { class: 'note', text: v.detail })) }];
+  const dqCols = [{ key: 'source', label: 'Source', fmt: word }, ...layers.map(l => ({ key: l, label: word(l), num: true, fmt: fInt, bg: v => (v ? seqColor(Math.log10(v + 1), 0, Math.log10(dqMax + 1)) : null) })), { key: 'result', label: lab('result'), node: calcNode }];
   const files = uniq(dq.map(r => JSON.stringify([r.source, r.source_file, r.source_modified, r.loaded_at]))).map(JSON.parse).map(([source, source_file, source_modified, loaded_at]) => ({ source, source_file, source_modified, loaded_at })).sort(by('source'));
   const loads = uniq(files.map(f => f.loaded_at));
   /* coverage */
@@ -994,6 +1026,20 @@ function page3() {
       && (rep.length === 0 ? s.lowest_ratio == null && s.highest_ratio == null && s.lowest_ratio_condition == null && s.highest_ratio_condition == null
           : s.lowest_ratio === Math.min(...ratios) && s.highest_ratio === Math.max(...ratios) && s.lowest_ratio_condition === lo && s.highest_ratio_condition === hi);
   });
+  /* the selected hospital (from the profile or a link): its coverage row per dataset, and the way back (D77) */
+  const selHosp = HOSP.get(S.hospital) || null;
+  const selRows = selHosp ? DATASETS.map(ds => { const c = T.coverage.find(r => r.hospital_id === selHosp.hospital_id && r.dataset === ds); return { dataset: ds, reason: c ? c.reason : null }; }) : [];
+  const selCols = [{ key: 'dataset', label: 'File', fmt: word }, { key: 'reason', label: 'Coverage', node: (v) => (v == null ? h('span', { class: 'status unavailable', text: TECH() ? 'needs review: no coverage row' : 'Needs review: no coverage row' }) : h('span', { class: `status ${v === 'reported' ? 'ok' : 'rejects'}`, text: word(v) })) }];
+  /* source ids with no hospital row (D30, D50): listed by id, never given a reason of their own */
+  const unmatched = uniq(T.coverage.filter(r => r.reason === 'not_in_hospital_file').map(r => r.hospital_id)).sort().map(id => { const rows = T.coverage.filter(r => r.hospital_id === id && r.reason === 'not_in_hospital_file'); return { hospital_id: id, n: rows.length, datasets: rows.map(r => word(r.dataset)).sort().join(', ') }; });
+  const unmatchedCols = [{ key: 'hospital_id', label: TECH() ? 'CCN' : 'Hospital ID' }, { key: 'n', label: 'Files', num: true, fmt: fInt }, { key: 'datasets', label: 'Files that carry it', wrap: true }];
+  const howChecked = () => h('details', { class: 'how', id: 'how' }, h('summary', null, 'How was this checked?', h('small', { text: 'source, calculation, filter scope and reference for every check on this page' })),
+    h('ol', null,
+      h('li', null, h('b', { text: 'Coverage' }), `: the coverage file, one row per hospital and file with its reason; scope ${SCOPE.state()}, filtered here by the file you pick${TECH() ? '; vw_coverage.csv, Q07' : ''}.`),
+      h('li', null, h('b', { text: 'Row counts' }), `: the data-quality file, one row per source and layer; source rows = staged rows + validation rejects and staged rows = warehouse rows + warehouse rejects, for every source; scope ${SCOPE.files}, no overview filter applies${TECH() ? '; vw_data_quality.csv, Q12' : ''}.`),
+      h('li', null, h('b', { text: 'Change' }), `: the year-over-year file, current program year minus the prior one for the same hospital and condition; scope ${SCOPE.state()}, filtered by the condition you pick${TECH() ? '; vw_hrrp_trend.csv, Q15' : ''}.`),
+      h('li', null, h('b', { text: 'Payment attribution' }), `: the payment files, the reduction recomputed from the per-condition inputs beside the published factor within the configured tolerance; scope ${SCOPE.state()}${TECH() ? '; vw_penalty.csv, vw_penalty_measure.csv, Q16' : ''}.`)),
+    h('p', { class: 'eq', text: TECH() ? 'Every check on this page is computed in the browser from the exported files embedded in it. The warehouse tests (make test, T1 onward) run against the database and are separate; they are not re-run here.' : 'Every check on this page is computed in the browser from the exported files embedded in it. The warehouse tests run against the database and are separate; they are not re-run here.' }));
   const curKeys = CUR.map(r => `${r.hospital_id}|${r.condition_code}`), dupKeys = curKeys.length - new Set(curKeys).size;
   const dupHosp = T.hospital.length - new Set(T.hospital.map(x => x.hospital_id)).size;
   const ck = (business, technical) => (TECH() ? technical : business);   // the sheet's wording in the technical view, plain words in the business view
@@ -1013,22 +1059,31 @@ function page3() {
     [ck('The method-change flag and its note agree on every year-over-year row, and the marker is drawn from the flag', 'method_break_flag and break_note agree on every year-over-year row, and the M5 marker is drawn from the flag'), T.hrrp_trend.every(r => (r.method_break_flag === 1) === (r.break_note != null)) && straddle === tr.some(r => r.method_break_flag === 1), `${fInt(T.hrrp_trend.filter(r => r.method_break_flag === 1).length)} flagged rows in the file; marker ${straddle ? 'drawn' : 'absent'} for ${S.trend}`],
   ];
   return [
-    h('div', { class: 'pagehead' }, h('h2', { text: 'What is in this data, and what is not?' }), h('span', { class: 'ask', text: TECH() ? 'Page 3 of the build sheet: data quality and coverage' : `Program FY ${CUR_FY}; every count below is computed from the exported files` })),
+    h('div', { class: 'pagehead' }, h('h2', { text: TECH() ? 'What is in this data, and what is not?' : 'Why is a hospital missing, and did any records disappear during processing?' }), h('span', { class: 'ask', text: `${TECH() ? 'Page 3 of the build sheet: data quality and coverage. ' : ''}Program FY ${CUR_FY}; every count below is computed from the exported files. The overview's system and type filters do not apply here: each card says which hospitals it covers.` }),
+      selHosp ? h('a', { class: 'back', href: profileHref(selHosp.hospital_id), text: 'Back to this hospital\'s profile' }) : null),
     h('div', { class: 'filters' },
       select('Coverage dataset', 'dataset', DATASETS, { labelOf: word }),
       select(TECH() ? 'Year-over-year measure' : 'Year-over-year condition', 'trend', MEASURES, { labelOf: condName }),
       resetButton(['dataset', 'trend']),
       h('span', { class: 'hint', text: refs('The counts read the current program FY; the year-over-year chart is the one place two years meet (D58).') })),
     h('div', { class: 'grid' },
-      card(TECH() ? 7 : 12, lab('layers'), table(dqCols, dqRows), h('p', { class: 'note', text: TECH() ? 'Cell shading is by row count (log scale). The last column states the two reconciliation identities for each source.' : 'Source rows = staged rows + rows rejected during validation; staged rows = warehouse rows + rows rejected during warehouse loading. Cell shading is by row count.' })),
-      card(TECH() ? 5 : 12, loads.length === 1 ? `${lab('files')} (loaded ${loads[0]} UTC)` : lab('files'), table([{ key: 'source', label: 'Source', fmt: word }, TECH() ? { key: 'source_file', label: 'File', brk: true } : null, { key: 'source_modified', label: 'CMS date', num: true }, ...(loads.length === 1 ? [] : [{ key: 'loaded_at', label: 'Loaded (UTC)', num: true }])].filter(Boolean), files)),
+      selHosp ? card(12, titled(`Is this hospital in each file? ${selHosp.hospital_name}`, 'selected'), table(selCols, selRows),
+        h('p', { class: 'note', text: refs('A hospital outside a program is expected to be absent from that program\'s file (M8); an absence without a documented reason is marked as needing review. Nothing is inferred about a single hospital from the counts below.') })) : null,
+      card(12, titled(`Coverage by hospital type, dataset ${word(S.dataset)}`, 'state'), table(covCols, covRows),
+        h('p', { class: 'note', text: TECH() ? 'critical_access_exempt is the M8 story: critical access hospitals are outside HRRP, so their absence is expected. For mspb the critical access hospitals sit under present_all_suppressed (D61).' : 'Critical access hospitals are outside the readmissions program, so their absence from it is expected. In the spending file they are present with every score withheld.' })),
+      card(12, titled('Source ids with no hospital row', 'state'), unmatched.length ? table(unmatchedCols, unmatched) : pick('Every source id in scope has a row in the hospital file.'),
+        h('p', { class: 'note', text: TECH() ? 'The documented rule (BUILD_SPEC §7, D30, D50): a fact row whose id is not in dim_hospital goes to the reject table with reason hospital_not_in_dim and is reported, never dropped or given a placeholder; Q12 reconciles stg = fact + reject. vw_coverage places such an id in a state through a readmissions or unplanned-visit file that carries it. No closure or merger is inferred from these counts; the nationwide reject counts are in the layer table below.' : 'The documented rule: a source row whose hospital id is not in the hospital file is kept in the reject table with that reason and is never joined to a hospital; it is reported, not dropped. The id is placed in this state through a readmissions or unplanned-visit file that carries it. No closure or merger is inferred from these counts, and no reason is assigned to a single row; the nationwide rejected-row counts are in the table below.' })),
+      tile(3, 'Sources with all rows accounted for', fInt(dqCount('ok')), `of ${fInt(dqRows.length)} sources in the full source files (every state); no rejects, both equations hold`, !dqCount('ok')),
+      tile(3, 'Sources with rejected rows to review', fInt(dqCount('rejects')), 'both equations hold; the rejects are listed in the reject tables', !dqCount('rejects')),
+      tile(3, 'Sources whose counts do not reconcile', fInt(dqCount('broken')), dqCount('broken') ? 'a difference is shown first in its row below' : 'none: every difference is 0', !dqCount('broken')),
+      tile(3, 'Sources with a check unavailable', fInt(dqCount('unavailable')), dqCount('unavailable') ? 'a layer count is missing, so no check passes' : 'none: every layer count is in the file', !dqCount('unavailable')),
+      card(TECH() ? 7 : 12, titled(lab('layers'), 'files'), table(dqCols, dqRows), h('p', { class: 'note', text: TECH() ? 'Cell shading is by row count (log scale). The last column states the two reconciliation identities for each source; Show calculation prints both with the counts. Rows with a difference sort first.' : 'Source rows = staged rows + rows rejected during validation; staged rows = warehouse rows + rows rejected during warehouse loading. Show calculation prints both with the counts; rows with a difference sort first. Cell shading is by row count.' })),
+      card(TECH() ? 5 : 12, titled(loads.length === 1 ? `${lab('files')} (loaded ${loads[0]} UTC)` : lab('files'), 'files'), table([{ key: 'source', label: 'Source', fmt: word }, TECH() ? { key: 'source_file', label: 'File', brk: true } : null, { key: 'source_modified', label: 'CMS date', num: true }, ...(loads.length === 1 ? [] : [{ key: 'loaded_at', label: 'Loaded (UTC)', num: true }])].filter(Boolean), files)),
       tile(4, 'HRRP program FY', String(CUR_FY), 'the maximum program year in the ratio file'),
       tile(4, 'Performance period', PERIOD, 'of that program year'),
       tile(4, 'Prior program FY loaded (archive)', String(priorFy), refs('from the Provider Data Catalog archive snapshot (D58)')),
-      card(12, `Coverage by hospital type, dataset ${word(S.dataset)}`, table(covCols, covRows),
-        h('p', { class: 'note', text: TECH() ? 'critical_access_exempt is the M8 story: critical access hospitals are outside HRRP, so their absence is expected. For mspb the critical access hospitals sit under present_all_suppressed (D61).' : 'Critical access hospitals are outside the readmissions program, so their absence from it is expected. In the spending file they are present with every score withheld.' })),
-      card(7, `Results by reporting status, program FY ${CUR_FY}`, legend(statuses.map(st => [statusColours[st], word(st)])), stacked(stackRows, statuses, statusColours)),
-      card(5, refs('Volumes behind the ratios (M2)'), table(volCols, volRows), h('p', { class: 'note', text: refs('Share low volume = low-volume results over the rows with a published discharge count; an unknown volume is a withheld count, not a small one (D15).') })),
+      card(7, titled(`Results by reporting status, program FY ${CUR_FY}`, 'state'), legend(statuses.map(st => [statusColours[st], word(st)])), stacked(stackRows, statuses, statusColours)),
+      card(5, titled(refs('Volumes behind the ratios (M2)'), 'state'), table(volCols, volRows), h('p', { class: 'note', text: refs('Share low volume = low-volume results over the rows with a published discharge count; an unknown volume is a withheld count, not a small one (D15).') })),
       h('div', { class: 'card span4', style: { display: 'grid', gap: '10px', alignContent: 'start' } },
         h('h3', null, lab('mapping'), h('small', { text: refs('mapping source of the health-system label (H2)') })),
         h('div', { class: 'tile' }, h('div', { class: 'label', text: 'Systems in scope' }), h('div', { class: 'value', text: fInt(SYSTEMS.length) }), h('div', { class: 'sub', text: refs(SINGLE_SYSTEM_CAPTION) || 'distinct health-system labels among the hospitals in scope' })),
@@ -1045,7 +1100,8 @@ function page3() {
         h('div', { class: 'tile' }, h('div', { class: 'label', text: 'rose' }), h('div', { class: 'value', text: fInt(rose) })),
         h('div', { class: 'tile' }, h('div', { class: 'label', text: 'fell' }), h('div', { class: 'value', text: fInt(fell) })),
         h('p', { class: 'note', text: `Other statuses for ${condShort(S.trend)}: ${uniq(tr.map(r => r.change_status)).filter(st => st !== 'rose' && st !== 'fell').map(st => `${word(st)} ${fInt(tr.filter(r => r.change_status === st).length)}`).join(', ') || 'none'}.` })),
-      card(12, refs('Year over year, current program FY rows (Q15)'), table(trendCols, trendRows, { scroll: true }), h('p', { class: 'note', text: 'Sorted by change, largest rise first; a blank change keeps the change status visible so a change in reporting is never read as a change in readmissions. Colour is centred on 0.' })),
+      card(12, titled(refs('Year over year, current program FY rows (Q15)'), 'state'), table(trendCols, trendRows, { scroll: true }), h('p', { class: 'note', text: 'Sorted by change, largest rise first; a blank change keeps the change status visible so a change in reporting is never read as a change in readmissions. Colour is centred on 0.' })),
+      howChecked(),
       card(TECH() ? 7 : 12, lab('checks'),
         h('table', { class: 't check' }, h('tbody', null, checks.map(([what, ok, detail]) => h('tr', null, h('td', { text: ok ? 'holds' : 'does not hold', class: ok ? 'ok' : 'bad' }), h('td', { class: 'wrap', text: refs(what) }), h('td', { class: 'n', text: refs(detail) })))))),
       !TECH() ? null : card(5, 'Build details', h('dl', { class: 'kv' },

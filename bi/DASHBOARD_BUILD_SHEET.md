@@ -202,7 +202,9 @@ the four reconciliation states on page 3 visual 1 and the thresholds line from `
 "Why these counts?" breakdown under the page 1 tiles, profile links from every hospital name, the page 2 condition
 filter and "Back to overview", the lead card for a critical access hospital, the change card from `vw_hrrp_trend`
 (windows, overlap, signed change or "Change not stated"), the three expandable sections, the star tile's "k of N
-reporting hospitals share this rating" and the duplicate-key check on page 3. These are
+reporting hospitals share this rating" and the duplicate-key check on page 3; and (D77) the page 3 question and scope
+chips, the selected hospital's coverage card with a way back, the unmatched-id card, the four reconciliation tiles,
+"Show calculation" per source, "How was this checked?" and the affiliation hint beside the system filter. These are
 preview extras, not sheet visuals: the hand-built dashboard (H3) is complete without them, and may add them as
 cards and text boxes from the same columns.
 

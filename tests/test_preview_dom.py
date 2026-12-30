@@ -672,3 +672,111 @@ def test_profile_sections_are_expandable_and_a_duplicate_key_fails_the_check(chr
     overview2 = text_of(dom(page2, "#page=1&measure=HF", chrome=chrome))
     assert "1 hospital id appears more than once in the hospital file for this selection" in overview2 and "with a ratio +" not in overview2
 
+
+# ---- Phase D: the data-quality page as a support workflow (D77) ----
+
+def _states():
+    return read_csv("vw_scope_settings")[0]["states"]
+
+
+def test_quality_page_opens_with_the_selected_hospital_and_labels_every_scope(chrome):
+    cah = sorted(r["hospital_id"] for r in read_csv("vw_coverage") if r["dataset"] == "hrrp" and r["reason"] == "critical_access_exempt")[0]
+    name = next(r["hospital_name"] for r in read_csv("vw_hospital") if r["hospital_id"] == cah)
+    markup = dom(committed_page(), f"#page=3&hospital={cah}", chrome=chrome)
+    text = text_of(markup)
+    first = text.index(f"Is this hospital in each file? {name}")
+    assert first < text.index("Coverage by hospital type") < text.index("Source ids with no hospital row") < text.index("Sources with all rows accounted for")
+    assert "Readmissions (HRRP) Outside this program (critical access hospital)" in text
+    assert "Medicare spending per beneficiary All results withheld" in text
+    back = html.unescape(re.search(r'<a class="back" href="([^"]*)"', markup).group(1))
+    assert "page=2" in back and f"hospital={cah}" in back
+    for chip in ("Selected hospital", f"Statewide ({_states()})", "Full source files (every state)"):
+        assert chip in text, chip
+    assert "Why is a hospital missing, and did any records disappear during processing?" in text
+    assert "The overview's system and type filters do not apply here" in text
+    plain = text_of(dom(committed_page(), "#page=3", chrome=chrome))
+    assert "Is this hospital in each file?" not in plain and "Back to this hospital" not in plain
+
+
+def test_reconcile_summary_counts_and_show_calculation(chrome):
+    counts = {}
+    for r in read_csv("vw_data_quality"):
+        counts.setdefault(r["source"], {})[r["layer"]] = (int(r["rows"]) if r["rows"] != "" else None, r["source_modified"])
+    status = {}
+    for src, c in counts.items():
+        if any(c.get(l, (None,))[0] is None for l in ("raw", "stg", "stg_reject", "dw", "dw_reject")):
+            status[src] = "unavailable"; continue
+        raw, stg, sr, dw, dr = (c[l][0] for l in ("raw", "stg", "stg_reject", "dw", "dw_reject"))
+        status[src] = "broken" if raw != stg + sr or stg != dw + dr else "rejects" if sr + dr else "ok"
+    n = lambda s: sum(1 for v in status.values() if v == s)
+    markup = dom(committed_page(), "#page=3", chrome=chrome)
+    text = text_of(markup)
+    assert f"Sources with all rows accounted for {n('ok')} of {len(status)} sources" in text
+    assert f"Sources with rejected rows to review {n('rejects')}" in text
+    assert f"Sources whose counts do not reconcile {n('broken')}" in text and f"Sources with a check unavailable {n('unavailable')}" in text
+    src = next(s for s, v in status.items() if v == "rejects")
+    c = counts[src]
+    raw, stg, sr, dw, dr = (c[l][0] for l in ("raw", "stg", "stg_reject", "dw", "dw_reject"))
+    assert f"Source rows {raw:,} = staged rows {stg:,} + validation rejects {sr:,} (difference 0)" in text
+    assert f"Staged rows {stg:,} = warehouse rows {dw:,} + warehouse rejects {dr:,} (difference 0)" in text
+    assert f"CMS refresh date {c['raw'][1]}" in text
+    assert markup.count("<summary>Show calculation</summary>") == len(status) - n("unavailable"), "one control per source whose counts are all present"
+
+
+def test_a_difference_sorts_first_and_counts_as_not_reconciled(chrome, tmp_path):
+    exports = exports_copy(tmp_path)
+    sources = sorted({r["source"] for r in read_csv("vw_data_quality")})
+    broken, gone = sources[-1], sources[0]
+    def patch(rows):
+        out = []
+        for r in rows:
+            if r["source"] == gone and r["layer"] == "dw_reject":
+                continue
+            if r["source"] == broken and r["layer"] == "dw":
+                r["rows"] = str(int(r["rows"]) - 5)
+            out.append(r)
+        return out
+    patch_csv(exports, "vw_data_quality", patch)
+    text = text_of(dom(render_page(exports, tmp_path), "#page=3", chrome=chrome))
+    assert "Sources whose counts do not reconcile 1" in text and "Sources with a check unavailable 1" in text
+    assert text.index("Counts do not reconcile") < text.index("Check unavailable") < text.index("All rows accounted for"), "differences sort first"
+    assert "Differences: 0 and +5" in text
+
+
+def test_unmatched_ids_are_listed_under_the_documented_rule(chrome):
+    ids = sorted({r["hospital_id"] for r in read_csv("vw_coverage") if r["reason"] == "not_in_hospital_file"})
+    business = text_of(dom(committed_page(), "#page=3", chrome=chrome))
+    technical = text_of(dom(committed_page(), "#page=3&view=technical", chrome=chrome))
+    assert "Source ids with no hospital row" in business
+    for i in ids:
+        assert i in business, i
+    if not ids:
+        assert "Every source id in scope has a row in the hospital file." in business
+    assert "kept in the reject table" in business and "No closure or merger is inferred" in business
+    assert "hospital_not_in_dim" in technical and "D30" in technical and "D50" in technical
+
+
+def test_how_was_this_checked_names_its_sources_in_technical_only(chrome):
+    business = text_of(dom(committed_page(), "#page=3", chrome=chrome))
+    technical = text_of(dom(committed_page(), "#page=3&view=technical", chrome=chrome))
+    assert "How was this checked?" in business and "computed in the browser from the exported files embedded in it" in business
+    assert "The warehouse tests run against the database and are separate" in business
+    for ref in ("vw_coverage.csv, Q07", "vw_data_quality.csv, Q12", "vw_hrrp_trend.csv, Q15", "vw_penalty.csv, vw_penalty_measure.csv, Q16"):
+        assert ref in technical, ref
+        assert ref not in business
+
+
+def test_affiliation_hint_counts_the_mapping_sources_beside_the_system_filter(chrome, demo):
+    counts = {}
+    for r in read_csv("vw_hospital"):
+        counts[r["system_mapping_source"] or "none"] = counts.get(r["system_mapping_source"] or "none", 0) + 1
+    words = {"ahrq_2023": "AHRQ 2023 affiliation", "none": "Affiliation unreviewed", "owner_review": "Confirmed by review", "name_heuristic": "Guessed from the name, for review"}
+    overview = text_of(dom(committed_page(), "#page=1", chrome=chrome))
+    profile = text_of(dom(committed_page(), f"#page=2&hospital={demo}", chrome=chrome))
+    for page in (overview, profile):
+        assert f"Health-system labels for {sum(counts.values())} hospitals:" in page
+        for k, v in counts.items():
+            assert f"{words.get(k, k)} {v}" in page, (k, v)
+        assert "may differ from current ownership" in page and "(H2)" not in page
+    assert "(H2)" in text_of(dom(committed_page(), "#page=1&view=technical", chrome=chrome))
+

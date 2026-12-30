@@ -16,7 +16,7 @@ same thing:
 |---|---|---|
 | R1 to R12 | Cleaning rules for the staging layer (trim, sentinels, keys, rejects) | [BUILD_SPEC.md](../BUILD_SPEC.md) section 6, applied in [`sql/20_stg/`](../sql/20_stg/) |
 | M1 to M12 | Method rules (what a ratio is, peers, the method change, the penalty) | [METHODOLOGY.md](METHODOLOGY.md) |
-| D01 to D76 | Deviations: places where the data or the environment overrode the spec | [DEVIATIONS.md](DEVIATIONS.md) |
+| D01 to D77 | Deviations: places where the data or the environment overrode the spec | [DEVIATIONS.md](DEVIATIONS.md) |
 | T1 to T20 | The numbered tests | [`tests/`](../tests/), summarised in section 6 below |
 | C1 to C8, H0 to H6 | Hard constraints and the steps only the owner can do | [BUILD_SPEC.md](../BUILD_SPEC.md) sections 2 and 14 |
 
@@ -1094,6 +1094,14 @@ when both ratios exist and the method did not change between the years (M5); oth
 stated" and why. A critical access hospital's profile opens with the coverage explanation (M8) and every blank row
 carries its reason. The visits, payment and survey/spending visuals sit in three expandable sections under the fixed
 summary; the star tile counts the hospitals that share the rating instead of ranking them (D76).
+
+The data quality page is written for the person asked "why is this hospital missing?" (D77): it opens with the
+question, every card carries a scope chip (Selected hospital, Statewide, Full source files), the hospital a viewer
+came from leads with its coverage reason per file and a way back, coverage and the unmatched source ids come before
+the counts, four tiles summarise the reconciliation, every source row can show its calculation (both equations with
+the counts, differences first, the CMS refresh date), and "How was this checked?" names the source, calculation and
+scope of each check, with `vw_coverage`/Q07, `vw_data_quality`/Q12, `vw_hrrp_trend`/Q15 and `vw_penalty_measure`/Q16
+in the Technical view. Browser checks compute from the exports; the warehouse tests are separate.
 
 It is labelled, on the page and in the README, as a preview of the sheet and not as the dashboard file; the
 hand-built dashboard stays the owner's step. Nothing on it is typed: a test fails when the committed page differs
