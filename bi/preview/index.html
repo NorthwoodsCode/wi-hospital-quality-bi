@@ -360,8 +360,8 @@ function moveTip(ev) {
   const box = ev.target && ev.target.getBoundingClientRect ? ev.target.getBoundingClientRect() : { left: 12, top: 12 };
   const x = ev.clientX ?? (box.left + 12), y = ev.clientY ?? (box.top + 12);
   const w = tip.offsetWidth, hh = tip.offsetHeight;
-  tip.style.left = Math.min(window.innerWidth - w - 8, x + 14) + 'px';
-  tip.style.top = (y + hh + 20 > window.innerHeight ? y - hh - 10 : y + 14) + 'px';
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 14)) + 'px';
+  tip.style.top = Math.max(8, Math.min(window.innerHeight - hh - 8, y + hh + 20 > window.innerHeight ? y - hh - 10 : y + 14)) + 'px';   // inside the viewport even for a mark at its edge (D78)
 }
 let pinnedMark = null;   // the mark whose tooltip a tap or a key pinned (D78)
 const hideTip = () => { tip.hidden = true; tip.classList.remove('pinned'); pinnedMark = null; };

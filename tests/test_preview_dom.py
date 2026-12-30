@@ -835,8 +835,15 @@ def _data(markup, name):
     return html.unescape(m.group(1)) if m else None
 
 
+# The charts are drawn in an animation frame after the page renders; an action script that needs a chart mark waits
+# for that frame (it may or may not have run before the appended script executes), and reports its own errors.
+WHEN_DRAWN = """
+      var whenDrawn = function(fn) { if (document.querySelector('.chart svg')) { try { fn(); } catch (e) { document.body.dataset.actionError = String(e && e.stack || e); } } else setTimeout(function() { whenDrawn(fn); }, 10); };
+"""
+
+
 def test_a_tap_pins_the_tooltip_with_a_close_action_and_escape_returns_focus(chrome, tmp_path):
-    script = """
+    script = WHEN_DRAWN + """whenDrawn(function() {
       var mark = document.querySelector('svg rect.mark'); mark.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: 300, clientY: 400}));
       var tip = document.getElementById('tip');
       document.body.dataset.pinned = String(!tip.hidden && tip.classList.contains('pinned') && !!tip.querySelector('.tipclose'));
@@ -848,10 +855,10 @@ def test_a_tap_pins_the_tooltip_with_a_close_action_and_escape_returns_focus(chr
       mark.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: 300, clientY: 400}));
       tip.querySelector('.tipclose').click();
       document.body.dataset.afterClose = String(tip.hidden) + '/' + String(document.activeElement === mark);
-      mark.focus(); mark.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+      mark.scrollIntoView({block: 'center'}); mark.focus(); mark.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
       document.body.dataset.byKey = String(!tip.hidden && tip.classList.contains('pinned')) + '/' + String(document.activeElement === tip.querySelector('.tipclose'));
       var bottom = tip.getBoundingClientRect().bottom; document.body.dataset.inView = String(bottom <= window.innerHeight);
-    """
+    });"""
     markup = _run_script(script, "#page=1", tmp_path, chrome)
     assert _data(markup, "pinned") == "true", "a click pins the tooltip and shows Close"
     assert "Close" in _data(markup, "tip-text") and len(_data(markup, "tip-text")) > 10
@@ -860,14 +867,13 @@ def test_a_tap_pins_the_tooltip_with_a_close_action_and_escape_returns_focus(chr
     assert _data(markup, "after-close") == "true/true", "Close hides it and returns focus to the mark"
     assert _data(markup, "by-key") == "true/true", "Enter on a focused mark pins it and moves focus to Close"
     assert _data(markup, "in-view") == "true", "a pinned tip is measured with its Close button, so it stays inside the viewport"
-    slope = """
+    slope = WHEN_DRAWN + """whenDrawn(function() {
       var hit = document.querySelector('svg line.mark'); hit.focus();
       document.body.dataset.slopeFocus = String(document.activeElement === hit);
       hit.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
       document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
       document.body.dataset.slopeBack = String(document.activeElement === hit) + '/' + String(document.getElementById('tip').hidden);
-      var tw = document.querySelector('#tv-ratios'); document.body.dataset.tvCue = String(!!tw);
-    """
+    });"""
     markup = _run_script(slope, "#page=3&open=all", tmp_path / "slope", chrome)
     assert _data(markup, "slope-focus") == "true", "a slope line hit holds keyboard focus (it is not re-appended on focus)"
     assert _data(markup, "slope-back") == "true/true", "Escape releases the pinned slope tip and returns focus"
@@ -901,7 +907,7 @@ def test_focus_and_open_panels_survive_a_theme_change_and_a_tab_change(chrome, t
     after, width = _data(markup, "chart").split("/")
     assert after == width and int(width) > 0 and width != "900", "the chart is redrawn at its real width once the panel opens"
     assert _data(markup, "still-open") == "true", "an opened panel stays open across the theme re-render"
-    script3 = """
+    script3 = WHEN_DRAWN + """whenDrawn(function() {
       var tv = document.getElementById('tv-ratios'); tv.open = true; tv.dispatchEvent(new Event('toggle'));
       var mark = document.querySelector('svg rect.mark'); mark.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: 300, clientY: 400}));
       window.dispatchEvent(new Event('resize'));
@@ -910,7 +916,7 @@ def test_focus_and_open_panels_survive_a_theme_change_and_a_tab_change(chrome, t
         document.getElementById('theme').click();
         document.body.dataset.tvOpen = String(document.getElementById('tv-ratios').open);
       }, 300);
-    """
+    });"""
     markup = _run_script(script3, "#page=1", tmp_path / "three", chrome)
     assert _data(markup, "after-resize") == "true/true", "a height-only resize re-renders nothing: the pinned tip and the open table view stay"
     assert _data(markup, "tv-open") == "true", "an opened table view stays open across the theme re-render"
