@@ -1100,7 +1100,7 @@ question, every card carries a scope chip (Selected hospital, Statewide, Full so
 came from leads with its coverage reason per file and a way back, coverage and the unmatched source ids come before
 the counts, four tiles summarise the reconciliation, every source row can show its calculation (both equations with
 the counts, differences first, the CMS refresh date), and "How was this checked?" names the source, calculation and
-scope of each check, with `vw_coverage`/Q07, `vw_data_quality`/Q12, `vw_hrrp_trend`/Q15 and `vw_penalty_measure`/Q16
+scope of each check, with `vw_coverage` (Q07 is its HRRP-only form), `vw_data_quality`/Q12, `vw_hrrp_trend`/Q15 and `vw_penalty_measure`/Q16
 in the Technical view. Browser checks compute from the exports; the warehouse tests are separate.
 
 It is labelled, on the page and in the README, as a preview of the sheet and not as the dashboard file; the

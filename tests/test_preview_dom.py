@@ -686,8 +686,12 @@ def test_quality_page_opens_with_the_selected_hospital_and_labels_every_scope(ch
     text = text_of(markup)
     first = text.index(f"Is this hospital in each file? {name}")
     assert first < text.index("Coverage by hospital type") < text.index("Source ids with no hospital row") < text.index("Sources with all rows accounted for")
-    assert "Readmissions (HRRP) Outside this program (critical access hospital)" in text
-    assert "Medicare spending per beneficiary All results withheld" in text
+    words = {"reported": "Reported", "critical_access_exempt": "Outside this program (critical access hospital)", "not_in_file": "Absent from this dataset", "present_all_suppressed": "All results withheld"}
+    files = {"hrrp": "Readmissions (HRRP)", "mspb": "Medicare spending per beneficiary"}
+    mine = {r["dataset"]: r["reason"] for r in read_csv("vw_coverage") if r["hospital_id"] == cah}
+    assert mine["hrrp"] == "critical_access_exempt"
+    for ds in ("hrrp", "mspb"):
+        assert f"{files[ds]} {words[mine[ds]]}" in text, (ds, mine[ds])
     back = html.unescape(re.search(r'<a class="back" href="([^"]*)"', markup).group(1))
     assert "page=2" in back and f"hospital={cah}" in back
     for chip in ("Selected hospital", f"Statewide ({_states()})", "Full source files (every state)"):
@@ -712,8 +716,9 @@ def test_reconcile_summary_counts_and_show_calculation(chrome):
     markup = dom(committed_page(), "#page=3", chrome=chrome)
     text = text_of(markup)
     assert f"Sources with all rows accounted for {n('ok')} of {len(status)} sources" in text
-    assert f"Sources with rejected rows to review {n('rejects')}" in text
-    assert f"Sources whose counts do not reconcile {n('broken')}" in text and f"Sources with a check unavailable {n('unavailable')}" in text
+    assert re.search(rf"Sources with rejected rows to review {n('rejects')}(?!\d)", text)
+    assert re.search(rf"Sources whose counts do not reconcile {n('broken')}(?!\d)", text) and re.search(rf"Sources with a check unavailable {n('unavailable')}(?!\d)", text)
+    assert "1 rows rejected" not in text
     src = next(s for s, v in status.items() if v == "rejects")
     c = counts[src]
     raw, stg, sr, dw, dr = (c[l][0] for l in ("raw", "stg", "stg_reject", "dw", "dw_reject"))
@@ -738,7 +743,7 @@ def test_a_difference_sorts_first_and_counts_as_not_reconciled(chrome, tmp_path)
         return out
     patch_csv(exports, "vw_data_quality", patch)
     text = text_of(dom(render_page(exports, tmp_path), "#page=3", chrome=chrome))
-    assert "Sources whose counts do not reconcile 1" in text and "Sources with a check unavailable 1" in text
+    assert re.search(r"Sources whose counts do not reconcile 1(?!\d)", text) and re.search(r"Sources with a check unavailable 1(?!\d)", text)
     assert text.index("Counts do not reconcile") < text.index("Check unavailable") < text.index("All rows accounted for"), "differences sort first"
     assert "Differences: 0 and +5" in text
 
@@ -748,8 +753,18 @@ def test_unmatched_ids_are_listed_under_the_documented_rule(chrome):
     business = text_of(dom(committed_page(), "#page=3", chrome=chrome))
     technical = text_of(dom(committed_page(), "#page=3&view=technical", chrome=chrome))
     assert "Source ids with no hospital row" in business
+    card = business.split("Source ids with no hospital row")[1].split("Sources with all rows accounted for")[0]
     for i in ids:
-        assert i in business, i
+        assert re.search(rf"{i}(?!\d)", card), i
+    assert "An unmatched id that no file in scope places in this state is not listed here" in card
+    if ids:
+        files = sorted({r["dataset"] for r in read_csv("vw_coverage") if r["hospital_id"] == ids[0] and r["reason"] == "not_in_hospital_file"})
+        asked = text_of(dom(committed_page(), f"#page=3&hospital={ids[0]}", chrome=chrome))
+        assert f"Hospital id {ids[0]}: no row in the hospital file" in asked, "the id the address asked for is explained, not dropped"
+        assert "it is listed below under the source ids with no hospital row" in asked
+        assert "Is this hospital in each file?" not in asked
+    unknown = text_of(dom(committed_page(), "#page=3&hospital=000000", chrome=chrome))
+    assert "Hospital id 000000: no row in the hospital file" in unknown and "No file in scope carries this id" in unknown
     if not ids:
         assert "Every source id in scope has a row in the hospital file." in business
     assert "kept in the reject table" in business and "No closure or merger is inferred" in business
@@ -761,7 +776,7 @@ def test_how_was_this_checked_names_its_sources_in_technical_only(chrome):
     technical = text_of(dom(committed_page(), "#page=3&view=technical", chrome=chrome))
     assert "How was this checked?" in business and "computed in the browser from the exported files embedded in it" in business
     assert "The warehouse tests run against the database and are separate" in business
-    for ref in ("vw_coverage.csv, Q07", "vw_data_quality.csv, Q12", "vw_hrrp_trend.csv, Q15", "vw_penalty.csv, vw_penalty_measure.csv, Q16"):
+    for ref in ("vw_coverage.csv (Q07 is the HRRP-only query of the same idea)", "vw_data_quality.csv, Q12", "vw_hrrp_trend.csv, Q15", "vw_penalty.csv, vw_penalty_measure.csv, Q16"):
         assert ref in technical, ref
         assert ref not in business
 
@@ -776,7 +791,32 @@ def test_affiliation_hint_counts_the_mapping_sources_beside_the_system_filter(ch
     for page in (overview, profile):
         assert f"Health-system labels for {sum(counts.values())} hospitals:" in page
         for k, v in counts.items():
-            assert f"{words.get(k, k)} {v}" in page, (k, v)
-        assert "may differ from current ownership" in page and "(H2)" not in page
-    assert "(H2)" in text_of(dom(committed_page(), "#page=1&view=technical", chrome=chrome))
+            assert re.search(rf"{re.escape(words.get(k, k))} {v}(?!\d)", page), (k, v)
+        assert "may differ from current ownership" in page and "(H2)" not in page and "worksheet is the owner's step" not in page
+    assert "the review worksheet is the owner's step (H2)" in text_of(dom(committed_page(), "#page=1&view=technical", chrome=chrome))
+
+
+def test_coverage_note_follows_the_dataset_and_the_page_keeps_its_open_panels(chrome, tmp_path):
+    def note(dataset):   # the coverage card's note only
+        text = text_of(dom(committed_page(), f"#page=3&dataset={dataset}", chrome=chrome))
+        return text.split("Coverage by hospital type")[1].split("Source ids with no hospital row")[0]
+    hrrp, mspb, other = note("hrrp"), note("mspb"), note("unplanned")
+    assert "so their absence from this file is expected" in hrrp and "every score withheld" not in hrrp
+    assert "The spending file carries critical access hospitals with every score withheld" in mspb and "absence from this file is expected" not in mspb
+    assert "critical access hospitals appear in it as published" in other and "absence" not in other
+    # the Why these counts? summary keeps its marker styling (the selectors are written in full) and the panels keep their state across a re-render
+    markup = dom(committed_page(), "#page=1", chrome=chrome)
+    css = re.search(r"<style>(.*?)</style>", markup, re.S).group(1)
+    for sel in ("details.why summary,details.how summary,details.section summary{", "details.why summary::before,", "details.why[open] summary::before,"):
+        assert sel in css, sel
+    assert "details.why,details.how summary" not in css
+    script = """
+      document.getElementById('how').open = true; document.getElementById('how').dispatchEvent(new Event('toggle'));
+      var c = document.querySelector('details.calc'); c.open = true; c.dispatchEvent(new Event('toggle'));
+      location.hash = '#page=3&dataset=mspb'; window.dispatchEvent(new HashChangeEvent('hashchange'));
+      document.body.dataset.howOpen = String(document.getElementById('how').open);
+      document.body.dataset.calcOpen = String(document.querySelector('details.calc').open);
+    """
+    after = dom(with_actions(committed_page(), script, tmp_path), "#page=3", chrome=chrome)
+    assert 'data-how-open="true"' in after and 'data-calc-open="true"' in after, "open panels survive the re-render"
 
