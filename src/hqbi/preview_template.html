@@ -14,14 +14,14 @@
   --surface:#ffffff; --plane:#f4f5f7; --ink:#191919; --ink2:#5f6368; --grid:#e7e7e7; --axis:#c2c2c2;
   --border:rgba(11,11,11,.10); --accent:#257de0; --accent-soft:#e6f0fb;
   --c1:#257de0; --c2:#f47230; --c3:#00b894; --c4:#f2a600; --mid:#cfcfcf; --dim:#b9bdc4;
-  --focus:#0e3d7e;
+  --focus:#0e3d7e; --shadow:rgba(0,0,0,.18);
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
   --surface:#191919; --plane:#0b0b0b; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
   --border:rgba(255,255,255,.12); --accent:#338ced; --accent-soft:#17283d;
   --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --mid:#4a4a4a; --dim:#5a5f66;
-  --focus:#84b9f3;
+  --focus:#84b9f3; --shadow:rgba(255,255,255,.22);
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--plane);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -50,7 +50,7 @@ details.about b{font-weight:650}
 .linkbox button{border:1px solid var(--border);background:var(--surface);padding:6px 10px;border-radius:8px;cursor:pointer}
 .filters button.reset{border:1px solid var(--border);background:var(--surface);padding:6px 10px;border-radius:8px;cursor:pointer;color:var(--ink2);align-self:center}
 .findings p{font-size:15px;line-height:1.5;margin:4px 0}
-.findings p b{font-weight:650}
+.findings p b{font-weight:650;font-variant-numeric:tabular-nums}
 details.why,details.how,details.section{grid-column:span 12;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 16px;min-width:0}
 details.why summary,details.how summary,details.section summary{cursor:pointer;font-size:14px;font-weight:650;list-style:none;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 details.why summary::-webkit-details-marker,details.how summary::-webkit-details-marker,details.section summary::-webkit-details-marker{display:none}
@@ -104,9 +104,9 @@ main{max-width:1440px;margin:0 auto;padding:12px 24px 24px}
 .card .note{color:var(--ink2);font-size:12.5px;margin:6px 0 0}
 .card .summary p{font-size:15px;line-height:1.5;margin:6px 0}
 .span2{grid-column:span 2}.span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}.span6{grid-column:span 6}.span7{grid-column:span 7}.span8{grid-column:span 8}.span9{grid-column:span 9}
-@media (max-width:1000px){.card{grid-column:span 12 !important}}
+@media (max-width:1000px){.card{grid-column:span 12 !important}.card.tile{grid-column:span 6 !important}}
 .tile .label{font-size:12.5px;color:var(--ink2)}
-.tile .value{font-size:30px;font-weight:600;line-height:1.15;margin-top:2px;letter-spacing:-.01em}
+.tile .value{font-size:30px;font-weight:600;line-height:1.15;margin-top:2px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .tile .value.muted{color:var(--ink2);font-size:20px;font-weight:500}
 .tile .sub{font-size:12px;color:var(--ink2);margin-top:3px}
 .text{font-size:13px;line-height:1.5}
@@ -134,7 +134,8 @@ table.t .wrap{white-space:normal;min-width:240px}
 table.t .brk{white-space:normal;overflow-wrap:anywhere;min-width:160px}
 table.t .nw{white-space:nowrap}
 .tw{overflow-x:auto}
-.scroll{overflow:auto;max-height:520px}
+.scroll{overflow:auto;max-height:520px;background:linear-gradient(var(--surface) 30%,transparent),linear-gradient(transparent,var(--surface) 70%) 0 100%,radial-gradient(farthest-side at 50% 0,var(--shadow),transparent),radial-gradient(farthest-side at 50% 100%,var(--shadow),transparent) 0 100%;background-repeat:no-repeat;background-size:100% 30px,100% 30px,100% 12px,100% 12px;background-attachment:local,local,scroll,scroll}
+.cue{font-size:11.5px;color:var(--ink2);margin:4px 0 0}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:baseline}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
 .kv dt{color:var(--ink2)}.kv dd{margin:0}
@@ -148,6 +149,16 @@ table.t .nw{white-space:nowrap}
 .mark{cursor:default}
 .mark:focus{outline:none}
 .mark:focus-visible{stroke:var(--focus);stroke-width:2px}
+/* visible keyboard focus on every control (D78) */
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* a tapped or focused mark pins its tooltip until Close, Escape or a tap elsewhere; the tooltip then takes pointer events (D78) */
+.tip.pinned{pointer-events:auto;padding-right:34px}
+.tip .tipclose{position:absolute;top:4px;right:4px;border:1px solid rgba(255,255,255,.4);background:transparent;color:inherit;border-radius:6px;font:inherit;font-size:12px;line-height:1;padding:4px 6px;cursor:pointer}
+:root[data-theme="dark"] .tip .tipclose{border-color:rgba(0,0,0,.35)}
+/* touch: targets around 44 px, two tiles per row, roomier rows (D78) */
+@media (pointer:coarse){.tabs button,.tools button,.filters select,.filters input,.reset,.linkbox button,.tip .tipclose{min-height:44px}summary{min-height:44px;display:flex;align-items:center;flex-wrap:wrap}table.t th,table.t td{padding:9px 8px}td a,.why a{display:inline-block;padding:6px 0}}
+/* landscape tablet heights: the selected context, the findings and the first chart heading fit the opening screen (D78) */
+@media (max-height:820px) and (min-width:1000px){.top{padding-top:8px;gap:8px 20px}.top .sub{font-size:12px}details.about{margin-top:6px;padding:4px 14px;font-size:12.5px}.pagehead{margin:6px 0 2px}.pagehead h2{font-size:19px}.filters{padding:6px 12px;margin:4px 0 8px;gap:6px 14px}.filters .hint{font-size:11.5px}.grid{gap:10px}.card{padding:10px 14px}.findings p{font-size:14px;margin:2px 0}.tile .value{font-size:24px}.tile .sub{font-size:11.5px}details.why{padding:6px 14px}}
 .site{max-width:1440px;margin:0 auto;padding:4px 24px 28px;font-size:12px;color:var(--ink2)}
 .site p{margin:4px 0}
 .about dl{margin:0}
@@ -345,21 +356,30 @@ function showTip(ev, lines) {
   moveTip(ev);
 }
 function moveTip(ev) {
-  const x = ev.clientX ?? (ev.target.getBoundingClientRect().left + 12), y = ev.clientY ?? (ev.target.getBoundingClientRect().top + 12);
+  const box = ev.target && ev.target.getBoundingClientRect ? ev.target.getBoundingClientRect() : { left: 12, top: 12 };
+  const x = ev.clientX ?? (box.left + 12), y = ev.clientY ?? (box.top + 12);
   const w = tip.offsetWidth, hh = tip.offsetHeight;
   tip.style.left = Math.min(window.innerWidth - w - 8, x + 14) + 'px';
   tip.style.top = (y + hh + 20 > window.innerHeight ? y - hh - 10 : y + 14) + 'px';
 }
-const hideTip = () => { tip.hidden = true; };
+let pinnedMark = null;   // the mark whose tooltip a tap or a key pinned (D78)
+const hideTip = () => { tip.hidden = true; tip.classList.remove('pinned'); pinnedMark = null; };
+const closeBtn = h('button', { type: 'button', class: 'tipclose', text: 'Close', 'aria-label': 'Close this detail', onclick: () => { const m = pinnedMark; if (m) m.focus({ preventScroll: true }); hideTip(); } });
+function pinTip(el, linesFn, ev) { showTip(ev, linesFn()); tip.classList.add('pinned'); tip.append(closeBtn); pinnedMark = el; }
 function hover(el, linesFn) {
   el.classList.add('mark');
   el.setAttribute('tabindex', '0');
-  el.addEventListener('pointerenter', ev => showTip(ev, linesFn()));
-  el.addEventListener('pointermove', moveTip);
-  el.addEventListener('pointerleave', hideTip);
-  el.addEventListener('focus', ev => showTip(ev, linesFn()));
-  el.addEventListener('blur', hideTip);
+  el.addEventListener('pointerenter', ev => { if (!pinnedMark) showTip(ev, linesFn()); });
+  el.addEventListener('pointermove', ev => { if (!pinnedMark) moveTip(ev); });
+  el.addEventListener('pointerleave', () => { if (!pinnedMark) hideTip(); });
+  el.addEventListener('focus', ev => { if (!pinnedMark) showTip(ev, linesFn()); });
+  el.addEventListener('blur', () => { if (!pinnedMark) hideTip(); });
+  /* a tap or a click pins the detail (a link keeps navigating); Enter or Space on a focused mark does the same */
+  el.addEventListener('click', ev => { if (el.closest('a')) return; if (pinnedMark === el) hideTip(); else pinTip(el, linesFn, ev); });
+  el.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && !el.closest('a')) { ev.preventDefault(); if (pinnedMark === el) hideTip(); else pinTip(el, linesFn, ev); } });
 }
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !tip.hidden) { const m = pinnedMark; if (m) m.focus({ preventScroll: true }); hideTip(); } });
+document.addEventListener('pointerdown', ev => { if (pinnedMark && !tip.contains(ev.target) && ev.target !== pinnedMark) hideTip(); });
 
 /* ---------- tables ---------- */
 /* col: {key, label, num, fmt(v,row) -> text, bg(v,row) -> colour|null, cls(row) -> class, title(v,row) -> tooltip, node(v,row) -> element} */
@@ -375,16 +395,18 @@ function table(cols, rows, opts = {}) {
     return td;
   }))));
   const t = h('table', { class: 't' }, thead, tbody);
-  return h('div', { class: opts.scroll ? 'tw scroll' : 'tw' }, t);
+  const wrap = h('div', { class: opts.scroll ? 'tw scroll' : 'tw' }, t);
+  return opts.scroll && rows.length > 12 ? h('div', null, wrap, h('p', { class: 'cue', text: `${fInt(rows.length)} rows: the table scrolls inside this card` })) : wrap;
 }
 const tableView = (cols, rows, label) => h('details', { class: 'tv' }, h('summary', { text: `${label || 'Table view'} (${rows.length} rows)` }), table(cols, rows, { scroll: true }));
 
 /* ---------- chart scaffolding ---------- */
 const pending = [];
-function chart(draw) { const div = h('div', { class: 'chart' }); pending.push([div, draw]); return div; }
-function flushCharts() {
-  while (pending.length) { const [div, draw] = pending.shift(); const w = Math.max(320, div.clientWidth || 900); div.replaceChildren(draw(w)); }
-}
+function chart(draw) { const div = h('div', { class: 'chart' }); div.draw = draw; pending.push([div, draw]); return div; }
+const drawChart = div => { const w = Math.max(320, div.clientWidth || 900); div.dataset.width = String(w); div.replaceChildren(div.draw(w)); };
+function flushCharts() { while (pending.length) drawChart(pending.shift()[0]); }
+/* a chart built inside a closed panel was drawn at the fallback width: redraw it at the real width once the panel opens (D78) */
+const redrawCharts = root => setTimeout(() => root.querySelectorAll('.chart').forEach(div => { if (div.draw && div.clientWidth && div.dataset.width !== String(Math.max(320, div.clientWidth))) drawChart(div); }), 0);
 const niceTicks = (lo, hi, n) => {
   const span = hi - lo || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw)), norm = raw / mag;
   const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
@@ -544,6 +566,7 @@ function readHash() {
   const q = new URLSearchParams(location.hash.replace(/^#/, ''));
   ASKED = q.get('hospital') || '';
   for (const k of Object.keys(DEFAULTS)) if (q.has(k)) S[k] = q.get(k);
+  if (q.get('open') === 'all') ['why', 'unplanned', 'payment', 'experience', 'how'].forEach(id => OPEN.add(id));   // a render with every panel open (the screenshots, D78); not a state key, so never written into a link
   if (!['1', '2', '3'].includes(S.page)) S.page = '1';
   if (!MEASURES.includes(S.measure)) S.measure = DEFAULTS.measure;
   if (!MEASURES.includes(S.trend)) S.trend = DEFAULTS.trend;
@@ -567,10 +590,9 @@ function writeHash() {
 const profileHref = id => hashOf({ page: '2', hospital: id });
 /* expandable sections (page 2): the ones a viewer opened stay open across re-renders (filters, view, theme) */
 const OPEN = new Set();
-const openDetails = (id, attrs, ...kids) => { const d = h('details', { ...attrs, open: OPEN.has(id) || null }, ...kids); d.addEventListener('toggle', () => { if (d.open) OPEN.add(id); else OPEN.delete(id); }); return d; };
+const openDetails = (id, attrs, ...kids) => { const d = h('details', { ...attrs, open: OPEN.has(id) || null }, ...kids); d.addEventListener('toggle', () => { if (d.open) { OPEN.add(id); redrawCharts(d); } else OPEN.delete(id); }); return d; };
 const section = (id, title, hint, ...kids) => {
-  const d = h('details', { class: 'section', id: `sec-${id}`, open: OPEN.has(id) || null }, h('summary', null, title, hint ? h('small', { text: hint }) : null), h('div', { class: 'grid' }, ...kids));
-  d.addEventListener('toggle', () => { if (d.open) OPEN.add(id); else OPEN.delete(id); });
+  const d = openDetails(id, { class: 'section', id: `sec-${id}` }, h('summary', null, title, hint ? h('small', { text: hint }) : null), h('div', { class: 'grid' }, ...kids));
   return d;
 };
 function set(k, v) {
@@ -581,7 +603,7 @@ function set(k, v) {
 }
 /* Reset filters: the page's own filter keys go back to their defaults; the page, the theme and the view stay */
 function reset(keys) { keys.forEach(k => { S[k] = DEFAULTS[k]; }); if (keys.includes('hospital')) hospitalSearch = ''; render(); }
-const resetButton = keys => h('button', { type: 'button', class: 'reset', onclick: () => reset(keys), text: 'Reset filters', title: 'Back to the default filters on this page; the palette stays' });
+const resetButton = keys => h('button', { type: 'button', class: 'reset', 'data-key': 'reset', onclick: () => reset(keys), text: 'Reset filters', title: 'Back to the default filters on this page; the palette stays' });
 /* scope chips (D77): every card on the data quality page says which hospitals its counts cover */
 const SCOPE = { selected: 'Selected hospital', state: () => `Statewide (${STATES || 'in scope'})`, files: 'Full source files (every state)' };
 const scope = kind => h('span', { class: 'scope', text: typeof SCOPE[kind] === 'function' ? SCOPE[kind]() : SCOPE[kind] });
@@ -594,7 +616,7 @@ const affiliationHint = () => { const src = {}; T.hospital.forEach(x => { const 
 const scopeHospitals = () => T.hospital.filter(x => (!S.system || x.health_system === S.system) && (!S.type || x.hospital_type === S.type));
 
 /* filter controls: one row above the content */
-const select = (label, key, options, { all, labelOf, id } = {}) => h('label', null, label, h('select', { id, onchange: e => set(key, e.target.value) },
+const select = (label, key, options, { all, labelOf, id } = {}) => h('label', null, label, h('select', { id, 'data-key': key, onchange: e => set(key, e.target.value) },
   all ? h('option', { value: '', selected: S[key] === '' || null, text: all }) : null,
   options.map(o => h('option', { value: String(o), selected: String(S[key]) === String(o) || null, text: labelOf ? labelOf(o) : String(o) }))));
 /* the health-system filter: a real select only when the data holds more than one system; otherwise disabled, and the caption says why (H2) */
@@ -640,7 +662,7 @@ function whyCounts(inScope, m, rated) {
   const siteLink = x => h('a', { href: profileHref(x.hospital_id), text: TECH() ? `${x.hospital_name} (${x.hospital_id})` : x.hospital_name, title: 'open the profile' });
   const sites = list => h('ul', null, groups(list).map(g => h('li', null, `${g.reason}: ${fInt(g.items.length)} `, g.items.map(e => siteLink(e.x)).flatMap((a, i) => (i ? [', ', a] : [a])))));
   const cond = condShort(S.measure);
-  const d = h('details', { class: 'why', id: 'why', open: OPEN.has('why') || null },
+  const d = openDetails('why', { class: 'why', id: 'why' },
     h('summary', null, 'Why these counts?', h('small', { text: `${fInt(inScope.length)} selected, ${fInt(rated.length)} with a published ratio, ${fInt(plotted)} plotted` })),
     h('ol', null,
       h('li', null, h('b', { text: `${fInt(inScope.length)} hospitals selected` }), `: distinct hospitals in the hospital file${S.system || S.type ? ' after the system and type filters' : ''}. Source ids that match no hospital stay outside this set and are listed on the data quality page.`),
@@ -649,7 +671,6 @@ function whyCounts(inScope, m, rated) {
     dup || dupHosp ? null : h('p', { class: 'eq', text: `${fInt(inScope.length)} selected = ${fInt(rated.length)} with a ratio + ${fInt(excluded.length)} without; ${fInt(rated.length)} with a ratio = ${fInt(plotted)} plotted + ${fInt(unplotted.length)} without a discharge count` }),
     dup ? h('p', { class: 'warn', text: `${fInt(dup)} duplicate hospital-and-condition ${dup === 1 ? 'key' : 'keys'} in the ratio rows for this selection: the counts above need review and the equation is not printed (the data quality page flags it).` }) : null,
     dupHosp ? h('p', { class: 'warn', text: `${fInt(dupHosp)} hospital ${dupHosp === 1 ? 'id appears' : 'ids appear'} more than once in the hospital file for this selection: the counts above need review and the equation is not printed (the data quality page flags it).` }) : null);
-  d.addEventListener('toggle', () => { if (d.open) OPEN.add('why'); else OPEN.delete('why'); });
   return d;
 }
 
@@ -748,7 +769,7 @@ function page2() {
     h('label', null, 'Find', search),
     select(lab('measure'), 'measure', MEASURES, { labelOf: condName }),
     resetButton(['system', 'hospital', 'fy', 'measure']),
-    h('label', null, `Hospital (${shown.length} listed)`, h('select', { onchange: e => set('hospital', e.target.value) },
+    h('label', null, `Hospital (${shown.length} listed)`, h('select', { 'data-key': 'hospital', onchange: e => set('hospital', e.target.value) },
       h('option', { value: '', selected: !hosp || null, text: 'choose a hospital' }),
       shown.map(x => h('option', { value: x.hospital_id, selected: x.hospital_id === S.hospital || null, text: TECH() ? `${x.hospital_name} (${x.city || ''}, ${x.hospital_id})` : `${x.hospital_name} (${x.city || ''})` })))),
     h('span', { class: 'hint', text: affiliationHint() }));
@@ -1128,15 +1149,20 @@ function render(keepHash) {
   P = PAL[S.theme] || PAL.light;
   document.documentElement.dataset.theme = S.theme;
   document.getElementById('theme').textContent = S.theme === 'dark' ? 'Light' : 'Dark';
-  tabs.replaceChildren(...Object.entries(PAGES).map(([k, [label]]) => h('button', { type: 'button', role: 'tab', 'aria-selected': S.page === k ? 'true' : 'false', onclick: () => set('page', k), text: lab(label) })));
   document.getElementById('view-business').setAttribute('aria-pressed', TECH() ? 'false' : 'true');
   document.getElementById('view-technical').setAttribute('aria-pressed', TECH() ? 'true' : 'false');
   const active = document.activeElement, keepFocus = active && main.contains(active) && active.matches('input[type="search"], input[type="number"]');
   const pos = keepFocus ? [active.selectionStart, active.selectionEnd] : null, which = keepFocus ? active.type : null;
+  /* focus survives a re-render (filter, view, theme, orientation): a keyed control, a tab, or a panel's summary comes back to the same place (D78) */
+  const focusKey = active && main.contains(active) && !keepFocus ? (active.dataset.key ? `[data-key="${active.dataset.key}"]` : active.tagName === 'SUMMARY' && active.parentElement.id ? `#${active.parentElement.id} > summary` : active.classList.contains('back') ? 'a.back' : null) : null;
+  const wasTab = active && tabs.contains(active);
+  tabs.replaceChildren(...Object.entries(PAGES).map(([k, [label]]) => h('button', { type: 'button', role: 'tab', 'aria-selected': S.page === k ? 'true' : 'false', onclick: () => set('page', k), text: lab(label) })));
   hideTip();
   document.getElementById('linkbox').hidden = true;   // a link shown for an earlier state would be stale
   main.replaceChildren(...PAGES[S.page][1]());
   if (keepFocus) { const again = main.querySelector(`input[type="${which}"]`); if (again) { again.focus(); try { if (which === 'search') again.setSelectionRange(pos[0], pos[1]); } catch (e) { /* number inputs have no selection */ } } }
+  else if (focusKey) { const again = main.querySelector(focusKey); if (again) again.focus({ preventScroll: true }); }
+  else if (wasTab) { const again = tabs.querySelector('[aria-selected="true"]'); if (again) again.focus({ preventScroll: true }); }
   document.getElementById('site').replaceChildren(
     h('p', null, 'Rendered preview built from the committed exports (data loaded ', plain(RAW.loaded_at), ' UTC; the periods the measures cover are shown on each card and footer, and differ from the load date). Not the dashboard file: the Power BI Desktop build (the owner\'s step H3, not done yet) follows the same build sheet by hand. Sources: CMS Provider Data Catalog, CMS IPPS final-rule supplemental files and the AHRQ Compendium linkage file; public aggregate data only; not affiliated with or endorsed by CMS, AHRQ or any health system.'),
     h('p', null, 'Deep links: the URL hash carries the page, the filters and the view, for example ', h('code', { text: TECH() ? '#page=2&hospital=<CCN>&view=technical' : '#page=2&hospital=<hospital id>&view=technical' }), '. Light/dark palettes are the validated steps of one ramp; every colour cue has a label, a line or a table beside it.'));

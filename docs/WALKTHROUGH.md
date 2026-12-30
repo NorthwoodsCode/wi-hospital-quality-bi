@@ -16,7 +16,7 @@ same thing:
 |---|---|---|
 | R1 to R12 | Cleaning rules for the staging layer (trim, sentinels, keys, rejects) | [BUILD_SPEC.md](../BUILD_SPEC.md) section 6, applied in [`sql/20_stg/`](../sql/20_stg/) |
 | M1 to M12 | Method rules (what a ratio is, peers, the method change, the penalty) | [METHODOLOGY.md](METHODOLOGY.md) |
-| D01 to D77 | Deviations: places where the data or the environment overrode the spec | [DEVIATIONS.md](DEVIATIONS.md) |
+| D01 to D78 | Deviations: places where the data or the environment overrode the spec | [DEVIATIONS.md](DEVIATIONS.md) |
 | T1 to T20 | The numbered tests | [`tests/`](../tests/), summarised in section 6 below |
 | C1 to C8, H0 to H6 | Hard constraints and the steps only the owner can do | [BUILD_SPEC.md](../BUILD_SPEC.md) sections 2 and 14 |
 
@@ -1102,6 +1102,13 @@ the counts, four tiles summarise the reconciliation, every source row can show i
 the counts, differences first, the CMS refresh date), and "How was this checked?" names the source, calculation and
 scope of each check, with `vw_coverage` (Q07 is its HRRP-only form), `vw_data_quality`/Q12, `vw_hrrp_trend`/Q15 and `vw_penalty_measure`/Q16
 in the Technical view. Browser checks compute from the exports; the warehouse tests are separate.
+
+On a tablet (D78) a tap pins a chart mark's tooltip with a Close button (Escape or a tap elsewhere releases it and
+focus returns to the mark), every control shows a visible focus ring, focus and open panels survive a filter, view,
+theme or orientation change, a panel that opens redraws its charts at their real width, long tables say they
+scroll, controls are at least 44 px tall under a coarse pointer, and at landscape heights the spacing is compact so
+the findings and the first chart heading fit the opening screen. The DOM tests measure these in a headless Chrome
+at 1280 by 800, 1024 by 768 and 800 by 1280; a test also checks the page loads nothing from the network.
 
 It is labelled, on the page and in the README, as a preview of the sheet and not as the dashboard file; the
 hand-built dashboard stays the owner's step. Nothing on it is typed: a test fails when the committed page differs

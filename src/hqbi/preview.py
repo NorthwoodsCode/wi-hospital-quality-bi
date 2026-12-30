@@ -181,7 +181,7 @@ TABLES: dict[str, tuple[str, tuple[str, ...], dict[str, str] | None]] = {
 
 # The screenshot targets: page, URL hash and viewport. Page 2 needs a hospital; the rule picks one without
 # ranking anything: the first by name (then CCN) among the hospitals with rows in every source.
-VIEWPORTS = {1: (1440, 2010), 2: (1440, 4370), 3: (1440, 3890)}
+VIEWPORTS = {1: (1440, 2130), 2: (1440, 4810), 3: (1440, 4720)}
 CHROME_CANDIDATES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome")
 ALL_SOURCE_FLAGS = ("has_hrrp_rows", "has_unplanned_rows", "has_penalty_rows", "has_hcahps_rows", "has_mspb_rows")
 
@@ -311,8 +311,8 @@ def screenshot_targets(payload: dict) -> list[tuple[str, str, int, int]]:
     hospital = demo_hospital(payload)
     return [
         ("page1.png", "#page=1&measure=HF&theme=light", *VIEWPORTS[1]),
-        ("page2.png", f"#page=2&hospital={hospital}&theme=light", *VIEWPORTS[2]),
-        ("page3.png", "#page=3&dataset=hrrp&trend=HF&theme=light", *VIEWPORTS[3]),
+        ("page2.png", f"#page=2&hospital={hospital}&theme=light&open=all", *VIEWPORTS[2]),
+        ("page3.png", "#page=3&dataset=hrrp&trend=HF&theme=light&open=all", *VIEWPORTS[3]),
     ]
 
 

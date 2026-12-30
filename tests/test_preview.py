@@ -154,3 +154,12 @@ def test_readme_shows_page_one_and_labels_it_a_preview():
     top = text[: text.index("<!-- hqbi:status:start -->")]
     assert re.search(r"rendered.{0,40}preview", top, re.I | re.S), "the README's top must call the image a rendered preview"
     assert "bi/preview/" in text and "make preview" in text
+
+
+def test_page_is_self_contained():
+    """The rendered page loads nothing from the network: no external script, style, font, image or import (D78)."""
+    html = PREVIEW_PATH.read_text(encoding="utf-8")
+    urls = set(re.findall(r"https?://[^\s\"'<)]+", html))
+    assert urls <= {"http://www.w3.org/2000/svg"}, urls
+    assert not re.search(r"<script[^>]+src=", html) and not re.search(r"<link[^>]+href=", html) and "@import" not in html and "url(" not in html
+

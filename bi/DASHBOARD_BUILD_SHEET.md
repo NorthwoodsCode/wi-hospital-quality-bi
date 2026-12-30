@@ -204,7 +204,8 @@ filter and "Back to overview", the lead card for a critical access hospital, the
 (windows, overlap, signed change or "Change not stated"), the three expandable sections, the star tile's "k of N
 reporting hospitals share this rating" and the duplicate-key check on page 3; and (D77) the page 3 question and scope
 chips, the selected hospital's coverage card with a way back, the unmatched-id card, the four reconciliation tiles,
-"Show calculation" per source, "How was this checked?" and the affiliation hint beside the system filter. These are
+"Show calculation" per source, "How was this checked?" and the affiliation hint beside the system filter; and (D78)
+the tablet behaviours: pinned tooltips with Close, kept focus, redrawn charts, scroll cues, 44 px targets. These are
 preview extras, not sheet visuals: the hand-built dashboard (H3) is complete without them, and may add them as
 cards and text boxes from the same columns.
 

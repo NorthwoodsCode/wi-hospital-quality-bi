@@ -820,3 +820,102 @@ def test_coverage_note_follows_the_dataset_and_the_page_keeps_its_open_panels(ch
     after = dom(with_actions(committed_page(), script, tmp_path), "#page=3", chrome=chrome)
     assert 'data-how-open="true"' in after and 'data-calc-open="true"' in after, "open panels survive the re-render"
 
+
+# ---- Phase E: tablet usability (D78) ----
+
+def _run_script(script, fragment, tmp_path, chrome, width=1280, height=900):
+    markup = dom(with_actions(committed_page(), script, tmp_path), fragment, width=width, height=height, chrome=chrome)
+    assert "data-action-error" not in markup, render_error(markup)
+    return markup
+
+
+def _data(markup, name):
+    m = re.search(rf'data-{name}="([^"]*)"', markup)
+    return html.unescape(m.group(1)) if m else None
+
+
+def test_a_tap_pins_the_tooltip_with_a_close_action_and_escape_returns_focus(chrome, tmp_path):
+    script = """
+      var mark = document.querySelector('svg rect.mark'); mark.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: 300, clientY: 400}));
+      var tip = document.getElementById('tip');
+      document.body.dataset.pinned = String(!tip.hidden && tip.classList.contains('pinned') && !!tip.querySelector('.tipclose'));
+      document.body.dataset.tipText = tip.textContent;
+      mark.dispatchEvent(new PointerEvent('pointerleave', {bubbles: true}));
+      document.body.dataset.stays = String(!tip.hidden);
+      document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+      document.body.dataset.afterEsc = String(tip.hidden) + '/' + String(document.activeElement === mark);
+      mark.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: 300, clientY: 400}));
+      tip.querySelector('.tipclose').click();
+      document.body.dataset.afterClose = String(tip.hidden) + '/' + String(document.activeElement === mark);
+      mark.focus(); mark.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+      document.body.dataset.byKey = String(!tip.hidden && tip.classList.contains('pinned'));
+    """
+    markup = _run_script(script, "#page=1", tmp_path, chrome)
+    assert _data(markup, "pinned") == "true", "a click pins the tooltip and shows Close"
+    assert "Close" in _data(markup, "tip-text") and len(_data(markup, "tip-text")) > 10
+    assert _data(markup, "stays") == "true", "leaving the mark does not hide a pinned tooltip"
+    assert _data(markup, "after-esc") == "true/true", "Escape hides it and returns focus to the mark"
+    assert _data(markup, "after-close") == "true/true", "Close hides it and returns focus to the mark"
+    assert _data(markup, "by-key") == "true", "Enter on a focused mark pins it too"
+    css = re.search(r"<style>(.*?)</style>", markup, re.S).group(1)
+    assert "button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--focus)" in css
+    assert "@media (pointer:coarse){" in css and "min-height:44px" in css
+
+
+def test_focus_and_open_panels_survive_a_theme_change_and_a_tab_change(chrome, tmp_path, demo):
+    script = """
+      var sel = document.querySelector('select[data-key="measure"]'); sel.focus(); document.getElementById('theme').click();
+      document.body.dataset.afterTheme = String(document.activeElement && document.activeElement.dataset.key) + '/' + document.documentElement.dataset.theme;
+      var tab = document.querySelectorAll('#tabs button')[1]; tab.focus(); tab.click();
+      document.body.dataset.afterTab = String(document.activeElement && document.activeElement.getAttribute('aria-selected')) + '/' + document.activeElement.textContent;
+      var why = document.getElementById('why'); document.body.dataset.whyOpen = String(why === null);
+    """
+    markup = _run_script(script, "#page=1", tmp_path, chrome)
+    assert _data(markup, "after-theme") == "measure/dark", "the condition select keeps focus through the theme re-render"
+    assert _data(markup, "after-tab") == "true/Hospital profile", "the clicked tab keeps focus after the tabs are rebuilt"
+    script2 = """
+      var d = document.getElementById('sec-payment'); var c = d.querySelector('.chart');
+      c.dataset.width = '900';   // as a browser that lays out nothing inside a closed panel leaves it (the fallback width)
+      d.open = true; d.dispatchEvent(new Event('toggle'));
+      setTimeout(function() {
+        var c2 = d.querySelector('.chart'); document.body.dataset.chart = c2.dataset.width + '/' + c2.clientWidth;
+        document.getElementById('theme').click();
+        document.body.dataset.stillOpen = String(document.getElementById('sec-payment').open);
+      }, 50);
+    """
+    markup = _run_script(script2, f"#page=2&hospital={demo}", tmp_path / "two", chrome)
+    after, width = _data(markup, "chart").split("/")
+    assert after == width and int(width) > 0 and width != "900", "the chart is redrawn at its real width once the panel opens"
+    assert _data(markup, "still-open") == "true", "an opened panel stays open across the theme re-render"
+
+
+def test_pages_fit_the_tablet_viewports(chrome, tmp_path, demo):
+    script = """
+      var first = [...document.querySelectorAll('.card h3')].find(function(x) { return x.closest('.card').querySelector('.chart'); });
+      document.body.dataset.chartTop = String(Math.round(first.getBoundingClientRect().top));
+      document.body.dataset.width = document.documentElement.scrollWidth + '/' + document.documentElement.clientWidth;
+      var findings = document.querySelector('.findings'); document.body.dataset.findingsTop = findings ? String(Math.round(findings.getBoundingClientRect().top)) : 'none';
+    """
+    for width, height in ((1280, 800), (1024, 768)):   # landscape: the selected context, the findings and the first chart heading fit the opening screen
+        markup = _run_script(script, "#page=1", tmp_path / f"{width}", chrome, width, height)
+        sw, cw = map(int, _data(markup, "width").split("/"))
+        assert sw <= cw and cw >= width - 20, "the document stays inside the viewport (the client width excludes a scrollbar)"
+        assert int(_data(markup, "findings-top")) < height and int(_data(markup, "chart-top")) < height, (width, height, _data(markup, "chart-top"))
+    for fragment in ("#page=1", f"#page=2&hospital={demo}", "#page=3"):   # portrait: no horizontal scroll on any page
+        markup = _run_script("document.body.dataset.width = document.documentElement.scrollWidth + '/' + document.documentElement.clientWidth;", fragment, tmp_path / "portrait", chrome, 800, 1280)
+        sw, cw = map(int, _data(markup, "width").split("/"))
+        assert sw <= cw and cw >= 780, fragment
+    css = re.search(r"<style>(.*?)</style>", dom(committed_page(), "#page=1", chrome=chrome), re.S).group(1)
+    assert ".card.tile{grid-column:span 6 !important}" in css, "two tiles per row below 1000 px"
+    assert "@media (max-height:820px) and (min-width:1000px)" in css
+
+
+def test_long_tables_say_they_scroll_and_open_all_opens_every_panel(chrome, demo):
+    text = text_of(dom(committed_page(), "#page=3", chrome=chrome))
+    rows = sum(1 for r in read_csv("vw_hrrp_trend") if int(r["program_fy"]) == _current_fy("vw_hrrp_trend"))   # the year-over-year table lists every condition
+    assert f"{rows} rows: the table scrolls inside this card" in text
+    markup = dom(committed_page(), f"#page=2&hospital={demo}&open=all", chrome=chrome)
+    for sid in ("sec-unplanned", "sec-payment", "sec-experience"):
+        assert re.search(rf'<details class="section" id="{sid}" open', markup), sid
+    assert "open=all" not in html.unescape(re.search(r'<a class="back" href="([^"]*)"', markup).group(1)), "open=all is not a state key and never reaches a link"
+
