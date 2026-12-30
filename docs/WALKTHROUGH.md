@@ -1091,8 +1091,8 @@ reason, else "needs review"), each name a link to its profile; the equations are
 eye. The profile answers "how has this hospital changed?" from the current-FY row of `vw_hrrp_trend`: both
 measurement windows and their overlap in months, both ratios, discharges and state medians, and the signed change only
 when both ratios exist and the method did not change between the years (M5); otherwise the card says "Change not
-stated" and why. A critical access hospital's profile opens with the coverage explanation (M8) and every blank cell
-carries the reason. The visits, payment and survey/spending visuals sit in three expandable sections under the fixed
+stated" and why. A critical access hospital's profile opens with the coverage explanation (M8) and every blank row
+carries its reason. The visits, payment and survey/spending visuals sit in three expandable sections under the fixed
 summary; the star tile counts the hospitals that share the rating instead of ranking them (D76).
 
 It is labelled, on the page and in the README, as a preview of the sheet and not as the dashboard file; the

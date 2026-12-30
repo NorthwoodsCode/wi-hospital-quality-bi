@@ -393,6 +393,23 @@ def _link_to(markup, hospital_id, name):
     return re.search(rf'<a href="[^"]*hospital={hospital_id}[^"]*"[^>]*>{re.escape(html.escape(name, quote=False))}(?: \({hospital_id}\))?</a>', markup)
 
 
+def _bar_link(markup, hospital_id, name):
+    """A bar label: an SVG anchor whose href carries this hospital and whose title names it (the text is truncated)."""
+    return re.search(rf'<a href="[^"]*hospital={hospital_id}[^"]*"[^>]*><title>open the profile: {re.escape(html.escape(name, quote=False))}</title>', markup)
+
+
+def _query(href):
+    """The hash as a dict; a key at its default value is omitted by the page (hashOf), so the defaults are filled in."""
+    from urllib.parse import parse_qs
+    q = {"page": "1", "measure": "HF", "system": "", "type": "", "view": "", "theme": ""}
+    q.update({k: v[0] for k, v in parse_qs(html.unescape(href).lstrip("#")).items()})
+    return q
+
+
+def _hrefs(markup, hospital_id):
+    return [m for m in re.findall(r'<a href="(#page=2[^"]*)"', markup) if f"hospital={hospital_id}" in m]
+
+
 def _overlap(a, b):
     """The page's rule: months between the later start and the day after the earlier end."""
     import datetime
@@ -405,10 +422,13 @@ def _overlap(a, b):
         return "do not overlap"
     d2 = end + datetime.timedelta(days=1)
     months = (d2.year - start.year) * 12 + (d2.month - start.month)
-    if months % 12 == 0:
-        years = months // 12
-        return f"overlap by {years} year{'' if years == 1 else 's'}"
-    return f"overlap by {months} months"
+    def length(s, e):
+        d2 = e + datetime.timedelta(days=1)
+        return (d2.year - s.year) * 12 + (d2.month - s.month)
+    shorter = min(length(sa, ea), length(sb, eb))
+    years = f" ({months // 12} year{'' if months // 12 == 1 else 's'})" if months % 12 == 0 else ""
+    share = "share most of their discharges and are not independent readings" if months * 2 > shorter else "share some of their discharges"
+    return f"overlap by {months} of {shorter} months{years}, so the two ratios {share}"
 
 
 def test_why_these_counts_reconciles_and_links_every_excluded_site(chrome):
@@ -426,12 +446,18 @@ def test_why_these_counts_reconciles_and_links_every_excluded_site(chrome):
     text = text_of(markup)
     assert f"{len(hosp)} selected, {len(rated)} with a published ratio, {len(plotted)} plotted" in text
     assert f"{len(hosp)} selected = {len(rated)} with a ratio + {len(hosp) - len(rated)} without; {len(rated)} with a ratio = {len(plotted)} plotted + {len(rated) - len(plotted)} without a discharge count" in text
-    assert f"Outside this program (critical access hospital): {len(exempt)}" in text
+    assert re.search(rf"Outside this program \(critical access hospital\): {len(exempt)}(?!\d)", text)
     names = {r["hospital_id"]: r["hospital_name"] for r in hosp}
     for r in exempt:
         assert _link_to(markup, r["hospital_id"], names[r["hospital_id"]]), names[r["hospital_id"]]
-    for r in rated:   # the bar labels and the table names open the profile too
+    for r in rated:   # the bar labels (SVG anchors) and the table names open the profile too
         assert _link_to(markup, r["hospital_id"], names[r["hospital_id"]]), names[r["hospital_id"]]
+        assert _bar_link(markup, r["hospital_id"], names[r["hospital_id"]]), names[r["hospital_id"]]
+    assert markup.count("<title>open the profile: ") == len(rated), "one bar anchor per published ratio"
+    for r in exempt + rated:   # every profile link carries the selection
+        for href in _hrefs(markup, r["hospital_id"]):
+            q = _query(href)
+            assert q["system"] == system and q["measure"] == "HF" and "whatif" not in q, href
     assert f"{len(rated)} published ratio{'' if len(rated) == 1 else 's'}, sorted by value" in text
     assert f"{len(plotted)} of {len(rated)} plotted" in text
     technical = text_of(dom(committed_page(), f"#page=1&measure=HF&system={quote(system)}&view=technical", chrome=chrome))
@@ -448,7 +474,63 @@ def test_why_these_counts_explains_a_selection_with_no_reported_result(chrome):
     assert "No reported results" in text
     assert f"{len(chosen)} selected, 0 with a published ratio, 0 plotted" in text
     assert f"0 published ratios for Heart failure, program FY {_current_fy()}; {len(chosen)} selected hospital{'' if len(chosen) == 1 else 's'} ha{'s' if len(chosen) == 1 else 've'} none:" in text
-    assert f"Outside this program (critical access hospital): {len(chosen)}" in text
+    assert re.search(rf"Outside this program \(critical access hospital\): {len(chosen)}(?!\d)", text)
+
+
+def test_why_these_counts_names_every_unplotted_hospital_once_without_filters(chrome):
+    fy = _current_fy()
+    hosp = read_csv("vw_hospital")
+    ids = {r["hospital_id"] for r in hosp}
+    rows = [r for r in read_csv("vw_hrrp_scorecard") if r["condition_code"] == "HF" and int(r["program_fy"]) == fy and r["hospital_id"] in ids]
+    by_id = {r["hospital_id"]: r for r in rows}
+    cov = {r["hospital_id"]: r["reason"] for r in read_csv("vw_coverage") if r["dataset"] == "hrrp"}
+    words = {"critical_access_exempt": "Outside this program (critical access hospital)", "not_in_file": "Absent from this dataset", "not_available": "not available"}
+    groups = {}
+    for h in hosp:
+        row = by_id.get(h["hospital_id"])
+        if row and row["excess_readmission_ratio"] != "":
+            if row["discharges"] == "":
+                key = f"Discharge count withheld ({words.get(row['discharges_reason'], row['discharges_reason']) or 'no reason given'})"
+            else:
+                continue
+        elif row:
+            key = f"Ratio not published ({words.get(row['not_reported_reason'], row['not_reported_reason']) or 'no reason given'})"
+        else:
+            key = words[cov[h["hospital_id"]]]
+        groups.setdefault(key, set()).add(h["hospital_id"])
+    assert len(groups) >= 3, groups.keys()
+    markup = dom(committed_page(), "#page=1&measure=HF", chrome=chrome)
+    text = text_of(markup)
+    for key, members in groups.items():
+        assert re.search(rf"{re.escape(key)}: {len(members)}(?!\d)", text), key
+    why = re.search(r'<details class="why"[^>]*>.*?</details>', markup, re.S).group(0)
+    linked = re.findall(r'hospital=([^&"]+)', why)
+    assert len(linked) == len(set(linked)), "every hospital is named once in the breakdown"
+    assert set(linked) == set().union(*groups.values()), "the breakdown names exactly the hospitals that are not plotted"
+    assert re.search(r"Outside this program \(critical access hospital\): \d+(?!\d)", text) and ": 58 " not in key, "the counts come from the exports"
+
+
+def test_rows_reported_without_a_ratio_are_counted_the_same_everywhere(chrome, tmp_path):
+    fy = _current_fy()
+    exports = exports_copy(tmp_path)
+    blanked = []
+    def unrate(rows):
+        for row in rows:
+            if row["condition_code"] == "HF" and int(row["program_fy"]) == fy and row["excess_readmission_ratio"] != "" and row["discharges"] != "" and len(blanked) < 2:
+                row["excess_readmission_ratio"] = ""   # reported_flag stays 1: a reported row without a ratio (synthetic, unit test)
+                blanked.append(row["hospital_id"])
+        return rows
+    patch_csv(exports, "vw_hrrp_scorecard", unrate)
+    assert len(blanked) == 2
+    rows = [r for r in read_csv("vw_hrrp_scorecard") if r["condition_code"] == "HF" and int(r["program_fy"]) == fy and r["reported_flag"] == "1" and r["excess_readmission_ratio"] != ""]
+    rated = len(rows) - 2
+    withheld = sum(1 for r in rows if r["discharges"] == "")
+    text = text_of(dom(render_page(exports, tmp_path), "#page=1&measure=HF", chrome=chrome))
+    assert f"Hospitals with a published ratio {rated} Heart failure, program FY {fy}; 2 reported without a ratio" in text
+    assert f"{rated - withheld} of {rated} reported ratios have a published discharge count; {withheld} withheld" in text
+    assert f"2 reported without a published ratio" in text
+    assert re.search(rf"{rated} with a published ratio, {rated - withheld} plotted", text)
+    assert f"Ratio not published (no reason given): 2" in text
 
 
 def _trend_row():
@@ -466,8 +548,33 @@ def test_change_card_states_both_windows_and_the_signed_change(chrome):
     assert f"{float(r['ratio_change']):+.4f} ratio units, from {float(r['prior_ratio']):.4f} to {float(r['excess_readmission_ratio']):.4f}" in text
     assert f"the state median moved from {float(r['prior_state_median']):.4f} to {float(r['state_median']):.4f}" in text
     assert r["prior_period_label"] in text and r["period_label"] in text
-    assert f"The two measurement windows {_overlap(r['prior_period_label'], r['period_label'])}" in text
+    assert f"The two measurement windows {_overlap(r['prior_period_label'], r['period_label'])}." in text
     assert "Change not stated" not in text
+
+
+def test_change_card_states_a_short_or_absent_overlap_without_claiming_independence(chrome, tmp_path):
+    r = _trend_row()
+    key = (r["hospital_id"], r["condition_code"], r["program_fy"])
+    cur_start, cur_end = r["period_label"].split(" to ")
+    import datetime
+    s = datetime.date.fromisoformat(cur_start)
+    one_month = f"{(s - datetime.timedelta(days=1)).replace(day=1).replace(year=s.year - 3).isoformat()} to {(s + datetime.timedelta(days=31)).replace(day=1) - datetime.timedelta(days=1)}"
+    none = f"{(s.replace(year=s.year - 4)).isoformat()} to {(s - datetime.timedelta(days=1)).isoformat()}"
+    for label, expect in ((one_month, "share some of their discharges"), (none, "The two measurement windows do not overlap.")):
+        folder = tmp_path / label[:4]
+        exports = exports_copy(folder)
+        def relabel(rows, label=label):
+            for row in rows:
+                if (row["hospital_id"], row["condition_code"], row["program_fy"]) == key:
+                    row["prior_period_label"] = label
+            return rows
+        patch_csv(exports, "vw_hrrp_trend", relabel)
+        text = text_of(dom(render_page(exports, folder), f"#page=2&hospital={r['hospital_id']}&measure=HF", chrome=chrome))
+        assert expect in text, (label, expect)
+        if expect != "The two measurement windows do not overlap.":
+            assert f"The two measurement windows {_overlap(label, r['period_label'])}." in text
+            assert "overlap by 1 of" in text and "1 months" not in text.replace(" of ", " ")
+        assert "share most" not in text
 
 
 def test_change_card_suppresses_the_change_on_a_method_break_or_a_missing_year(chrome, tmp_path):
@@ -490,12 +597,14 @@ def test_change_card_suppresses_the_change_on_a_method_break_or_a_missing_year(c
         for row in rows:
             if (row["hospital_id"], row["condition_code"], row["program_fy"]) == key:
                 row["prior_ratio"] = ""
+                row["prior_discharges"] = ""
                 row["ratio_change"] = ""
                 row["change_status"] = "prior_year_not_reported"
         return rows
     patch_csv(exports2, "vw_hrrp_trend", missing)
     text = text_of(dom(render_page(exports2, tmp_path / "second"), f"#page=2&hospital={r['hospital_id']}&measure=HF", chrome=chrome))
-    assert re.search(r"Change not stated\s*:\s*no prior-year ratio \(prior year not reported\)", text)
+    assert re.search(r"Change not stated\s*:\s*no prior-year ratio \(no reason given\)", text), "the prior year's own scorecard row gives the reason, not the status"
+    assert "no ratio that year" in text and "withheld withheld" not in text, "a blank discharge count in a year without a ratio is not called withheld"
 
 
 def test_star_tile_counts_the_hospitals_sharing_the_rating(chrome):
@@ -506,7 +615,7 @@ def test_star_tile_counts_the_hospitals_sharing_the_rating(chrome):
     business = text_of(dom(committed_page(), f"#page=2&hospital={mine['hospital_id']}", chrome=chrome))
     assert f"{int(float(mine['value']))} of 5 stars" in business
     assert f"{len(share)} of {len(peers)} reporting hospitals share this rating" in business
-    assert "state rank" not in business.split("Patient experience star rating")[1].split("share this rating")[1][:200]
+    assert "state rank" not in business.split("Patient experience star rating")[1].split("share this rating")[1][:200].lower()
     technical = text_of(dom(committed_page(), f"#page=2&hospital={mine['hospital_id']}&view=technical", chrome=chrome))
     assert f"state rank {int(float(mine['state_rank']))} of {int(float(mine['state_peer_n']))}" in technical
     assert "Overall hospital rating (CMS, all measures)" in business, "the overall rating stays apart from patient experience"
@@ -523,13 +632,14 @@ def test_exempt_hospital_leads_with_the_coverage_explanation(chrome):
 
 
 def test_back_to_overview_and_profile_links_carry_the_filters(chrome, demo):
-    kind = next(r["hospital_type"] for r in read_csv("vw_hospital") if r["hospital_id"] == demo)
-    markup = dom(committed_page(), f"#page=2&hospital={demo}&measure=COPD&type={quote(kind)}", chrome=chrome)
-    back = html.unescape(re.search(r'<a class="back" href="([^"]*)"', markup).group(1))
-    assert "measure=COPD" in back and f"type={quote(kind, safe='')}".replace("%20", "+") in back and "page=2" not in back, back
-    overview = dom(committed_page(), f"#page=1&measure=COPD&type={quote(kind)}", chrome=chrome)
-    hrefs = {html.unescape(m) for m in re.findall(r'<a href="(#page=2[^"]*)"', overview)}
-    assert hrefs and all("measure=COPD" in x and "hospital=" in x for x in hrefs), "every profile link carries the condition"
+    me = next(r for r in read_csv("vw_hospital") if r["hospital_id"] == demo)
+    kind, system = me["hospital_type"], me["health_system"]
+    markup = dom(committed_page(), f"#page=2&hospital={demo}&measure=COPD&type={quote(kind)}&system={quote(system)}&view=technical&theme=dark", chrome=chrome)
+    back = _query(re.search(r'<a class="back" href="([^"]*)"', markup).group(1))
+    assert back == {"page": "1", "measure": "COPD", "system": system, "type": kind, "hospital": demo, "view": "technical", "theme": "dark"}, back   # the hospital stays, so the profile tab returns to it
+    overview = dom(committed_page(), f"#page=1&measure=COPD&type={quote(kind)}&system={quote(system)}&view=technical&theme=dark", chrome=chrome)
+    hrefs = [_query(m) for m in re.findall(r'<a href="(#page=2[^"]*)"', overview)]
+    assert hrefs and all(q["measure"] == "COPD" and "hospital" in q and q["system"] == system and q["type"] == kind and q["view"] == "technical" and q["theme"] == "dark" and "whatif" not in q for q in hrefs), "every profile link carries the selection, the view and the theme, never the what-if"
     assert "Choose a hospital above, or open one from a name on the overview page" in text_of(dom(committed_page(), "#page=2", chrome=chrome))
 
 
@@ -551,6 +661,14 @@ def test_profile_sections_are_expandable_and_a_duplicate_key_fails_the_check(chr
     assert re.search(r"does not hold\s+One vw_hrrp_scorecard row per \(hospital_id, condition_code\)", quality)
     overview = text_of(dom(page, "#page=1&measure=HF", chrome=chrome))
     assert "1 duplicate hospital-and-condition key in the ratio rows for this selection" in overview
+    assert "with a ratio +" not in overview, "the equation is not printed while a count needs review"
     committed = text_of(dom(committed_page(), "#page=3", chrome=chrome))
     assert re.search(r"holds\s+One ratio row per hospital and condition", committed)
+    assert re.search(r"holds\s+One row per hospital in the hospital file", committed)
+    exports2 = exports_copy(tmp_path / "hosp")
+    patch_csv(exports2, "vw_hospital", lambda rows: rows + [dict(rows[0])])
+    page2 = render_page(exports2, tmp_path / "hosp")
+    assert re.search(r"does not hold\s+One row per hospital in the hospital file", text_of(dom(page2, "#page=3", chrome=chrome)))
+    overview2 = text_of(dom(page2, "#page=1&measure=HF", chrome=chrome))
+    assert "1 hospital id appears more than once in the hospital file for this selection" in overview2 and "with a ratio +" not in overview2
 
